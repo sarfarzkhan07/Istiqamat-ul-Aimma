@@ -1,0 +1,18 @@
+{
+  "name": "Istiqamat ul Aimma",
+  "short_name": "Istiqamat",
+  "description": "Guided by the Four Imams, refined for a disciplined life",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a1f1a",
+  "theme_color": "#0a1f1a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192 512x512",
+      "purpose": "any maskable"
+    }
+  ]
+}

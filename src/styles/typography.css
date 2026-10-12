@@ -1,0 +1,280 @@
+/* ==========================================================================
+   ISLAMIC PRAYER — TYPOGRAPHY SYSTEM
+   ========================================================================== */
+
+h1, h2, h3, h4, h5, h6,
+.font-heading {
+  font-family: var(--font-sans);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.heading-display {
+  font-size: clamp(2rem, 5vw, var(--text-5xl));
+  font-weight: var(--weight-extrabold);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.heading-1 {
+  font-size: clamp(1.5rem, 3vw, var(--text-3xl));
+  font-weight: var(--weight-bold);
+}
+
+.heading-2 {
+  font-size: clamp(1.25rem, 2.5vw, var(--text-2xl));
+  font-weight: var(--weight-semibold);
+}
+
+.heading-3 {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.heading-4 {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+}
+
+/* Arabic Quranic & Islamic Text Typography */
+.font-arabic {
+  font-family: var(--font-arabic);
+  direction: rtl;
+  text-align: right;
+  line-height: 2.3;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mushaf-text,
+.quran-text {
+  font-family: var(--font-mushaf);
+  font-size: 1.85rem;
+  line-height: 2.4;
+  direction: rtl;
+  text-align: right;
+  color: var(--text-primary);
+  word-spacing: 0.12em;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.quran-text-lg {
+  font-family: var(--font-mushaf);
+  font-size: 2.35rem;
+  line-height: 2.6;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.14em;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dua-text {
+  font-family: var(--font-arabic);
+  font-size: 1.4rem;
+  line-height: 2.2;
+  direction: rtl;
+  text-align: right;
+}
+
+.translation-text {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  line-height: var(--leading-relaxed);
+}
+
+.urdu-translation-text {
+  font-family: var(--font-urdu);
+  font-size: 1.15rem;
+  line-height: 2.2;
+  direction: rtl;
+  text-align: right;
+  color: var(--text-primary);
+}
+
+.english-translation-text {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--text-secondary);
+}
+
+.roman-urdu-text {
+  font-family: var(--font-roman-urdu);
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--text-secondary);
+}
+
+.reference-text {
+  font-size: var(--text-xs);
+  color: var(--brand-primary);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Text Utility Classes */
+.text-muted { color: var(--text-muted); }
+.text-secondary { color: var(--text-secondary); }
+.text-primary { color: var(--text-primary); }
+.text-accent { color: var(--brand-primary); }
+.text-gold { color: var(--text-gold); }
+
+.text-xs { font-size: var(--text-xs); }
+.text-sm { font-size: var(--text-sm); }
+.text-base { font-size: var(--text-base); }
+.text-lg { font-size: var(--text-lg); }
+.text-xl { font-size: var(--text-xl); }
+.text-2xl { font-size: var(--text-2xl); }
+.text-3xl { font-size: var(--text-3xl); }
+
+.font-normal { font-weight: var(--weight-normal); }
+.font-medium { font-weight: var(--weight-medium); }
+.font-semibold { font-weight: var(--weight-semibold); }
+.font-bold { font-weight: var(--weight-bold); }
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==============================================================================
+ * Dedicated Quran & Kanz-ul-Iman Reader Enhanced Typography & Layout
+ * ============================================================================== */
+
+.bismillah-box {
+  background: var(--bg-card);
+  border: none !important;
+  border-radius: var(--radius-2xl);
+  padding: var(--space-5) var(--space-6);
+  text-align: center;
+  box-shadow: var(--neu-shadow-raised) !important;
+  position: relative;
+  overflow: hidden;
+}
+
+.bismillah-arabic {
+  font-family: var(--font-mushaf);
+  font-size: clamp(1.6rem, 3.5vw, 2.25rem);
+  color: #ffffff;
+  direction: rtl;
+  text-align: center;
+  line-height: 2.1;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.bismillah-urdu {
+  font-family: var(--font-urdu);
+  font-size: clamp(0.98rem, 2vw, 1.15rem);
+  color: #fbbf24;
+  direction: rtl;
+  text-align: center;
+  line-height: 2.0;
+  margin-top: 6px;
+}
+
+.bismillah-english {
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 4px;
+}
+
+.muqattaat-box {
+  background: var(--bg-card);
+  border: none !important;
+  border-radius: var(--radius-2xl);
+  padding: var(--space-4) var(--space-5);
+  text-align: center;
+  box-shadow: var(--neu-shadow-raised) !important;
+}
+
+.muqattaat-arabic {
+  font-family: var(--font-mushaf);
+  font-size: clamp(2rem, 4.5vw, 2.85rem);
+  color: #fbbf24;
+  direction: rtl;
+  text-align: center;
+  line-height: 2.2;
+  letter-spacing: 0.08em;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.muqattaat-transliteration {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-top: 4px;
+  letter-spacing: 0.04em;
+}
+
+.muqattaat-urdu {
+  font-family: var(--font-urdu);
+  font-size: 1.05rem;
+  color: #fde68a;
+  direction: rtl;
+  text-align: center;
+  line-height: 1.9;
+  margin-top: 2px;
+}
+
+.quran-ayah-card {
+  background-color: var(--bg-card);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-6);
+  border: none !important;
+  box-shadow: var(--neu-shadow-raised) !important;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: relative;
+}
+
+.quran-ayah-card:hover {
+  box-shadow: var(--neu-shadow-hover) !important;
+  transform: translateY(-2px);
+  border: none !important;
+}
+
+.quran-ayah-card.active-playback {
+  border: none !important;
+  box-shadow: var(--neu-shadow-raised), 0 0 0 2px var(--brand-gold) !important;
+}
+
+.quran-ayah-arabic {
+  font-family: var(--font-mushaf);
+  color: #ffffff;
+  direction: rtl;
+  text-align: right;
+  line-height: 2.4;
+  word-spacing: 0.12em;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.quran-ayah-urdu {
+  font-family: var(--font-urdu);
+  color: #fbbf24;
+  direction: rtl;
+  text-align: right;
+  line-height: 2.25;
+  word-spacing: 0.04em;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.quran-ayah-english {
+  font-family: var(--font-body);
+  color: var(--text-secondary);
+  line-height: 1.68;
+  word-spacing: 0.02em;
+}
+

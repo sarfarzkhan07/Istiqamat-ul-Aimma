@@ -1,0 +1,199 @@
+/* ==========================================================================
+   ISLAMIC PRAYER — DESIGN SYSTEM DESIGN TOKENS
+   Centralized CSS Custom Properties (Light & Dark Themes)
+   ========================================================================== */
+
+:root {
+  /* Common Brand Colors — Botanical Expedition Palette */
+  --brand-primary: #1E3A2F;
+  --brand-primary-hover: #142820;
+  --brand-primary-light: #E8EFE8;
+  --brand-primary-dark: #0F281E;
+  
+  --brand-gold: #C5A059;
+  --brand-gold-hover: #B38E46;
+  --brand-gold-light: #FBF6EC;
+  --brand-gold-dark: #8C6A2A;
+
+  --brand-teal: #2A5A44;
+  --brand-cyan: #3E7C60;
+  
+  /* Status Colors */
+  --status-prayed: #1E3A2F;
+  --status-prayed-bg: rgba(30, 58, 47, 0.10);
+  --status-pending: #C5A059;
+  --status-pending-bg: rgba(197, 160, 89, 0.12);
+  --status-missed: #EF4444;
+  --status-missed-bg: rgba(239, 68, 68, 0.10);
+  --status-qaza: #EF4444;
+  --status-qaza-bg: rgba(239, 68, 68, 0.10);
+  --status-safar: #0284C7;
+  --status-safar-bg: rgba(2, 132, 199, 0.12);
+  --status-excused: #64748B;
+  --status-excused-bg: rgba(100, 116, 139, 0.10);
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-arabic: 'Amiri Quran', 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
+  --font-mushaf: 'Amiri Quran', 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
+  --font-urdu: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', 'Amiri', serif;
+  --font-roman-urdu: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  --text-xs: 0.75rem;     /* 12px */
+  --text-sm: 0.875rem;    /* 14px */
+  --text-base: 1rem;      /* 16px */
+  --text-lg: 1.125rem;    /* 18px */
+  --text-xl: 1.25rem;     /* 20px */
+  --text-2xl: 1.5rem;     /* 24px */
+  --text-3xl: 1.875rem;   /* 30px */
+  --text-4xl: 2.25rem;    /* 36px */
+  --text-5xl: 3rem;       /* 48px */
+
+  --weight-light: 300;
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-extrabold: 800;
+
+  --leading-tight: 1.2;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.65;
+
+  /* Spacing */
+  --space-1: 0.25rem;   /* 4px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px */
+  --space-6: 1.5rem;    /* 24px */
+  --space-8: 2rem;      /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
+  --space-16: 4rem;     /* 64px */
+
+  /* Border Radii */
+  --radius-xs: 0.25rem;   /* 4px */
+  --radius-sm: 0.375rem;  /* 6px */
+  --radius-md: 0.5rem;    /* 8px */
+  --radius-lg: 0.75rem;   /* 12px */
+  --radius-xl: 1rem;      /* 16px */
+  --radius-2xl: 1.5rem;   /* 24px */
+  --radius-full: 9999px;
+
+  /* Layout dimensions */
+  --sidebar-width: 245px;
+  --sidebar-collapsed-width: 76px;
+  --header-height: 68px;
+  --mobile-nav-height: 68px;
+  --container-max: 1280px;
+
+  /* Minimal Smooth Transitions */
+  --transition-fast: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-normal: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-slow: 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --neu-transition: 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Z-indexes */
+  --z-base: 1;
+  --z-card: 10;
+  --z-header: 40;
+  --z-sidebar: 50;
+  --z-mobile-nav: 50;
+  --z-drawer: 60;
+  --z-modal-backdrop: 70;
+  --z-modal: 80;
+  --z-toast: 90;
+  --z-tooltip: 100;
+}
+
+/* ==========================================================================
+   DARK THEME (Neumorphic 3D Botanical Sanctuary)
+   ========================================================================== */
+html[data-theme="dark"] {
+  --bg-app: #0B1913;
+  --bg-surface: #0E2018;
+  --bg-surface-elevated: #132B21;
+  --bg-surface-hover: #173327;
+  --bg-card: #0E2018;
+  --bg-card-hover: #132B21;
+  --bg-glass: rgba(14, 32, 24, 0.90);
+
+  /* Borders eliminated on cards for authentic Neumorphism */
+  --border-subtle: transparent;
+  --border-default: rgba(74, 124, 89, 0.12);
+  --border-strong: rgba(74, 124, 89, 0.25);
+  --border-highlight: rgba(197, 160, 89, 0.35);
+
+  --text-primary: #F0F6F2;
+  --text-secondary: #9EB5A8;
+  --text-muted: #6C8276;
+  --text-accent: #4A9C6F;
+  --text-gold: #E5B842;
+  --text-inverse: #0A1712;
+
+  /* Neumorphic 3D Dual-Direction Soft Shadows */
+  --neu-shadow-raised: 8px 8px 20px rgba(0, 0, 0, 0.55), -6px -6px 16px rgba(255, 255, 255, 0.035);
+  --neu-shadow-raised-sm: 4px 4px 10px rgba(0, 0, 0, 0.50), -3px -3px 8px rgba(255, 255, 255, 0.03);
+  --neu-shadow-raised-lg: 14px 14px 32px rgba(0, 0, 0, 0.65), -8px -8px 22px rgba(255, 255, 255, 0.045);
+  --neu-shadow-inset: inset 4px 4px 8px rgba(0, 0, 0, 0.60), inset -4px -4px 8px rgba(255, 255, 255, 0.03);
+  --neu-shadow-inset-sm: inset 2px 2px 5px rgba(0, 0, 0, 0.50), inset -2px -2px 5px rgba(255, 255, 255, 0.025);
+  --neu-shadow-hover: 10px 10px 24px rgba(0, 0, 0, 0.60), -7px -7px 18px rgba(255, 255, 255, 0.045);
+  --neu-shadow-pressed: inset 3px 3px 6px rgba(0, 0, 0, 0.65), inset -3px -3px 6px rgba(255, 255, 255, 0.03);
+
+  --shadow-sm: var(--neu-shadow-raised-sm);
+  --shadow-md: var(--neu-shadow-raised);
+  --shadow-lg: var(--neu-shadow-raised-lg);
+  --shadow-xl: var(--neu-shadow-raised-lg);
+  --shadow-glow: 0 0 24px rgba(30, 58, 47, 0.35);
+  --shadow-gold-glow: 0 0 24px rgba(197, 160, 89, 0.25);
+
+  --backdrop-blur: blur(12px);
+}
+
+/* ==========================================================================
+   LIGHT THEME (Neumorphic 3D Soft Mist & Sage Sanctuary)
+   ========================================================================== */
+html[data-theme="light"] {
+  --bg-app: #EAF0EB;
+  --bg-surface: #EAF0EB;
+  --bg-surface-elevated: #F0F5F0;
+  --bg-surface-hover: #E3E9E3;
+  --bg-card: #EAF0EB;
+  --bg-card-hover: #EAF0EB;
+  --bg-glass: rgba(234, 240, 235, 0.92);
+
+  /* Borders eliminated on cards for authentic Neumorphism */
+  --border-subtle: transparent;
+  --border-default: rgba(30, 58, 47, 0.06);
+  --border-strong: rgba(30, 58, 47, 0.15);
+  --border-highlight: rgba(197, 160, 89, 0.40);
+
+  --text-primary: #182C22;
+  --text-secondary: #4A6356;
+  --text-muted: #6E877B;
+  --text-accent: #1E3A2F;
+  --text-gold: #B8860B;
+  --text-inverse: #ffffff;
+
+  /* Neumorphic 3D Dual-Direction Soft Shadows */
+  --neu-shadow-raised: 8px 8px 18px rgba(165, 180, 168, 0.45), -8px -8px 18px rgba(255, 255, 255, 0.95);
+  --neu-shadow-raised-sm: 4px 4px 10px rgba(165, 180, 168, 0.38), -4px -4px 10px rgba(255, 255, 255, 0.90);
+  --neu-shadow-raised-lg: 14px 14px 30px rgba(165, 180, 168, 0.50), -14px -14px 30px rgba(255, 255, 255, 0.98);
+  --neu-shadow-inset: inset 4px 4px 8px rgba(165, 180, 168, 0.45), inset -4px -4px 8px rgba(255, 255, 255, 0.90);
+  --neu-shadow-inset-sm: inset 2px 2px 5px rgba(165, 180, 168, 0.38), inset -2px -2px 5px rgba(255, 255, 255, 0.85);
+  --neu-shadow-hover: 10px 10px 22px rgba(165, 180, 168, 0.50), -10px -10px 22px rgba(255, 255, 255, 0.98);
+  --neu-shadow-pressed: inset 3px 3px 6px rgba(165, 180, 168, 0.50), inset -3px -3px 6px rgba(255, 255, 255, 0.90);
+
+  --shadow-sm: var(--neu-shadow-raised-sm);
+  --shadow-md: var(--neu-shadow-raised);
+  --shadow-lg: var(--neu-shadow-raised-lg);
+  --shadow-xl: var(--neu-shadow-raised-lg);
+  --shadow-glow: 0 0 20px rgba(30, 58, 47, 0.08);
+  --shadow-gold-glow: 0 0 20px rgba(197, 160, 89, 0.14);
+
+  --backdrop-blur: blur(12px);
+}
+
+

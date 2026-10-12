@@ -1,0 +1,35 @@
+import { Client, Storage, Databases, Account } from 'appwrite';
+
+const endpoint = process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || 'https://cloud.appwrite.io/v1';
+const projectId = process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || '';
+export const BUCKET_ID = process.env.NEXT_PUBLIC_APPWRITE_BUCKET_ID || '6ac4dcc1000cf2754514';
+export const DATABASE_ID = process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID || '6ac4dcae002c33dcce06';
+export const BOOKS_COLLECTION_ID = process.env.NEXT_PUBLIC_APPWRITE_BOOKS_COLLECTION_ID || '6ac4dd1f000e9fbcbe1b';
+export const PRAYER_LOGS_COLLECTION_ID = process.env.NEXT_PUBLIC_APPWRITE_PRAYER_LOGS_COLLECTION_ID || 'daily_prayer_logs';
+export const QAZA_COLLECTION_ID = process.env.NEXT_PUBLIC_APPWRITE_QAZA_COLLECTION_ID || 'user_qaza_summary';
+
+export const appwriteClient = new Client();
+
+if (projectId) {
+  appwriteClient.setEndpoint(endpoint).setProject(projectId);
+}
+
+export const appwriteStorage = new Storage(appwriteClient);
+export const appwriteDatabases = new Databases(appwriteClient);
+export const appwriteAccount = new Account(appwriteClient);
+
+/**
+ * Generates direct Appwrite Storage URL to stream/view a PDF file
+ */
+export function getAppwriteFileViewUrl(fileId: string, bucketId: string = BUCKET_ID): string {
+  if (!projectId || !fileId) return '';
+  return `${endpoint}/storage/buckets/${bucketId}/files/${fileId}/view?project=${projectId}`;
+}
+
+/**
+ * Generates direct Appwrite Storage URL to download a file
+ */
+export function getAppwriteFileDownloadUrl(fileId: string, bucketId: string = BUCKET_ID): string {
+  if (!projectId || !fileId) return '';
+  return `${endpoint}/storage/buckets/${bucketId}/files/${fileId}/download?project=${projectId}`;
+}

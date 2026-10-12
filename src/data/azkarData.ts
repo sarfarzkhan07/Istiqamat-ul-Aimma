@@ -1,0 +1,299 @@
+export * from './duaData.js';
+
+export interface AzkarItem {
+  id: string;
+  category: 'namaz-ke-baad' | 'qurani-duain' | 'durood-e-taj' | 'morning' | 'evening' | 'after-salah' | 'sleep' | 'protection' | 'general';
+  title: string;
+  arabic: string;
+  reference: string;
+  transliteration?: string;
+  translation?: string;
+  repetitionTarget?: number;
+  virtue?: string;
+  surahName?: string;
+  ayahReference?: string;
+  urduTranslation?: string;
+  englishTranslation?: string;
+  audioUrl?: string;
+}
+
+export interface AzkarCategoryMeta {
+  id: string;
+  title: string;
+  arabicTitle: string;
+  description?: string;
+  count?: number;
+}
+
+export const AZKAR_CATEGORIES: AzkarCategoryMeta[] = [
+  {
+    id: 'all',
+    title: 'All Duas',
+    arabicTitle: 'جميع الأدعية',
+    description: 'Complete collection of verified Masnoon, Salawat & Quranic supplications.',
+  },
+  {
+    id: 'durood-e-taj',
+    title: 'Durood-e-Taj',
+    arabicTitle: 'درود تاج شریف',
+    description: 'Renowned and blessed Salawat upon the Beloved Prophet Muhammad ﷺ with complete translations & audio.',
+  },
+  {
+    id: 'namaz-ke-baad',
+    title: 'Namaz Ke Baad Ki Dua',
+    arabicTitle: 'دعاء ما بعد الصلاة',
+    description: 'Masnoon supplication recited after obligatory prayer.',
+  },
+  {
+    id: 'qurani-duain',
+    title: '20 Qurani Duain',
+    arabicTitle: '٢٠ دعاء قرآني',
+    description: '20 Invocations from the Noble Quran with Surah and Ayat references.',
+  },
+];
+
+export const AZKAR_ITEMS: AzkarItem[] = [
+  {
+    id: 'durood-e-taj',
+    category: 'durood-e-taj',
+    title: 'Durood-e-Taj (درود تاج شریف)',
+    arabic:
+      'اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا وَمَوْلَانَا مُحَمَّدٍ، صَاحِبِ التَّاجِ وَالْمِعْرَاجِ وَالْبُرَاقِ وَالْعَلَمِ، دَافِعِ الْبَلَاءِ وَالْوَبَاءِ وَالْقَحْطِ وَالْمَرَضِ وَالأَلَمِ، اِسْمُهُ مَكْتُوبٌ مَرْفُوعٌ مَشْفُوعٌ مَنْقُوشٌ فِي اللَّوْحِ وَالْقَلَمِ، سَيِّدِ الْعَرَبِ وَالْعَجَمِ، جِسْمُهُ مُقَدَّسٌ مُعَطَّرٌ مُطَهَّرٌ مُنَوَّرٌ فِي الْبَيْتِ وَالْحَرَمِ، شَمْسِ الضُّحَى، بَدْرِ الدُّجَى، صَدْرِ الْعُلَى، نُورِ الْهُدَى، كَهْفِ الْوَرَى، مِصْبَاحِ الظُّلَمِ، جَمِيلِ الشِّيَمِ، شَفِيعِ الأُمَمِ، صَاحِبِ الْجُودِ وَالْكَرَمِ، وَاللَّهُ عَاصِمُهُ، وَجِبْرِيلُ خَادِمُهُ، وَالْبُرَاقُ مَرْكَبُهُ، وَالْمِعْرَاجُ سَفَرُهُ، وَسِدْرَةُ الْمُنْتَهَى مَقَامُهُ، وَقَابَ قَوْسَيْنِ مَطْلُوبُهُ، وَالْمَطْلُوبُ مَقْصُودُهُ، وَالْمَقْصُودُ مَوْجُودُهُ، سَيِّدِ الْمُرْسَلِينَ، خَاتَمِ النَّبِيِّينَ، شَفِيعِ الْمُذْنِبِينَ، أَنِيسِ الْغَرِيبِينَ، رَحْمَةٍ لِلْعَالَمِينَ، رَاحَةِ الْعَاشِقِينَ، مُرَادِ الْمُشْتَاقِينَ، شَمْسِ الْعَارِفِينَ، سِرَاجِ السَّالِكِينَ، مِصْبَاحِ الْمُقَرَّبِينَ، مُحِبِّ الْفُقَرَاءِ وَالْغُرَبَاءِ وَالْمَسَاكِينِ، سَيِّدِ الثَّقَلَيْنِ، نَبِيِّ الْحَرَمَيْنِ، إِمَامِ الْقِبْلَتَيْنِ، وَسِيلَتِنَا فِي الدَّارَيْنِ، صَاحِبِ قَابَ قَوْسَيْنِ، مَحْبُوبِ رَبِّ الْمَشْرِقَيْنِ وَالْمَغْرِبَيْنِ، جَدِّ الْحَسَنِ وَالْحُسَيْنِ، مَوْلَانَا وَمَوْلَى الثَّقَلَيْنِ، أَبِي الْقَاسِمِ مُحَمَّدِ بْنِ عَبْدِ اللَّهِ، نُورٍ مِنْ نُورِ اللَّهِ، يَا أَيُّهَا الْمُشْتَاقُونَ بِنُورِ جَمَالِهِ صَلُّوا عَلَيْهِ وَآلِهِ وَأَصْحَابِهِ وَسَلِّمُوا تَسْلِيمًا.',
+    reference: 'Authentic Salawat — Durood-e-Taj Shareef',
+    urduTranslation:
+      'اے اللہ! درود بھیج ہمارے سردار اور آقا حضرت محمد مصطفیٰ ﷺ پر، جو تاج، معراج، براق اور پرچم کے مالک ہیں، جو بلا، وبا، قحط، بیماری اور درد کو دور کرنے والے ہیں۔ آپ کا مبارک نام لوح و قلم میں لکھا ہوا، بلند، شفاعت کرنے والا اور منقوش ہے۔ آپ عرب و عجم کے سردار ہیں۔ آپ کا مبارک جسم بیت اللہ اور حرم میں مقدس، معطر، پاکیزہ اور روشن ہے۔ آپ چاشت کے سورج، تاریکیوں کے چودھویں کے چاند، بلندیوں کے صدر، ہدایت کے نور، مخلوق کی پناہ گاہ، اندھیروں کے چراغ، خوبصورت خصلتوں والے، امتوں کے شفیع اور جود و کرم کے مالک ہیں۔ اللہ تعالیٰ آپ کا نگہبان، حضرت جبرائیل علیہ السلام آپ کے خادم، براق آپ کی سواری، معراج آپ کا سفر، سدرۃ المنتہیٰ آپ کا مقام، قاب قوسین آپ کا مطلوب، مطلوب ہی آپ کا مقصد، اور مقصد ہی آپ کا حاصل ہے۔ آپ تمام رسولوں کے سردار، خاتم النبیین، گنہگاروں کے شفیع، پردیسیوں کے مونس و غمخوار، تمام جہانوں کے لیے رحمت، عاشقوں کے دل کا سکون، مشتاقوں کی مراد، عارفوں کے سورج، سالکوں کے چراغ، مقربین کی شمع، اور فقراء، غرباء اور مساکین سے محبت فرمانے والے ہیں۔ آپ دونوں جہانوں کے سردار، حرمین شریفین کے نبی، دونوں قبلوں کے امام، دونوں جہانوں میں ہمارے وسیلہ، قاب قوسین کے مالک، دونوں مشرقوں اور دونوں مغربوں کے رب کے محبوب، امام حسن اور امام حسین رضی اللہ عنہما کے نانا جان، ہمارے اور جن و انس کے آقا، ابو القاسم حضرت محمد بن عبداللہ ﷺ ہیں جو اللہ کے نور سے نور ہیں۔ اے آپ کے حسن و جمال کے نور کے مشتاقو! آپ پر اور آپ کی آل و اصحاب پر خوب درود و سلام بھیجو۔',
+    englishTranslation:
+      'O Allah! Send blessings upon our Master and Leader Muhammad ﷺ, the owner of the Crown, the Ascension, the Buraq, and the Flag; the repeller of affliction, epidemic, famine, disease, and pain. His name is inscribed, elevated, interceding, and engraved in the Tablet and the Pen. The Master of Arabs and non-Arabs. His body is sanctified, fragrant, purified, and luminous in the House (Kaaba) and the Sanctuary (Haram). The sun of bright morning, the full moon of dark night, the pinnacle of heights, the light of guidance, the refuge of humanity, the lamp in darkness, of noble virtues, the intercessor for nations, the master of bounty and generosity. Allah is his Protector, Gabriel is his servant, Buraq is his mount, the Ascension is his journey, Sidrat al-Muntaha is his station, "two bows\' length" is his pursuit, and what he seeks is his goal, and his goal is found. The Leader of the Messengers, the Seal of the Prophets, the Intercessor for sinners, the Consoler of the strangers, a Mercy to the worlds, the Delight of the lovers, the Aspiration of the yearning, the Sun of the knowers, the Lamp of the seekers, the Luminary of the intimate ones, the Lover of the poor, the strangers, and the needy. Master of the two worlds (mankind and jinn), Prophet of the Two Holy Sanctuaries, Imam of the Two Qiblas, our Means in both worlds, owner of "the distance of two bows\' length", the Beloved of the Lord of the two Easts and two Wests, the Grandfather of Hasan and Husayn, our Master and Master of the two worlds, Abul-Qasim Muhammad, son of Abdullah, a Light from the Light of Allah. O you who yearn for the light of his beauty, send blessings and abundant peace upon him, his family, and his companions.',
+    audioUrl: '/audio/durood/durood_e_taj.mp3',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'dua-namaz-baad-1',
+    category: 'namaz-ke-baad',
+    title: 'Namaz Ke Baad Ki Dua',
+    arabic:
+      'اللَّهُمَّ أَنْتَ السَّلَامُ، وَمِنْكَ السَّلَامُ، وَإِلَيْكَ يَرْجِعُ السَّلَامُ، أَدْخِلْنَا دَارَ السَّلَامِ، تَبَارَكْتَ رَبَّنَا وَتَعَالَيْتَ، يَا ذَا الْجَلَالِ وَالْإِكْرَامِ، اللَّهُمَّ رَبَّنَا سَمِعْنَا وَأَطَعْنَا، غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ الْمَصِيرُ، بِرَحْمَتِكَ يَا أَرْحَمَ الرَّاحِمِينَ.',
+    reference: 'Namaz ke baad ki Masnoon Dua',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-1',
+    category: 'qurani-duain',
+    title: 'Rabbana Atina Fid-Dunya',
+    arabic:
+      'رَبَّنَآ ءَاتِنَا فِى ٱلدُّنْيَا حَسَنَةًۭ وَفِى ٱلْءَاخِرَةِ حَسَنَةًۭ وَقِنَا عَذَابَ ٱلنَّارِ',
+    reference: 'Surah Al-Baqarah — 2:201',
+    surahName: 'Surah Al-Baqarah',
+    ayahReference: '2:201',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-2',
+    category: 'qurani-duain',
+    title: 'Rabbana Afrigh Alayna Sabran',
+    arabic:
+      'رَبَّنَآ أَفْرِغْ عَلَيْنَا صَبْرًۭا وَثَبِّتْ أَقْدَامَنَا وَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ',
+    reference: 'Surah Al-Baqarah — 2:250',
+    surahName: 'Surah Al-Baqarah',
+    ayahReference: '2:250',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-3',
+    category: 'qurani-duain',
+    title: "Rabbana La Tu'akhidhna",
+    arabic:
+      'رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًۭا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ ۖ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ ۚ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ',
+    reference: 'Surah Al-Baqarah — 2:286',
+    surahName: 'Surah Al-Baqarah',
+    ayahReference: '2:286',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-4',
+    category: 'qurani-duain',
+    title: 'Rabbana La Tuzigh Qulubana',
+    arabic:
+      'رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِن لَّدُنكَ رَحْمَةً ۚ إِنَّكَ أَنتَ ٱلْوَهَّابُ',
+    reference: 'Surah Aal-e-Imran — 3:8',
+    surahName: 'Surah Aal-e-Imran',
+    ayahReference: '3:8',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-5',
+    category: 'qurani-duain',
+    title: 'Rabbana Innana Amanna',
+    arabic:
+      'رَبَّنَآ إِنَّنَآ ءَامَنَّا فَٱغْفِرْ لَنَا ذُنُوبَنَا وَقِنَا عَذَابَ ٱلنَّارِ',
+    reference: 'Surah Aal-e-Imran — 3:16',
+    surahName: 'Surah Aal-e-Imran',
+    ayahReference: '3:16',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-6',
+    category: 'qurani-duain',
+    title: 'Rabbana Amanna Bima Anzalta',
+    arabic:
+      'رَبَّنَآ ءَامَنَّا بِمَآ أَنزَلْتَ وَٱتَّبَعْنَا ٱلرَّسُولَ فَٱكْتُبْنَا مَعَ ٱلشَّٰهِدِينَ',
+    reference: 'Surah Aal-e-Imran — 3:53',
+    surahName: 'Surah Aal-e-Imran',
+    ayahReference: '3:53',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-7',
+    category: 'qurani-duain',
+    title: 'Rabbana Ighfir Lana',
+    arabic:
+      'رَبَّنَا ٱغْفِرْ لَنَا ذُنُوبَنَا وَإِسْرَافَنَا فِىٓ أَمْرِنَا وَثَبِّتْ أَقْدَامَنَا وَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ',
+    reference: 'Surah Aal-e-Imran — 3:147',
+    surahName: 'Surah Aal-e-Imran',
+    ayahReference: '3:147',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-8',
+    category: 'qurani-duain',
+    title: 'Rabbana Ma Khalaqta',
+    arabic:
+      'رَبَّنَا مَا خَلَقْتَ هَٰذَا بَٰطِلًۭا سُبْحَٰنَكَ فَقِنَا عَذَابَ ٱلنَّارِ',
+    reference: 'Surah Aal-e-Imran — 3:191',
+    surahName: 'Surah Aal-e-Imran',
+    ayahReference: '3:191',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-9',
+    category: 'qurani-duain',
+    title: "Rabbana Innana Sami'na",
+    arabic:
+      'رَّبَّنَآ إِنَّنَا سَمِعْنَا مُنَادِيًۭا يُنَادِى لِلْإِيمَٰنِ أَنْ ءَامِنُوا۟ بِرَبِّكُمْ فَـَٔامَنَّا ۚ رَبَّنَا فَٱغْفِرْ لَنَا ذُنُوبَنَا وَكَفِّرْ عَنَّا سَيِّـَٔاتِنَا وَتَوَفَّنَا مَعَ ٱلْأَبْرَارِ ۦ رَبَّنَا وَءَاتِنَا مَا وَعَدتَّنَا عَلَىٰ رُسُلِكَ وَلَا تُخْزِنَا يَوْمَ ٱلْقِيَٰمَةِ ۗ إِنَّكَ لَا تُخْلِفُ الْمِيعَادَ',
+    reference: 'Surah Aal-e-Imran — 3:193–194',
+    surahName: 'Surah Aal-e-Imran',
+    ayahReference: '3:193–194',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-10',
+    category: 'qurani-duain',
+    title: "Rabbana La Taj'alna",
+    arabic:
+      'رَبَّنَا لَا تَجْعَلْنَا مَعَ ٱلْقَوْمِ ٱلظَّٰلِمِينَ',
+    reference: "Surah Al-A'raf — 7:47",
+    surahName: "Surah Al-A'raf",
+    ayahReference: '7:47',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-11',
+    category: 'qurani-duain',
+    title: 'Rabbana Zalamna Anfusana',
+    arabic:
+      'رَبَّنَا ظَلَمْنَآ أَنفُسَنَا وَإِن لَّمْ تَغْفِرْ لَنَا وَتَرْحَمْنَا لَنَكُونَنَّ مِنَ ٱلْخَٰسِرِينَ',
+    reference: "Surah Al-A'raf — 7:23",
+    surahName: "Surah Al-A'raf",
+    ayahReference: '7:23',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-12',
+    category: 'qurani-duain',
+    title: 'Rabbana Afrigh Alayna Sabran',
+    arabic:
+      'رَبَّنَآ أَفْرِغْ عَلَيْنَا صَبْرًۭا وَتَوَفَّنَا مُسْلِمِينَ',
+    reference: "Surah Al-A'raf — 7:126",
+    surahName: "Surah Al-A'raf",
+    ayahReference: '7:126',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-13',
+    category: 'qurani-duain',
+    title: 'Rabbana Alayka Tawakkalna',
+    arabic:
+      'رَّبَّنَا عَلَيْكَ تَوَكَّلْنَا وَإِلَيْكَ أَنَبْنَا وَإِلَيْكَ ٱلْمَصِيرُ',
+    reference: 'Surah Al-Mumtahanah — 60:4',
+    surahName: 'Surah Al-Mumtahanah',
+    ayahReference: '60:4',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-14',
+    category: 'qurani-duain',
+    title: "Rabbana La Taj'alna Fitnatan",
+    arabic:
+      'رَبَّنَا لَا تَجْعَلْنَا فِتْنَةًۭ لِّلَّذِينَ كَفَرُوا۟ وَٱغْفِرْ لَنَا رَبَّنَآ ۖ إِنَّكَ أَنتَ ٱلْعَزِيزُ ٱلْحَكِيمُ',
+    reference: 'Surah Al-Mumtahanah — 60:5',
+    surahName: 'Surah Al-Mumtahanah',
+    ayahReference: '60:5',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-15',
+    category: 'qurani-duain',
+    title: 'Rabbana Hab Lana Min Azwajina',
+    arabic:
+      'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَٰجِنَا وَذُرِّيَّٰتِنَا قُرَّةَ أَعْيُنٍۢ وَٱجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا',
+    reference: 'Surah Al-Furqan — 25:74',
+    surahName: 'Surah Al-Furqan',
+    ayahReference: '25:74',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-16',
+    category: 'qurani-duain',
+    title: 'Rabbana Isrif Anna Adhaba Jahannam',
+    arabic:
+      'رَبَّنَا ٱصْرِفْ عَنَّا عَذَابَ جَهَنَّمَ ۖ إِنَّ عَذَابَهَا كَانَ غَرَامًا ۦ إِنَّهَا سَآءَتْ مُسْتَقَرًّۭا وَمُقَامًۭا',
+    reference: 'Surah Al-Furqan — 25:65–66',
+    surahName: 'Surah Al-Furqan',
+    ayahReference: '25:65–66',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-17',
+    category: 'qurani-duain',
+    title: 'Rabbana Atina Min Ladunka',
+    arabic:
+      'رَبَّنَآ ءَاتِنَا مِن لَّدُنكَ رَحْمَةًۭ وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًۭا',
+    reference: 'Surah Al-Kahf — 18:10',
+    surahName: 'Surah Al-Kahf',
+    ayahReference: '18:10',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-18',
+    category: 'qurani-duain',
+    title: 'Rabbana Ighfir Lana Wa Li Ikhwanina',
+    arabic:
+      'رَبَّنَا ٱغْفِرْ لَنَا وَلِإِخْوَانِنَا الَّذِينَ سَبَقُونَا بِالْإِيمَانِ وَلَا تَجْعَلْ فِي قُلُوبِنَا غِلًّا لِّلَّذِينَ آمَنُوا رَبَّنَا إِنَّكَ رَءُوفٌ رَّحِيمٌ',
+    reference: 'Surah Al-Hashr — 59:10',
+    surahName: 'Surah Al-Hashr',
+    ayahReference: '59:10',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-19',
+    category: 'qurani-duain',
+    title: 'Rabbana Waghfir Li Walidayya',
+    arabic:
+      'رَبَّنَا ٱغْفِرْ لِى وَلِوَٰلِدَىَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ ٱلْحِسَابُ',
+    reference: 'Surah Ibrahim — 14:41',
+    surahName: 'Surah Ibrahim',
+    ayahReference: '14:41',
+    repetitionTarget: 1,
+  },
+  {
+    id: 'qurani-dua-20',
+    category: 'qurani-duain',
+    title: 'Rabbana Wa Adkhilhum Jannati Adn',
+    arabic:
+      'رَبَّنَا وَأَدْخِلْهُمْ جَنَّٰتِ عَدْنٍ ٱلَّتِى وَعَدتَّهُمْ وَمَن صَلَحَ مِنْ ءَابَآئِهِمْ وَأَزْوَٰجِهِمْ وَذُرِّيَّٰتِهِمْ ۚ إِنَّكَ أَنتَ ٱلْعَزِيزُ ٱلْحَكِيمُ ۦ وَقِهِمُ ٱلسَّيِّـَٔاتِ ۚ وَمَن تَقِ ٱلسَّيِّـَٔاتِ يَوْمَئِذٍۢ فَقَدْ رَحِمْتَهُۥ ۚ وَذَٰلِكَ هُوَ ٱلْفَوْزُ ٱلْعَظِيمُ',
+    reference: 'Surah Ghafir — 40:8–9',
+    surahName: 'Surah Ghafir',
+    ayahReference: '40:8–9',
+    repetitionTarget: 1,
+  },
+];
