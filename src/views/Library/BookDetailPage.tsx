@@ -36,10 +36,11 @@ export const BookDetailPage: React.FC = () => {
         <div
           className="card"
           style={{
-            background: 'linear-gradient(135deg, rgba(6, 78, 59, 0.7) 0%, rgba(15, 23, 42, 0.95) 100%)',
-            border: '2px solid rgba(245, 158, 11, 0.45)',
+            background: 'linear-gradient(145deg, #0E261C 0%, #16382B 60%, #1E3A2F 100%)',
+            border: 'none',
+            boxShadow: 'var(--neu-shadow-raised-lg)',
             padding: 'var(--space-8)',
-            borderRadius: 'var(--radius-lg)',
+            borderRadius: 'var(--radius-2xl, 22px)',
             textAlign: 'center',
           }}
         >
@@ -122,18 +123,20 @@ export const BookDetailPage: React.FC = () => {
               <span>📖 Kanzul Iman English Reading</span>
             </button>
 
-            <DownloadBookButton
-              pdfPath="/pdf/kanzul_iman_english.pdf"
-              bookTitle="Kanzul Iman English Translation"
-              variant="subtle"
-              style={{
-                padding: '12px 20px',
-                fontWeight: 'bold',
-                backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                borderColor: 'rgba(245, 158, 11, 0.4)',
-                color: 'var(--brand-gold)',
-              }}
-            />
+            {isMasterAdmin && (
+              <DownloadBookButton
+                pdfPath="/pdf/kanzul_iman_english.pdf"
+                bookTitle="Kanzul Iman English Translation"
+                variant="subtle"
+                style={{
+                  padding: '12px 20px',
+                  fontWeight: 'bold',
+                  backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                  borderColor: 'rgba(245, 158, 11, 0.4)',
+                  color: 'var(--brand-gold)',
+                }}
+              />
+            )}
           </div>
         </div>
       </div>
@@ -172,10 +175,11 @@ export const BookDetailPage: React.FC = () => {
       <div
         className="card"
         style={{
-          background: 'linear-gradient(135deg, rgba(6, 78, 59, 0.75) 0%, rgba(15, 23, 42, 0.95) 100%)',
-          border: '2px solid rgba(245, 158, 11, 0.45)',
+          background: 'linear-gradient(145deg, #0E261C 0%, #16382B 60%, #1E3A2F 100%)',
+          border: 'none',
+          boxShadow: 'var(--neu-shadow-raised-lg)',
           padding: 'var(--space-8)',
-          borderRadius: 'var(--radius-lg)',
+          borderRadius: 'var(--radius-2xl, 22px)',
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
@@ -353,7 +357,7 @@ export const BookDetailPage: React.FC = () => {
               <span>📖 Read Book in Reader</span>
             </button>
 
-            {pdfUrl && (
+            {isMasterAdmin && pdfUrl && (
               <a
                 href={pdfUrl}
                 download={`${currentBook.title.replace(/\s+/g, '_')}.pdf`}

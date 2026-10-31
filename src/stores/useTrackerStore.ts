@@ -132,16 +132,22 @@ function triggerCloudSync(state: TrackerState) {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(async () => {
     try {
-      const { saveDailyPrayerToAppwrite, saveQazaSummaryToAppwrite } = await import('../services/appwriteSyncService.js');
+      const { saveDailyPrayerToAppwrite, saveQazaSummaryToAppwrite } = await import('../services/appwriteSyncService');
       const today = new Date().toISOString().split('T')[0];
       const todayRecs = state.recordsByDate[today] || {};
       const todaySafar = state.safarQazaByDate[today] || {};
-      saveDailyPrayerToAppwrite(today, todayRecs, todaySafar).catch(() => {});
-      saveQazaSummaryToAppwrite(state.qazaSummary).catch(() => {});
-    } catch {
-      // Dynamic import or sync error fallback
+      console.log('🔄 Syncing tracker data to Appwrite...', { today, qazaSummary: state.qazaSummary });
+      saveDailyPrayerToAppwrite(today, todayRecs, todaySafar).then((ok) => {
+        if (!ok) console.warn('⚠️ Prayer log sync returned false (check permissions in Appwrite).');
+      });
+      saveQazaSummaryToAppwrite(state.qazaSummary).then((ok) => {
+        if (ok) console.log('✅ Qaza summary successfully saved to Appwrite!');
+        else console.warn('⚠️ Qaza summary sync returned false (check permissions in Appwrite).');
+      });
+    } catch (err) {
+      console.error('❌ Cloud sync trigger error:', err);
     }
-  }, 800);
+  }, 500);
 }
 
 const initial = loadStoredTracker();

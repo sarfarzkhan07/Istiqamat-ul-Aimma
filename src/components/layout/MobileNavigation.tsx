@@ -290,7 +290,7 @@ export const MobileNavigation: React.FC = () => {
         </div>
       </nav>
 
-      {/* Slide-Up Drawer Backdrop (Transparent dismiss — Zero tint, Zero blur) */}
+      {/* Slide-Up Drawer Backdrop (Transparent dismiss — Only blur, Zero black tint) */}
       <div
         className={`drawer-backdrop ${isDrawerOpen ? 'open' : ''}`}
         onClick={() => setIsDrawerOpen(false)}
@@ -298,9 +298,9 @@ export const MobileNavigation: React.FC = () => {
           display: isDrawerOpen ? 'block' : 'none',
           position: 'fixed',
           inset: 0,
-          background: 'rgba(0, 0, 0, 0.40)',
-          backdropFilter: 'none',
-          WebkitBackdropFilter: 'none',
+          background: 'transparent',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
           zIndex: 1050,
         }}
       />

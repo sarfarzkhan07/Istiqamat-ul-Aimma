@@ -15,7 +15,6 @@ import { useLibraryStore } from '../../stores/useLibraryStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { BookCard } from '../../components/library/BookCard';
 import { LibrarySearchBar } from '../../components/library/LibrarySearchBar';
-import { DownloadBookButton } from '../../components/library/DownloadBookButton';
 import { LibraryAiAssistantFab, LibraryAiChatModal } from '../../components/library/ai';
 
 export const LibraryPage: React.FC = () => {
@@ -52,26 +51,29 @@ export const LibraryPage: React.FC = () => {
         className="card card-hover"
         style={{
           background:
-            'linear-gradient(135deg, rgba(6, 78, 59, 0.6) 0%, rgba(15, 23, 42, 0.95) 100%)',
-          border: '2px solid rgba(245, 158, 11, 0.45)',
-          padding: 'var(--space-6)',
+            'linear-gradient(145deg, #0E261C 0%, #16382B 60%, #1E3A2F 100%)',
+          border: 'none',
+          padding: '24px 28px',
           marginBottom: 'var(--space-6)',
           position: 'relative',
           overflow: 'hidden',
-          boxShadow: '0 12px 30px -5px rgba(0, 0, 0, 0.4), 0 0 20px rgba(245, 158, 11, 0.15)',
+          borderRadius: 24,
+          boxShadow: 'var(--neu-shadow-raised-lg)',
+          color: '#FFFFFF',
         }}
       >
         <div
           style={{
             position: 'absolute',
-            right: -25,
-            bottom: -35,
-            opacity: 0.08,
+            right: -30,
+            top: -30,
+            width: 240,
+            height: 240,
+            borderRadius: '50%',
+            background: 'radial-gradient(circle, rgba(197, 160, 89, 0.12) 0%, transparent 70%)',
             pointerEvents: 'none',
           }}
-        >
-          <BookOpen size={240} />
-        </div>
+        />
 
         <div style={{ position: 'relative', zIndex: 1 }}>
           <div
@@ -91,7 +93,7 @@ export const LibraryPage: React.FC = () => {
                 gap: 6,
                 padding: '4px 12px',
                 borderRadius: 'var(--radius-full)',
-                backgroundColor: 'rgba(245, 158, 11, 0.2)',
+                backgroundColor: 'rgba(197, 160, 89, 0.2)',
                 color: 'var(--brand-gold)',
                 fontSize: '0.8rem',
                 fontWeight: 'var(--weight-bold)',
@@ -99,7 +101,7 @@ export const LibraryPage: React.FC = () => {
               }}
             >
               <Star size={14} fill="currentColor" />
-              <span>FEATURED #1 RESOURCE • HOLY QURAN TRANSLATION</span>
+              <span>FEATURED RESOURCE • HOLY QURAN TRANSLATION</span>
             </div>
 
             <div
@@ -129,7 +131,7 @@ export const LibraryPage: React.FC = () => {
                 style={{
                   fontSize: 'clamp(1.5rem, 3vw, 2.2rem)',
                   fontWeight: 'var(--weight-bold)',
-                  color: 'var(--text-primary)',
+                  color: '#FFFFFF',
                   lineHeight: 1.2,
                   marginBottom: 6,
                 }}
@@ -151,7 +153,7 @@ export const LibraryPage: React.FC = () => {
               <p
                 style={{
                   fontSize: '0.92rem',
-                  color: 'var(--text-secondary)',
+                  color: 'rgba(255, 255, 255, 0.85)',
                   lineHeight: 1.6,
                   marginBottom: 'var(--space-4)',
                 }}
@@ -169,7 +171,6 @@ export const LibraryPage: React.FC = () => {
                   gap: 'var(--space-3)',
                   flexWrap: 'wrap',
                   alignItems: 'center',
-                  marginBottom: 'var(--space-3)',
                 }}
               >
                 <button
@@ -183,7 +184,10 @@ export const LibraryPage: React.FC = () => {
                     padding: '12px 22px',
                     fontSize: '0.96rem',
                     fontWeight: 'var(--weight-bold)',
-                    boxShadow: '0 4px 14px rgba(245, 158, 11, 0.3)',
+                    backgroundColor: 'var(--brand-gold)',
+                    color: '#0E261C',
+                    border: 'none',
+                    boxShadow: '0 4px 14px rgba(197, 160, 89, 0.35)',
                   }}
                 >
                   <BookOpen size={18} />
@@ -201,9 +205,9 @@ export const LibraryPage: React.FC = () => {
                     padding: '12px 20px',
                     fontSize: '0.96rem',
                     fontWeight: 'var(--weight-bold)',
-                    backgroundColor: 'rgba(16, 185, 129, 0.2)',
-                    borderColor: 'rgba(16, 185, 129, 0.5)',
-                    color: '#10b981',
+                    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+                    borderColor: 'rgba(255, 255, 255, 0.25)',
+                    color: '#FFFFFF',
                   }}
                 >
                   <Headphones size={18} />
@@ -221,47 +225,13 @@ export const LibraryPage: React.FC = () => {
                     padding: '12px 20px',
                     fontSize: '0.96rem',
                     fontWeight: 'var(--weight-bold)',
-                    backgroundColor: 'rgba(56, 189, 248, 0.18)',
-                    borderColor: 'rgba(56, 189, 248, 0.5)',
-                    color: '#38bdf8',
+                    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+                    borderColor: 'rgba(255, 255, 255, 0.25)',
+                    color: '#FFFFFF',
                   }}
                 >
                   <BookOpen size={18} />
                   <span>📖 Kanzul Iman English Reading</span>
-                </button>
-
-                <DownloadBookButton
-                  pdfPath="/pdf/kanzul_iman_english.pdf"
-                  bookTitle="Kanzul Iman English Translation"
-                  variant="subtle"
-                  style={{
-                    padding: '12px 20px',
-                    fontSize: '0.96rem',
-                    fontWeight: 'var(--weight-bold)',
-                    backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                    borderColor: 'rgba(245, 158, 11, 0.4)',
-                    color: 'var(--brand-gold)',
-                  }}
-                />
-
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => navigate('/library/post')}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    padding: '12px 22px',
-                    fontSize: '0.96rem',
-                    fontWeight: 'var(--weight-bold)',
-                    backgroundColor: 'var(--brand-gold)',
-                    color: '#0a0f18',
-                    boxShadow: '0 4px 14px rgba(245, 158, 11, 0.4)',
-                  }}
-                >
-                  <PlusCircle size={18} />
-                  <span>➕ Post New Book</span>
                 </button>
               </div>
             </div>
@@ -271,10 +241,10 @@ export const LibraryPage: React.FC = () => {
               style={{
                 width: 130,
                 height: 165,
-                borderRadius: 'var(--radius-md)',
-                background: 'linear-gradient(145deg, #064e3b 0%, #022c22 100%)',
-                border: '2px solid rgba(245, 158, 11, 0.4)',
-                boxShadow: '0 8px 20px rgba(0, 0, 0, 0.4)',
+                borderRadius: 'var(--radius-lg, 16px)',
+                background: 'linear-gradient(145deg, #16382B 0%, #0E261C 100%)',
+                border: '1px solid rgba(197, 160, 89, 0.3)',
+                boxShadow: 'var(--neu-shadow-raised-sm)',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
@@ -323,35 +293,23 @@ export const LibraryPage: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          borderBottom: '1px solid var(--border-subtle)',
+          borderBottom: '1px solid var(--border-default)',
           marginBottom: 'var(--space-4)',
           gap: 'var(--space-2)',
           flexWrap: 'wrap',
+          paddingBottom: 'var(--space-2)',
         }}
       >
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           <button
             type="button"
-            className={`btn-tab ${activeTab === 'catalog' ? 'active' : ''}`}
+            className={`tab-btn ${activeTab === 'catalog' ? 'active' : ''}`}
             onClick={() => setActiveTab('catalog')}
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: 6,
-              padding: '10px 16px',
-              borderBottom:
-                activeTab === 'catalog'
-                  ? '2px solid var(--brand-primary)'
-                  : '2px solid transparent',
-              color: activeTab === 'catalog' ? 'var(--brand-primary)' : 'var(--text-secondary)',
-              fontWeight:
-                activeTab === 'catalog' ? 'var(--weight-semibold)' : 'var(--weight-normal)',
-              background: 'none',
-              borderTop: 'none',
-              borderLeft: 'none',
-              borderRight: 'none',
               cursor: 'pointer',
-              fontSize: '0.9rem',
             }}
           >
             <BookOpen size={16} />
@@ -360,26 +318,13 @@ export const LibraryPage: React.FC = () => {
 
           <button
             type="button"
-            className={`btn-tab ${activeTab === 'posted' ? 'active' : ''}`}
+            className={`tab-btn ${activeTab === 'posted' ? 'active' : ''}`}
             onClick={() => setActiveTab('posted')}
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: 6,
-              padding: '10px 16px',
-              borderBottom:
-                activeTab === 'posted'
-                  ? '2px solid var(--brand-primary)'
-                  : '2px solid transparent',
-              color: activeTab === 'posted' ? 'var(--brand-primary)' : 'var(--text-secondary)',
-              fontWeight:
-                activeTab === 'posted' ? 'var(--weight-semibold)' : 'var(--weight-normal)',
-              background: 'none',
-              borderTop: 'none',
-              borderLeft: 'none',
-              borderRight: 'none',
               cursor: 'pointer',
-              fontSize: '0.9rem',
             }}
           >
             <Sparkles size={16} />
@@ -388,26 +333,13 @@ export const LibraryPage: React.FC = () => {
 
           <button
             type="button"
-            className={`btn-tab ${activeTab === 'bookmarks' ? 'active' : ''}`}
+            className={`tab-btn ${activeTab === 'bookmarks' ? 'active' : ''}`}
             onClick={() => setActiveTab('bookmarks')}
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: 6,
-              padding: '10px 16px',
-              borderBottom:
-                activeTab === 'bookmarks'
-                  ? '2px solid var(--brand-primary)'
-                  : '2px solid transparent',
-              color: activeTab === 'bookmarks' ? 'var(--brand-primary)' : 'var(--text-secondary)',
-              fontWeight:
-                activeTab === 'bookmarks' ? 'var(--weight-semibold)' : 'var(--weight-normal)',
-              background: 'none',
-              borderTop: 'none',
-              borderLeft: 'none',
-              borderRight: 'none',
               cursor: 'pointer',
-              fontSize: '0.9rem',
             }}
           >
             <Bookmark size={16} />

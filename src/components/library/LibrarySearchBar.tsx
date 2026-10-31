@@ -65,9 +65,11 @@ export const LibrarySearchBar: React.FC = () => {
               paddingLeft: 42,
               paddingRight: searchQuery ? 36 : 14,
               height: 44,
-              borderRadius: 'var(--radius-lg)',
-              backgroundColor: 'var(--bg-surface)',
-              border: '1px solid var(--border-subtle)',
+              borderRadius: 'var(--radius-xl, 18px)',
+              backgroundColor: 'var(--bg-card)',
+              border: 'none',
+              boxShadow: 'var(--neu-shadow-inset-sm)',
+              color: 'var(--text-primary)',
               fontSize: '0.92rem',
             }}
           />
@@ -102,10 +104,11 @@ export const LibrarySearchBar: React.FC = () => {
           <div
             style={{
               display: 'flex',
-              backgroundColor: 'var(--bg-surface)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-md)',
-              padding: 2,
+              backgroundColor: 'var(--bg-card)',
+              border: 'none',
+              boxShadow: 'var(--neu-shadow-inset-sm)',
+              borderRadius: 'var(--radius-lg, 12px)',
+              padding: 3,
             }}
           >
             {languages.map((lang) => (
@@ -114,8 +117,8 @@ export const LibrarySearchBar: React.FC = () => {
                 type="button"
                 onClick={() => setSelectedLanguage(lang.id)}
                 style={{
-                  padding: '4px 10px',
-                  borderRadius: 'var(--radius-sm)',
+                  padding: '5px 12px',
+                  borderRadius: 'var(--radius-md, 8px)',
                   fontSize: '0.78rem',
                   fontWeight:
                     selectedLanguage === lang.id
@@ -128,6 +131,10 @@ export const LibrarySearchBar: React.FC = () => {
                   color:
                     selectedLanguage === lang.id ? '#fff' : 'var(--text-secondary)',
                   border: 'none',
+                  boxShadow:
+                    selectedLanguage === lang.id
+                      ? 'var(--neu-shadow-raised-sm)'
+                      : 'none',
                   cursor: 'pointer',
                   transition: 'all var(--transition-fast)',
                 }}

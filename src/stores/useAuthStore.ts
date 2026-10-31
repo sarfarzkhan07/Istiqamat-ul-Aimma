@@ -81,6 +81,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         authModalOpen: false,
         error: null,
       });
+
+      // Ensure profile exists in user_profiles collection
+      import('../services/appwriteSyncService')
+        .then(({ saveUserProfileToAppwrite }) => {
+          saveUserProfileToAppwrite(currentUser).catch(() => {});
+        })
+        .catch(() => {});
+
       return true;
     } catch (err: any) {
       const msg = err?.message || 'Login failed. Please check your email and password.';
@@ -106,6 +114,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         authModalOpen: false,
         error: null,
       });
+
+      // Save user profile document to user_profiles table in Appwrite Database
+      import('../services/appwriteSyncService')
+        .then(({ saveUserProfileToAppwrite }) => {
+          saveUserProfileToAppwrite(currentUser).catch(() => {});
+        })
+        .catch(() => {});
+
       return true;
     } catch (err: any) {
       const msg = err?.message || 'Registration failed. Please check your details and try again.';

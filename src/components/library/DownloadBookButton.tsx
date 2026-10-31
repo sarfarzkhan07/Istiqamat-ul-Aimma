@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Download, Check, Loader2 } from 'lucide-react';
 import { resolveBookPdfDownloadUrl } from '../../services/appwritePdfUrlService';
+import { useAuthStore } from '../../stores/useAuthStore';
 
 interface DownloadBookButtonProps {
   pdfPath: string;
@@ -19,8 +20,14 @@ export const DownloadBookButton: React.FC<DownloadBookButtonProps> = ({
   className,
   style,
 }) => {
+  const { isMasterAdmin } = useAuthStore();
   const [downloading, setDownloading] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
+
+  // Download PDF is strictly reserved for Admin accounts
+  if (!isMasterAdmin) {
+    return null;
+  }
 
   const handleDownload = (e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent opening reader if inside a clickable card

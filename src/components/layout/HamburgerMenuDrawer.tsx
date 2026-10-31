@@ -142,9 +142,9 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
         aria-hidden="true"
         style={{
           zIndex: 9999,
-          backgroundColor: 'rgba(0, 0, 0, 0.40)',
-          backdropFilter: 'none',
-          WebkitBackdropFilter: 'none',
+          backgroundColor: 'transparent',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
         }}
       />
 

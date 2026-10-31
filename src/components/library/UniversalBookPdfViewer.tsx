@@ -10,6 +10,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { IslamicBook } from '../../types/library.types';
+import { useAuthStore } from '../../stores/useAuthStore';
 
 interface UniversalBookPdfViewerProps {
   book: IslamicBook;
@@ -17,6 +18,7 @@ interface UniversalBookPdfViewerProps {
 
 export const UniversalBookPdfViewer: React.FC<UniversalBookPdfViewerProps> = ({ book }) => {
   const navigate = useNavigate();
+  const { isMasterAdmin } = useAuthStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const pdfUrl = book.pdfData || book.localPdfUrl;
@@ -93,12 +95,13 @@ export const UniversalBookPdfViewer: React.FC<UniversalBookPdfViewerProps> = ({ 
 
         {/* Action Controls */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {pdfUrl && (
+          {isMasterAdmin && pdfUrl && (
             <a
               href={pdfUrl}
               download={`${book.title.replace(/\s+/g, '_')}.pdf`}
               className="btn btn-sm btn-secondary"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              title="Admin Download PDF"
             >
               <Download size={15} />
               <span>Download PDF</span>

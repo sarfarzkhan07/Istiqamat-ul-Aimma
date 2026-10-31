@@ -34,11 +34,12 @@ export const BookCard: React.FC<BookCardProps> = ({ book, onDelete }) => {
         position: 'relative',
         overflow: 'hidden',
         padding: 'var(--space-6) var(--space-4) var(--space-5)',
-        borderRadius: 'var(--radius-lg)',
-        border: '1px solid rgba(245, 158, 11, 0.35)',
-        backgroundColor: 'var(--bg-surface)',
+        borderRadius: 'var(--radius-2xl, 22px)',
+        border: 'none',
+        backgroundColor: 'var(--bg-card)',
+        boxShadow: 'var(--neu-shadow-raised)',
         transition:
-          'transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast)',
+          'transform var(--transition-fast), box-shadow var(--transition-fast)',
       }}
     >
       {/* Top Subtle Accent Bar */}
@@ -50,6 +51,8 @@ export const BookCard: React.FC<BookCardProps> = ({ book, onDelete }) => {
           right: 0,
           height: 3,
           backgroundColor: book.accentColor || 'var(--brand-gold)',
+          borderTopLeftRadius: 'var(--radius-2xl, 22px)',
+          borderTopRightRadius: 'var(--radius-2xl, 22px)',
         }}
       />
 
@@ -58,11 +61,11 @@ export const BookCard: React.FC<BookCardProps> = ({ book, onDelete }) => {
         <div
           style={{
             position: 'absolute',
-            top: 8,
-            right: 8,
-            backgroundColor: 'rgba(16, 185, 129, 0.2)',
+            top: 10,
+            right: 10,
+            backgroundColor: 'rgba(16, 185, 129, 0.15)',
             color: '#10b981',
-            border: '1px solid rgba(16, 185, 129, 0.4)',
+            border: '1px solid rgba(16, 185, 129, 0.3)',
             fontSize: '0.65rem',
             fontWeight: 'bold',
             padding: '2px 8px',
@@ -83,11 +86,11 @@ export const BookCard: React.FC<BookCardProps> = ({ book, onDelete }) => {
             height: 118,
             borderRadius: 'var(--radius-md)',
             overflow: 'hidden',
-            boxShadow: '0 8px 18px -3px rgba(0, 0, 0, 0.45)',
-            border: '1px solid rgba(245, 158, 11, 0.4)',
+            boxShadow: 'var(--neu-shadow-raised-sm)',
+            border: '1px solid var(--border-default)',
             marginBottom: 'var(--space-4)',
             flexShrink: 0,
-            backgroundColor: '#0a0f18',
+            backgroundColor: 'var(--bg-surface-elevated)',
           }}
         >
           <img
@@ -111,13 +114,13 @@ export const BookCard: React.FC<BookCardProps> = ({ book, onDelete }) => {
             width: 86,
             height: 118,
             borderRadius: 'var(--radius-md)',
-            background: `linear-gradient(145deg, ${book.coverColor || '#064e3b'} 0%, #0f172a 100%)`,
+            background: 'linear-gradient(145deg, #0E261C 0%, #1E3A2F 100%)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: '0 8px 18px -3px rgba(0, 0, 0, 0.35)',
-            border: '1px solid rgba(245, 158, 11, 0.4)',
+            boxShadow: 'var(--neu-shadow-raised-sm)',
+            border: '1px solid var(--border-default)',
             color: 'var(--brand-gold)',
             marginBottom: 'var(--space-4)',
             flexShrink: 0,
