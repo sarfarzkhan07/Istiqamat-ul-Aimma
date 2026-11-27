@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bell, Settings, Sparkles, Menu, User, LogOut, ShieldCheck, Crown } from 'lucide-react';
+import { Bell, Settings, Sparkles, Menu, User, LogOut, ShieldCheck, Crown, KeyRound } from 'lucide-react';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useLocationStore } from '../../stores/useLocationStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -7,6 +7,7 @@ import { LocationPickerModal } from '../common/LocationPickerModal';
 import { HamburgerMenuDrawer } from './HamburgerMenuDrawer';
 import { AuthModal } from '../auth/AuthModal';
 import { BirthdateModal } from '../auth/BirthdateModal';
+import { ChangePasswordModal } from '../auth/ChangePasswordModal';
 import { GlobalAuthToast } from '../common/GlobalAuthToast';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
@@ -50,7 +51,6 @@ export const Header: React.FC = () => {
   const locDisplay = displayName || city || 'Delhi, India';
   const helveticaFont = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
-  // Format breadcrumb based on current route (1:1 matching sidebar labels)
   const getBreadcrumbTitle = () => {
     const path = location.pathname;
     if (path === '/' || path === '') return 'Dashboard';
@@ -79,7 +79,7 @@ export const Header: React.FC = () => {
   return (
     <>
       <header className="top-header" style={{ fontFamily: helveticaFont, position: 'sticky', top: 0, zIndex: 'var(--z-header, 50)' }}>
-        {/* Left: Mobile-only Hamburger Menu Button (No logo on navbar left side) */}
+        {/* Left: Mobile-only Hamburger Menu Button */}
         <div className="header-left flex items-center gap-2 sm:gap-3">
           <button
             onClick={() => setIsHamburgerOpen(true)}
@@ -92,7 +92,7 @@ export const Header: React.FC = () => {
           <span className="header-brand-mobile-only" style={{ display: 'none' }} />
         </div>
 
-        {/* Center: "Istiqamat ul Aimma" Title (Centered in Navbar) */}
+        {/* Center: Title */}
         <div className="header-center-title">
           <Link
             to="/"
@@ -119,9 +119,8 @@ export const Header: React.FC = () => {
           </Link>
         </div>
 
-        {/* Right: Active Page Label (matching sidebar labels 1:1) & User Account */}
+        {/* Right: Breadcrumb + Account */}
         <div className="header-right" style={{ fontFamily: helveticaFont, display: 'flex', alignItems: 'center', gap: 12 }}>
-          {/* Desktop/iPad Opened Page Name — Matching Sidebar Label */}
           <div className="header-desktop-title-trail" style={{ fontFamily: helveticaFont, marginRight: 4 }}>
             <span
               style={{
@@ -250,6 +249,33 @@ export const Header: React.FC = () => {
                     <span>My Namaz Status</span>
                   </Link>
 
+                  {/* Reset Password */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsUserMenuOpen(false);
+                      useAuthStore.getState().openChangePasswordModal();
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      width: '100%',
+                      padding: '6px 8px',
+                      fontSize: '0.78rem',
+                      color: 'var(--text-secondary)',
+                      background: 'none',
+                      border: 'none',
+                      borderRadius: 8,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      marginBottom: 4,
+                    }}
+                  >
+                    <KeyRound size={13} />
+                    <span>Reset Password</span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={async () => {
@@ -303,7 +329,6 @@ export const Header: React.FC = () => {
             </button>
           )}
 
-          {/* Notification Bell (Desktop & Tablet) */}
           <Link
             to="/notifications"
             className="btn-icon btn-icon-sm header-actions-desktop-only"
@@ -316,25 +341,19 @@ export const Header: React.FC = () => {
         </div>
       </header>
 
-      {/* Universal Hamburger Navigation Drawer */}
       <HamburgerMenuDrawer
         isOpen={isHamburgerOpen}
         onClose={() => setIsHamburgerOpen(false)}
       />
 
-      {/* Global Location Picker Modal */}
       <LocationPickerModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
       />
 
-      {/* Global Appwrite Authentication Modal */}
       <AuthModal />
-
-      {/* Mandatory Birthdate Modal */}
       <BirthdateModal />
-
-      {/* Global Auth Guard Toast Notification */}
+      <ChangePasswordModal />
       <GlobalAuthToast />
     </>
   );

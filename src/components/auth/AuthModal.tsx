@@ -314,6 +314,33 @@ export const AuthModal: React.FC = () => {
             </div>
           </div>
 
+          {/* ─── NEW: Forgot Password link (login mode only) ─── */}
+          {authModalMode === 'login' && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!email) {
+                  useAuthStore.getState().showAuthToast('Enter your email first, then click Forgot Password.');
+                  return;
+                }
+                useAuthStore.getState().sendPasswordRecovery(email);
+              }}
+              style={{
+                alignSelf: 'flex-end',
+                background: 'none',
+                border: 'none',
+                color: 'var(--text-muted)',
+                fontSize: '0.75rem',
+                cursor: 'pointer',
+                padding: 0,
+                marginTop: -6,
+                textDecoration: 'underline',
+              }}
+            >
+              Forgot password?
+            </button>
+          )}
+
           {/* Master Admin Note if email matches */}
           {isMasterAttempt && (
             <div

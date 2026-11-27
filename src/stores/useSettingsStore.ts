@@ -15,7 +15,7 @@ export interface SettingsState {
   timeFormat: '12h' | '24h';
   location: LocationInfo;
   hijriMode: 'automatic' | 'manual';
-  hijriAdjustment: number; // -1, 0, +1
+  hijriAdjustment: number;
   manualHijriDate: ManualHijriDate;
 
   setMadhhab: (madhhab: SunniMadhhab) => void;
@@ -35,9 +35,7 @@ function loadStoredSettings(): Partial<SettingsState> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
-  } catch {
-    // Ignore storage parse errors
-  }
+  } catch {}
   return {};
 }
 
@@ -53,9 +51,16 @@ function saveStoredSettings(state: SettingsState) {
       manualHijriDate: state.manualHijriDate,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
-  } catch {
-    // Ignore storage save errors
-  }
+  } catch {}
+}
+
+// Fire-and-forget cloud sync. Import dynamically to avoid circular deps.
+function syncToCloud() {
+  import('../services/appwritePreferencesService')
+    .then(({ pushPreferencesToAppwrite }) => {
+      pushPreferencesToAppwrite().catch(() => {});
+    })
+    .catch(() => {});
 }
 
 const initial = loadStoredSettings();
@@ -85,10 +90,12 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   setMadhhab: (madhhab) => {
     set({ madhhab });
     saveStoredSettings(get());
+    syncToCloud();
   },
   setCalculationMethod: (calculationMethod) => {
     set({ calculationMethod });
     saveStoredSettings(get());
+    syncToCloud();
   },
   setHighLatitudeRule: (highLatitudeRule) => {
     set({ highLatitudeRule });
@@ -135,4 +142,3 @@ useLocationStore.subscribe((state) => {
     },
   });
 });
-

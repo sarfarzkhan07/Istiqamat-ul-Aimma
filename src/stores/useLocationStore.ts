@@ -1,12 +1,3 @@
-/**
- * CENTRAL AUTO LOCATION STORE
- * ==============================================================================
- * Single source of truth for user location across Prayer Times & Qibla Finder.
- * Manages high-accuracy GPS detection, reverse geocoding, localStorage persistence,
- * and permission states.
- * ==============================================================================
- */
-
 import { create } from 'zustand';
 import {
   requestCurrentAutoLocation,
@@ -35,7 +26,6 @@ export interface LocationStoreState {
   errorMessage: string | null;
   isPermissionBannerDismissed: boolean;
 
-  // Actions
   detectLocation: (options?: { force?: boolean }) => Promise<boolean>;
   refreshLocation: () => Promise<boolean>;
   setManualLocation: (loc: Partial<CentralLocationData>) => void;
@@ -45,7 +35,6 @@ export interface LocationStoreState {
 
 const STORAGE_KEY = 'islamic_prayer_central_location_v1';
 
-// Initial fallback location (Delhi baseline if no GPS yet)
 const DEFAULT_INITIAL_LOCATION: CentralLocationData = {
   city: 'Delhi',
   country: 'India',
@@ -65,9 +54,7 @@ function loadStoredLocation(): Partial<CentralLocationData> {
     if (typeof localStorage === 'undefined') return {};
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
-  } catch {
-    // Ignore storage parse errors
-  }
+  } catch {}
   return {};
 }
 
@@ -75,9 +62,15 @@ function saveStoredLocation(data: CentralLocationData) {
   try {
     if (typeof localStorage === 'undefined') return;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  } catch {
-    // Ignore storage save errors
-  }
+  } catch {}
+}
+
+function syncToCloud() {
+  import('../services/appwritePreferencesService')
+    .then(({ pushPreferencesToAppwrite }) => {
+      pushPreferencesToAppwrite().catch(() => {});
+    })
+    .catch(() => {});
 }
 
 const initialSaved = loadStoredLocation();
@@ -154,6 +147,7 @@ export const useLocationStore = create<LocationStoreState>((set, get) => {
         });
 
         saveStoredLocation(data);
+        syncToCloud();
         return true;
       } else {
         const perm = await checkGeolocationPermission();
@@ -214,6 +208,7 @@ export const useLocationStore = create<LocationStoreState>((set, get) => {
       });
 
       saveStoredLocation(updatedData);
+      syncToCloud();
     },
 
     dismissPermissionBanner: () => {
