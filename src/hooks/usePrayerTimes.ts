@@ -10,7 +10,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSettingsStore } from '../stores/useSettingsStore.js';
 import { useLocationStore } from '../stores/useLocationStore.js';
 import { calculatePrayerTimes, calculateMonthlyPrayerTimes } from '../core/prayerEngine/prayerEngine.js';
-import { DailyPrayerTimesResult, LocationInfo } from '../core/prayerEngine/types.js';
+import { DailyPrayerTimesResult, LocationInfo, CalculatedPrayerSlot } from '../core/prayerEngine/types.js';
 import {
   getMidnightRolloverDelay,
   getMaghribRolloverDelay,
@@ -132,29 +132,62 @@ export function usePrayerTimes(initialDate: Date = new Date()) {
 
   // Compute live next prayer and countdown based on `now`
   const liveCountdown = useMemo(() => {
-    const fardPrayers = timetable.prayers.filter((p) => p.isFard && p.key !== 'jumuah');
+    // Generate today's timetable to accurately calculate live next prayer regardless of selectedDate
+    const todayTimetable = calculatePrayerTimes({
+      date: now,
+      latitude,
+      longitude,
+      timezone,
+      options: {
+        madhhab,
+        calculationMethod,
+        highLatitudeRule,
+        timeFormat,
+      },
+    });
+
+    const fardPrayers = todayTimetable.prayers.filter((p) => p.isFard && p.key !== 'jumuah');
     let current = fardPrayers[0];
-    let next = fardPrayers[0];
+    let next: CalculatedPrayerSlot | undefined;
 
     for (let i = 0; i < fardPrayers.length; i++) {
       const p = fardPrayers[i];
       if (now >= p.date) {
         current = p;
-      } else {
+      } else if (!next) {
         next = p;
-        break;
       }
     }
 
-    let diffSeconds = Math.floor((next.date.getTime() - now.getTime()) / 1000);
-    if (diffSeconds < 0) {
-      diffSeconds += 24 * 3600;
+    let diffMs = 0;
+    if (next) {
+      diffMs = next.date.getTime() - now.getTime();
+    } else {
+      // All prayers today have passed -> next prayer is Fajr tomorrow
+      const tomorrow = new Date(now);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowTimetable = calculatePrayerTimes({
+        date: tomorrow,
+        latitude,
+        longitude,
+        timezone,
+        options: {
+          madhhab,
+          calculationMethod,
+          highLatitudeRule,
+          timeFormat,
+        },
+      });
+      const tomorrowFajr = tomorrowTimetable.prayers.find((p) => p.key === 'fajr');
+      next = tomorrowFajr || fardPrayers[0];
+      diffMs = next.date.getTime() - now.getTime();
     }
 
+    const diffSeconds = Math.max(0, Math.floor(Math.max(0, diffMs) / 1000));
     const h = Math.floor(diffSeconds / 3600);
     const m = Math.floor((diffSeconds % 3600) / 60);
     const s = diffSeconds % 60;
-    const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+    const pad = (n: number) => String(Math.max(0, n)).padStart(2, '0');
     const formatted = `${pad(h)}:${pad(m)}:${pad(s)}`;
 
     return {
@@ -163,7 +196,7 @@ export function usePrayerTimes(initialDate: Date = new Date()) {
       timeToNextPrayerFormatted: formatted,
       timeToNextPrayerSeconds: diffSeconds,
     };
-  }, [timetable, now]);
+  }, [now, latitude, longitude, timezone, madhhab, calculationMethod, highLatitudeRule, timeFormat]);
 
   // Request browser geolocation via central store
   const detectLocation = useCallback(async () => {

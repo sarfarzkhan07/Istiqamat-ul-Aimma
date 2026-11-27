@@ -50,8 +50,8 @@ export const DashboardPage: React.FC = () => {
         }}
       >
         <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Quick Access:</span>
-        <Link to="/qibla" style={{ color: '#1E3A2F', fontWeight: 500, textDecoration: 'none' }}>
-          Qibla Finder
+        <Link to="/prayer-times" style={{ color: 'var(--brand-primary, #1E3A2F)', fontWeight: 500, textDecoration: 'none' }}>
+          Prayer Times
         </Link>
         <span style={{ color: 'var(--text-muted)' }}>•</span>
         <Link to="/quran" style={{ color: '#1E3A2F', fontWeight: 500, textDecoration: 'none' }}>

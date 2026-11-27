@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Calendar, Clock, Compass } from 'lucide-react';
+import { MapPin, Clock, Compass } from 'lucide-react';
 import { DailyTimetable } from '../../types/prayer.types';
 import { DailyPrayerTimesResult } from '../../core/prayerEngine/types';
 import { useCentralHijriDate } from '../../hooks/useCentralHijriDate.js';

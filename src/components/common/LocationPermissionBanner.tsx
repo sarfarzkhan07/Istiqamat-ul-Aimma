@@ -65,7 +65,7 @@ export const LocationPermissionBanner: React.FC<LocationPermissionBannerProps> =
               margin: 0,
             }}
           >
-            Use Your Location for Accurate Timings & Qibla
+            Use Your Location for Accurate Prayer Timings
           </h4>
           <p
             style={{

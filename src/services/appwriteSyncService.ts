@@ -1,4 +1,4 @@
-import { appwriteDatabases, DATABASE_ID, PRAYER_LOGS_COLLECTION_ID, QAZA_COLLECTION_ID, USER_PROFILES_COLLECTION_ID, USERS_COLLECTION_ID } from '../lib/appwrite';
+import { appwriteDatabases, DATABASE_ID, PRAYER_LOGS_COLLECTION_ID, QAZA_COLLECTION_ID, USER_PROFILES_COLLECTION_ID, USERS_COLLECTION_ID, TASBEEH_COLLECTION_ID } from '../lib/appwrite';
 import { useTrackerStore, TrackerStatus, QazaSummaryState } from '../stores/useTrackerStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { Query, Permission, Role } from 'appwrite';
@@ -8,7 +8,7 @@ import { Query, Permission, Role } from 'appwrite';
  */
 export async function saveUserProfileToAppwrite(
   user: { $id: string; email: string; name?: string },
-  extra?: { gender?: string; bulughDate?: string }
+  extra?: { gender?: string; bulughDate?: string; birthdate?: string }
 ): Promise<boolean> {
   const docId = user.$id;
   const permissions = [
@@ -23,6 +23,7 @@ export async function saveUserProfileToAppwrite(
     name: user.name || '',
     email: user.email,
     bulughDate: extra?.bulughDate || '',
+    birthdate: extra?.birthdate || '',
     gender: extra?.gender || '',
   };
 
@@ -239,3 +240,162 @@ export async function fetchUserTrackerFromAppwrite(): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Saves or updates user's tasbeeh count in Appwrite Cloud (debounced by caller)
+ * Collection: tasbeeh (or configured TASBEEH_COLLECTION_ID)
+ * Fields: userId, count, target (optional), dhikrName, updatedAt
+ */
+export async function saveTasbeehToAppwrite(
+  count: number,
+  dhikrName: string = 'SubhanAllahi wa bihamdihi',
+  target: number = 100
+): Promise<boolean> {
+  const { user, isAuthenticated } = useAuthStore.getState();
+  if (!isAuthenticated || !user) return false;
+
+  const docId = `tasbeeh_${user.$id}`.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 36);
+  const payload = {
+    userId: user.$id,
+    count: Math.max(0, Math.round(Number(count) || 0)),
+    target: Math.max(0, Math.round(Number(target) || 0)),
+    dhikrName,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const permissions = [
+    Permission.read(Role.user(user.$id)),
+    Permission.update(Role.user(user.$id)),
+    Permission.delete(Role.user(user.$id)),
+  ];
+
+  try {
+    await appwriteDatabases.updateDocument(DATABASE_ID, TASBEEH_COLLECTION_ID, docId, payload);
+    return true;
+  } catch (err: any) {
+    const isNotFound =
+      err?.code === 404 ||
+      err?.type === 'document_not_found' ||
+      String(err?.message || '').toLowerCase().includes('not be found') ||
+      String(err?.message || '').toLowerCase().includes('could not be found');
+    if (isNotFound) {
+      try {
+        await appwriteDatabases.createDocument(DATABASE_ID, TASBEEH_COLLECTION_ID, docId, payload, permissions);
+        return true;
+      } catch (createErr: any) {
+        console.warn('Appwrite create tasbeeh document note:', createErr?.message || createErr);
+        return false;
+      }
+    }
+    console.warn('Appwrite update tasbeeh document note:', err?.message || err);
+    return false;
+  }
+}
+
+/**
+ * Resets user's tasbeeh count to 0 in Appwrite Cloud
+ */
+export async function resetTasbeehInAppwrite(
+  dhikrName: string = 'SubhanAllahi wa bihamdihi',
+  target: number = 100
+): Promise<boolean> {
+  return await saveTasbeehToAppwrite(0, dhikrName, target);
+}
+
+/**
+ * Fetches latest tasbeeh count from Appwrite Cloud for logged in user
+ */
+export async function fetchUserTasbeehFromAppwrite(
+  dhikrName?: string
+): Promise<{ count: number; target?: number; dhikrName?: string } | null> {
+  const { user, isAuthenticated } = useAuthStore.getState();
+  if (!isAuthenticated || !user) return null;
+
+  const docId = `tasbeeh_${user.$id}`.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 36);
+
+  try {
+    const doc = (await appwriteDatabases.getDocument(
+      DATABASE_ID,
+      TASBEEH_COLLECTION_ID,
+      docId
+    )) as any;
+
+    if (doc && typeof doc.count === 'number') {
+      return {
+        count: doc.count,
+        target: doc.target,
+        dhikrName: doc.dhikrName,
+      };
+    }
+  } catch (err: any) {
+    try {
+      const res = await appwriteDatabases.listDocuments(
+        DATABASE_ID,
+        TASBEEH_COLLECTION_ID,
+        [Query.equal('userId', user.$id), Query.limit(1)]
+      );
+      if (res.documents.length > 0) {
+        const firstDoc = res.documents[0] as any;
+        return {
+          count: firstDoc.count ?? 0,
+          target: firstDoc.target,
+          dhikrName: firstDoc.dhikrName,
+        };
+      }
+    } catch {
+      // safe fallback
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Persists birthdate and baligh age to Appwrite Preferences and User Profile
+ */
+export async function saveUserBirthdateToAppwrite(
+  userId: string,
+  birthdate: string,
+  balighAge: number = 15
+): Promise<boolean> {
+  try {
+    const { appwriteAccount } = await import('../lib/appwrite');
+    try {
+      const current = await appwriteAccount.get();
+      await appwriteAccount.updatePrefs({
+        ...(current.prefs || {}),
+        birthdate,
+        balighAge,
+      });
+      console.log('✅ Birthdate successfully saved to Appwrite user prefs');
+    } catch (e: any) {
+      console.warn('Appwrite account updatePrefs note:', e?.message || e);
+    }
+
+    try {
+      const birthDateObj = new Date(birthdate);
+      const bulughDateObj = new Date(birthDateObj);
+      bulughDateObj.setFullYear(bulughDateObj.getFullYear() + balighAge);
+      const bulughDateStr = bulughDateObj.toISOString().split('T')[0];
+
+      await appwriteDatabases.updateDocument(
+        DATABASE_ID,
+        USER_PROFILES_COLLECTION_ID,
+        userId,
+        {
+          birthdate,
+          bulughDate: bulughDateStr,
+        }
+      );
+      console.log('✅ Birthdate successfully synced to user_profiles collection');
+    } catch (docErr: any) {
+      // document might not exist yet or collections in sandbox
+    }
+
+    return true;
+  } catch (err: any) {
+    console.warn('saveUserBirthdateToAppwrite warning:', err?.message || err);
+    return false;
+  }
+}
+

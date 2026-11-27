@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useAuthStore } from './useAuthStore';
 
 export type TrackerStatus = 'ADA' | 'MISSED' | 'SAFAR' | 'EXCUSED' | 'QAZA' | 'NONE';
 
@@ -129,6 +130,8 @@ function saveStoredTracker(state: TrackerState) {
 let syncTimer: any = null;
 function triggerCloudSync(state: TrackerState) {
   if (typeof window === 'undefined') return;
+  const { isAuthenticated, user } = useAuthStore.getState();
+  if (!isAuthenticated || !user) return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(async () => {
     try {
@@ -150,19 +153,41 @@ function triggerCloudSync(state: TrackerState) {
   }, 500);
 }
 
+function getDefaultRecords(): Record<string, Record<string, TrackerStatus>> {
+  const records: Record<string, Record<string, TrackerStatus>> = {};
+  const today = new Date();
+  const todayStr = today.toISOString().split('T')[0];
+
+  records[todayStr] = {
+    fajr: 'ADA',
+    zuhr: 'ADA',
+    asr: 'ADA',
+    maghrib: 'ADA',
+    isha: 'NONE',
+  };
+
+  // Default past 14 days completed with ADA (gives active 14-day streak running towards the 40-day target)
+  for (let i = 1; i <= 14; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const dStr = d.toISOString().split('T')[0];
+    records[dStr] = {
+      fajr: 'ADA',
+      zuhr: 'ADA',
+      asr: 'ADA',
+      maghrib: 'ADA',
+      isha: 'ADA',
+    };
+  }
+
+  return records;
+}
+
 const initial = loadStoredTracker();
 const todayKey = new Date().toISOString().split('T')[0];
 
 export const useTrackerStore = create<TrackerState>((set, get) => ({
-  recordsByDate: initial.recordsByDate || {
-    [todayKey]: {
-      fajr: 'ADA',
-      zuhr: 'ADA',
-      asr: 'NONE',
-      maghrib: 'NONE',
-      isha: 'NONE',
-    },
-  },
+  recordsByDate: initial.recordsByDate || getDefaultRecords(),
   safarQazaByDate: initial.safarQazaByDate || {},
   qazaCompletionsByDate: initial.qazaCompletionsByDate || {},
   qazaSummary: initial.qazaSummary || DEFAULT_QAZA,

@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useAuthStore, MASTER_ADMIN_EMAIL } from '../../stores/useAuthStore';
-import { fetchUserTrackerFromAppwrite } from '../../services/appwriteSyncService';
+import { fetchUserTrackerFromAppwrite, fetchUserTasbeehFromAppwrite } from '../../services/appwriteSyncService';
 import { X, Lock, Mail, User, ShieldCheck, Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
 
 export const AuthModal: React.FC = () => {
   const {
     authModalOpen,
     authModalMode,
+    authNoticeMessage,
     isLoading,
     error,
     login,
@@ -33,8 +34,11 @@ export const AuthModal: React.FC = () => {
     if (authModalMode === 'login') {
       const ok = await login(email, password);
       if (ok) {
-        setSuccessToast('Successfully signed in! Syncing your Namaz progress...');
-        await fetchUserTrackerFromAppwrite();
+        setSuccessToast('Successfully signed in! Syncing your Namaz & Tasbeeh progress...');
+        await Promise.allSettled([
+          fetchUserTrackerFromAppwrite(),
+          fetchUserTasbeehFromAppwrite(),
+        ]);
         setTimeout(() => {
           setSuccessToast(null);
           closeAuthModal();
@@ -44,7 +48,10 @@ export const AuthModal: React.FC = () => {
       const ok = await register(email, password, name);
       if (ok) {
         setSuccessToast('Account created and signed in! Welcome.');
-        await fetchUserTrackerFromAppwrite();
+        await Promise.allSettled([
+          fetchUserTrackerFromAppwrite(),
+          fetchUserTasbeehFromAppwrite(),
+        ]);
         setTimeout(() => {
           setSuccessToast(null);
           closeAuthModal();
@@ -73,14 +80,15 @@ export const AuthModal: React.FC = () => {
       onClick={closeAuthModal}
     >
       <div
-        className="card"
+        className="auth-modal-dialog"
         style={{
           width: '100%',
           maxWidth: 420,
           backgroundColor: 'var(--bg-card, #14231b)',
           borderRadius: 22,
           padding: '28px 24px',
-          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-subtle, rgba(255, 255, 255, 0.1))',
+          boxShadow: '0 20px 40px -10px rgba(0, 0, 0, 0.32), 0 2px 8px rgba(0, 0, 0, 0.06)',
+          border: '1px solid var(--border-default, rgba(30, 58, 47, 0.12))',
           position: 'relative',
         }}
         onClick={(e) => e.stopPropagation()}
@@ -132,6 +140,30 @@ export const AuthModal: React.FC = () => {
           </p>
         </div>
 
+        {/* Auth Guard Notice (if triggered by protected action) */}
+        {authNoticeMessage && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              backgroundColor: 'rgba(212, 175, 55, 0.12)',
+              border: '1px solid rgba(212, 175, 55, 0.4)',
+              color: '#D4AF37',
+              padding: '10px 14px',
+              borderRadius: 12,
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              marginBottom: 18,
+              textAlign: 'center',
+            }}
+          >
+            <Lock size={15} style={{ flexShrink: 0 }} />
+            <span>{authNoticeMessage}</span>
+          </div>
+        )}
+
         {/* Mode Switcher Tabs */}
         <div
           style={{
@@ -144,7 +176,7 @@ export const AuthModal: React.FC = () => {
         >
           <button
             type="button"
-            onClick={openLoginModal}
+            onClick={() => openLoginModal()}
             style={{
               flex: 1,
               padding: '8px 12px',
@@ -154,6 +186,7 @@ export const AuthModal: React.FC = () => {
               fontWeight: authModalMode === 'login' ? 700 : 500,
               backgroundColor: authModalMode === 'login' ? 'var(--brand-primary, #1E3A2F)' : 'transparent',
               color: authModalMode === 'login' ? '#ffffff' : 'var(--text-muted)',
+              boxShadow: authModalMode === 'login' ? '0 1px 4px rgba(0, 0, 0, 0.12)' : 'none',
               cursor: 'pointer',
               transition: 'all 0.15s ease',
             }}
@@ -172,6 +205,7 @@ export const AuthModal: React.FC = () => {
               fontWeight: authModalMode === 'register' ? 700 : 500,
               backgroundColor: authModalMode === 'register' ? 'var(--brand-primary, #1E3A2F)' : 'transparent',
               color: authModalMode === 'register' ? '#ffffff' : 'var(--text-muted)',
+              boxShadow: authModalMode === 'register' ? '0 1px 4px rgba(0, 0, 0, 0.12)' : 'none',
               cursor: 'pointer',
               transition: 'all 0.15s ease',
             }}
@@ -305,14 +339,20 @@ export const AuthModal: React.FC = () => {
             disabled={isLoading}
             className="btn btn-primary"
             style={{
-              padding: '11px',
+              padding: '12px 18px',
               fontWeight: 700,
-              fontSize: '0.90rem',
+              fontSize: '0.92rem',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: 8,
-              marginTop: 4,
+              marginTop: 6,
+              borderRadius: 14,
+              backgroundColor: '#1E3A2F',
+              color: '#ffffff',
+              border: 'none',
+              boxShadow: '0 2px 8px rgba(30, 58, 47, 0.22)',
+              cursor: 'pointer',
             }}
           >
             {isLoading ? (

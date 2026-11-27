@@ -1,7 +1,8 @@
 import React from 'react';
 import { TrackerStatus } from '../../stores/useTrackerStore.js';
-import { Check, RotateCcw, Clock, RefreshCw, Plane } from 'lucide-react';
+import { Check, RotateCcw, Clock, RefreshCw, Plane, X } from 'lucide-react';
 import clsx from 'clsx';
+import { requireAuth } from '../../utils/requireAuth';
 
 export interface PrayerStatusToggleProps {
   prayerKey: string;
@@ -35,6 +36,10 @@ export const PrayerStatusToggle: React.FC<PrayerStatusToggleProps> = ({
     if (isSafar) return 'var(--status-safar, #0ea5e9)';
     if (isMissed) return 'var(--status-missed, #ef4444)';
     return 'var(--text-muted)';
+  };
+
+  const handleAction = (newStatus: TrackerStatus) => {
+    requireAuth(() => onStatusChange(prayerKey, newStatus));
   };
 
   return (
@@ -114,7 +119,7 @@ export const PrayerStatusToggle: React.FC<PrayerStatusToggleProps> = ({
         <button
           className={clsx('btn btn-sm', isAda ? 'btn-primary' : 'btn-outline')}
           style={{ padding: '4px 10px', height: 'auto', fontSize: 'var(--text-xs)' }}
-          onClick={() => onStatusChange(prayerKey, isAda ? 'NONE' : 'ADA')}
+          onClick={() => handleAction(isAda ? 'NONE' : 'ADA')}
         >
           <Check size={13} /> Ada
         </button>
@@ -128,10 +133,26 @@ export const PrayerStatusToggle: React.FC<PrayerStatusToggleProps> = ({
                 height: 'auto',
                 fontSize: 'var(--text-xs)',
               }}
-              onClick={() => onStatusChange(prayerKey, isQaza ? 'NONE' : 'QAZA')}
+              onClick={() => handleAction(isQaza ? 'NONE' : 'QAZA')}
               title="Qaza Prayer"
             >
               <RefreshCw size={12} /> Qaza
+            </button>
+
+            <button
+              className={clsx('btn btn-sm', isMissed ? 'btn-danger' : 'btn-outline')}
+              style={{
+                padding: '4px 9px',
+                height: 'auto',
+                fontSize: 'var(--text-xs)',
+                borderColor: isMissed ? 'var(--status-missed, #ef4444)' : undefined,
+                backgroundColor: isMissed ? 'var(--status-missed, #ef4444)' : undefined,
+                color: isMissed ? '#ffffff' : undefined,
+              }}
+              onClick={() => handleAction(isMissed ? 'NONE' : 'MISSED')}
+              title="Missed Prayer"
+            >
+              <X size={12} /> Missed
             </button>
 
             <button
@@ -141,7 +162,7 @@ export const PrayerStatusToggle: React.FC<PrayerStatusToggleProps> = ({
                 height: 'auto',
                 fontSize: 'var(--text-xs)',
               }}
-              onClick={() => onStatusChange(prayerKey, isSafar ? 'NONE' : 'SAFAR')}
+              onClick={() => handleAction(isSafar ? 'NONE' : 'SAFAR')}
               title="Safar (Travel / Qasr Prayer)"
             >
               <Plane size={12} /> Safar
@@ -153,7 +174,7 @@ export const PrayerStatusToggle: React.FC<PrayerStatusToggleProps> = ({
           <button
             className="btn btn-sm btn-ghost"
             style={{ padding: '4px 6px', height: 'auto', color: 'var(--text-muted)' }}
-            onClick={() => onStatusChange(prayerKey, 'NONE')}
+            onClick={() => handleAction('NONE')}
             title="Reset / Undo"
           >
             <RotateCcw size={12} />

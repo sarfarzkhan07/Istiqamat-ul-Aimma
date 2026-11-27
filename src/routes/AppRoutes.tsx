@@ -11,7 +11,6 @@ import {
   SurahAlMulkPage,
   QuranPage,
   AzkarPage,
-  QiblaPage,
   CalendarPage,
   RamadanPage,
   JumuahPage,
@@ -43,7 +42,6 @@ export const AppRoutes: React.FC = () => {
         <Route path="/azkar" element={<AzkarPage />} />
         <Route path="/duas" element={<Navigate to="/azkar" replace />} />
         <Route path="/dua" element={<Navigate to="/azkar" replace />} />
-        <Route path="/qibla" element={<QiblaPage />} />
 
         {/* Dedicated Islamic Names Routes */}
         <Route path="/allah-names" element={<AsmaUlHusnaPage />} />

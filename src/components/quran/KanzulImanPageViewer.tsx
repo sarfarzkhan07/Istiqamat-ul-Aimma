@@ -236,7 +236,7 @@ export const KanzulImanPageViewerComponent: React.FC<KanzulImanPageViewerProps> 
               fontSize: '0.84rem',
               fontWeight: 700,
               backgroundColor: 'rgba(30, 41, 59, 0.85)',
-              color: 'var(--text-secondary)',
+              color: '#FFFFFF',
               transition: 'all var(--transition-fast)',
               whiteSpace: 'nowrap',
             }}
@@ -260,7 +260,7 @@ export const KanzulImanPageViewerComponent: React.FC<KanzulImanPageViewerProps> 
               fontSize: '0.84rem',
               fontWeight: 700,
               backgroundColor: 'rgba(30, 41, 59, 0.85)',
-              color: 'var(--text-secondary)',
+              color: '#FFFFFF',
               transition: 'all var(--transition-fast)',
               whiteSpace: 'nowrap',
             }}
@@ -427,19 +427,6 @@ export const KanzulImanPageViewerComponent: React.FC<KanzulImanPageViewerProps> 
               <RotateCcw size={14} />
             </button>
           )}
-
-          <button
-            type="button"
-            className="btn btn-xs btn-ghost"
-            onClick={handleToggleBookmark}
-            title={isPageBookmarked ? 'Bookmark Saved' : 'Bookmark this Page'}
-            style={{
-              padding: '6px 8px',
-              color: isPageBookmarked ? 'var(--brand-gold)' : 'var(--text-secondary)',
-            }}
-          >
-            <Bookmark size={15} fill={isPageBookmarked ? 'currentColor' : 'none'} />
-          </button>
         </div>
       </div>
 

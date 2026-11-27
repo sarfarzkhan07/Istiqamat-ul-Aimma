@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import {
   ISLAMIC_BOOKS,
   LIBRARY_CATEGORIES,
-  searchBooks,
 } from '../data/libraryData';
 import {
   IslamicBook,

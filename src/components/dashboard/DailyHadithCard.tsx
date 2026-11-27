@@ -5,7 +5,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  BookOpen,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getDailyHadith } from '../../data/dailyHadithData';
@@ -245,7 +244,7 @@ export const DailyHadithCard: React.FC = () => {
                   fontWeight: isTabActive ? 700 : 500,
                   border: 'none',
                   cursor: 'pointer',
-                  boxShadow: isTabActive ? 'var(--neu-shadow-raised-sm), 0 2px 8px rgba(30, 58, 47, 0.22)' : 'none',
+                  boxShadow: isTabActive ? '0 2px 8px rgba(30, 58, 47, 0.18)' : 'none',
                   transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
                   whiteSpace: 'nowrap',
                   flexShrink: 0,

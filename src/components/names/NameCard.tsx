@@ -3,7 +3,7 @@ import { IslamicNameItem } from '../../data/islamic/types.js';
 import { useNamesStore } from '../../stores/useNamesStore.js';
 import { Card } from '../common/Card.js';
 import { Badge } from '../common/Badge.js';
-import { Volume2, VolumeX, Pause, Heart, BookOpen, Loader2 } from 'lucide-react';
+import { Volume2, VolumeX, Pause, BookOpen, Loader2 } from 'lucide-react';
 
 interface NameCardProps {
   item: IslamicNameItem;
@@ -69,23 +69,6 @@ export const NameCard: React.FC<NameCardProps> = ({ item, onSelect, showFavorite
         <Badge variant={isCurrentPlaying ? 'gold' : 'gray'} style={{ fontSize: '0.72rem', fontWeight: 'bold' }}>
           #{String(item.number).padStart(2, '0')}
         </Badge>
-
-        {showFavorite && (
-          <button
-            onClick={handleFavoriteClick}
-            className="btn-icon btn-icon-sm"
-            style={{
-              color: favorited ? '#ef4444' : 'var(--text-muted)',
-              backgroundColor: favorited ? 'rgba(239, 68, 68, 0.1)' : 'transparent',
-              width: 28,
-              height: 28,
-            }}
-            aria-label={favorited ? 'Remove from favorites' : 'Add to favorites'}
-            title={favorited ? 'Favorited' : 'Favorite'}
-          >
-            <Heart size={15} fill={favorited ? '#ef4444' : 'none'} />
-          </button>
-        )}
       </div>
 
       {/* Main Arabic & Typography Body */}

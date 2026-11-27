@@ -1,20 +1,105 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { RotateCcw } from 'lucide-react';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { requireAuth } from '../../utils/requireAuth';
+import {
+  saveTasbeehToAppwrite,
+  resetTasbeehInAppwrite,
+  fetchUserTasbeehFromAppwrite,
+} from '../../services/appwriteSyncService';
+
+const LOCAL_STORAGE_KEY = 'islamic_prayer_tasbeeh_count';
 
 export const DigitalTasbihWidget: React.FC = () => {
-  const [count, setCount] = useState(33);
+  const { isAuthenticated, user } = useAuthStore();
+  const [count, setCount] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (stored !== null) {
+          const val = Number(stored);
+          if (!isNaN(val) && val >= 0) return val;
+        }
+      } catch {}
+    }
+    return 0;
+  });
+
   const target = 100;
+  const latestCountRef = useRef<number>(count);
+  const debounceTimerRef = useRef<any>(null);
+
+  // Sync ref and local cache with count state
+  useEffect(() => {
+    latestCountRef.current = count;
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, String(count));
+      } catch {}
+    }
+  }, [count]);
+
+  // On load (logged-in): fetch latest count from Appwrite database and restore
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      let isSubscribed = true;
+      fetchUserTasbeehFromAppwrite('SubhanAllahi wa bihamdihi')
+        .then((res) => {
+          if (isSubscribed && res && typeof res.count === 'number') {
+            setCount(res.count);
+          }
+        })
+        .catch(() => {});
+      return () => {
+        isSubscribed = false;
+      };
+    }
+  }, [isAuthenticated, user]);
+
+  // Cleanup debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleIncrement = () => {
-    setCount((prev) => (prev >= target ? 1 : prev + 1));
+    // Remove any upper limit — counter supports unlimited counts (store as number, no cap)
+    const nextCount = count + 1;
+    setCount(nextCount);
+    latestCountRef.current = nextCount;
+
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      navigator.vibrate(20);
+      try {
+        navigator.vibrate(20);
+      } catch {}
+    }
+
+    // On increment: update DB (debounced ~500ms to avoid spam and race conditions)
+    if (isAuthenticated && user) {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      debounceTimerRef.current = setTimeout(() => {
+        saveTasbeehToAppwrite(latestCountRef.current, 'SubhanAllahi wa bihamdihi', target).catch(() => {});
+      }, 500);
     }
   };
 
   const handleReset = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setCount(0);
+
+    // If user is logged out: counter still works in memory, but clicking reset prompts login (per Phase 1 rule)
+    requireAuth(() => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      setCount(0);
+      latestCountRef.current = 0;
+      resetTasbeehInAppwrite('SubhanAllahi wa bihamdihi', target).catch(() => {});
+    });
   };
 
   return (
@@ -95,14 +180,19 @@ export const DigitalTasbihWidget: React.FC = () => {
           </div>
           <div
             style={{
-              fontSize: '2.2rem',
+              fontSize: count >= 100000 ? '1.6rem' : count >= 10000 ? '1.85rem' : count >= 1000 ? '2.1rem' : '2.4rem',
               fontWeight: 800,
               fontFamily: 'monospace, var(--font-sans)',
               color: '#1E3A2F',
               lineHeight: 1,
+              wordBreak: 'break-all',
+              transition: 'font-size 0.2s ease',
             }}
           >
-            {count} <span style={{ fontSize: '1rem', color: 'var(--text-muted)', fontWeight: 500 }}>/ {target}</span>
+            {count.toLocaleString()}
+          </div>
+          <div style={{ fontSize: '0.70rem', color: 'var(--text-muted)', fontWeight: 600, marginTop: 6, letterSpacing: 0.3 }}>
+            Unlimited Counter • لا محدود
           </div>
         </div>
       </div>
@@ -121,7 +211,7 @@ export const DigitalTasbihWidget: React.FC = () => {
           fontWeight: 700,
           border: 'none',
           cursor: 'pointer',
-          boxShadow: 'var(--neu-shadow-raised-sm), 0 4px 14px rgba(30, 58, 47, 0.25)',
+          boxShadow: '0 3px 10px rgba(30, 58, 47, 0.20)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

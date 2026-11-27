@@ -1,6 +1,6 @@
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { BookOpen, Headphones, ArrowLeft, Download, Trash2, Calendar, Globe, Tag } from 'lucide-react';
+import { BookOpen, Headphones, ArrowLeft, Download, Trash2 } from 'lucide-react';
 import { DownloadBookButton } from '../../components/library/DownloadBookButton';
 import { useLibraryStore } from '../../stores/useLibraryStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -79,10 +79,19 @@ export const BookDetailPage: React.FC = () => {
               type="button"
               className="btn btn-primary"
               onClick={() => navigate('/library/kanzul-iman/read?mode=read')}
-              style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 22px', fontWeight: 'bold' }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '12px 22px',
+                fontWeight: 'bold',
+                color: '#FFFFFF',
+                backgroundColor: 'rgba(255, 255, 255, 0.16)',
+                border: '1px solid rgba(255, 255, 255, 0.3)',
+              }}
             >
-              <BookOpen size={18} />
-              <span>📖 Kanzul Iman Reading</span>
+              <BookOpen size={18} color="#FFFFFF" />
+              <span style={{ color: '#FFFFFF' }}>📖 Kanzul Iman Reading</span>
             </button>
 
             <button

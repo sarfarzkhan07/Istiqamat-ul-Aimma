@@ -11,6 +11,7 @@ import { useCentralHijriDate } from '../../hooks/useCentralHijriDate.js';
 import { HIJRI_MONTHS } from '../../utils/hijriCalendar.js';
 import { MadhhabSelector } from '../../components/prayer/MadhhabSelector';
 import { LocationPickerModal } from '../../components/common/LocationPickerModal.js';
+import { requireAuth } from '../../utils/requireAuth.js';
 import { MapPin, Moon, Sun, Clock, Download, Trash2, Shield, Check, RefreshCw, Search, Bell, Radio, Calendar } from 'lucide-react';
 import { CalculationMethod, HighLatitudeRule, SunniMadhhab } from '../../core/prayerEngine/types.js';
 
@@ -71,10 +72,12 @@ export const SettingsPage: React.FC = () => {
   const isLocating = locationStatus === 'detecting';
 
   const handleRefreshLocation = async () => {
-    const ok = await refreshLocation();
-    if (ok) {
-      triggerSaveToast();
-    }
+    requireAuth(async () => {
+      const ok = await refreshLocation();
+      if (ok) {
+        triggerSaveToast();
+      }
+    });
   };
 
   const triggerSaveToast = () => {
@@ -299,8 +302,10 @@ export const SettingsPage: React.FC = () => {
           <MadhhabSelector
             selected={madhhab}
             onChange={(m: SunniMadhhab) => {
-              setMadhhab(m);
-              triggerSaveToast();
+              requireAuth(() => {
+                setMadhhab(m);
+                triggerSaveToast();
+              });
             }}
           />
 
@@ -310,8 +315,11 @@ export const SettingsPage: React.FC = () => {
               className="input"
               value={calculationMethod}
               onChange={(e) => {
-                setCalculationMethod(e.target.value as CalculationMethod);
-                triggerSaveToast();
+                const val = e.target.value as CalculationMethod;
+                requireAuth(() => {
+                  setCalculationMethod(val);
+                  triggerSaveToast();
+                });
               }}
             >
               <option value="Karachi">University of Islamic Sciences, Karachi (18° / 18°)</option>
@@ -331,8 +339,11 @@ export const SettingsPage: React.FC = () => {
               className="input"
               value={highLatitudeRule}
               onChange={(e) => {
-                setHighLatitudeRule(e.target.value as HighLatitudeRule);
-                triggerSaveToast();
+                const val = e.target.value as HighLatitudeRule;
+                requireAuth(() => {
+                  setHighLatitudeRule(val);
+                  triggerSaveToast();
+                });
               }}
             >
               <option value="TwilightAngle">Angle-Based (Twilight angle proportion of night)</option>
@@ -390,8 +401,10 @@ export const SettingsPage: React.FC = () => {
               size="sm"
               icon={<RefreshCw size={14} />}
               onClick={() => {
-                resetHijriToAutomatic();
-                triggerSaveToast();
+                requireAuth(() => {
+                  resetHijriToAutomatic();
+                  triggerSaveToast();
+                });
               }}
             >
               Reset to Automatic
@@ -407,8 +420,10 @@ export const SettingsPage: React.FC = () => {
               variant={hijriMode === 'automatic' ? 'primary' : 'outline'}
               size="sm"
               onClick={() => {
-                setHijriMode('automatic');
-                triggerSaveToast();
+                requireAuth(() => {
+                  setHijriMode('automatic');
+                  triggerSaveToast();
+                });
               }}
               style={{ flex: 1 }}
             >
@@ -418,8 +433,10 @@ export const SettingsPage: React.FC = () => {
               variant={hijriMode === 'manual' ? 'primary' : 'outline'}
               size="sm"
               onClick={() => {
-                setHijriMode('manual');
-                triggerSaveToast();
+                requireAuth(() => {
+                  setHijriMode('manual');
+                  triggerSaveToast();
+                });
               }}
               style={{ flex: 1 }}
             >
@@ -444,8 +461,10 @@ export const SettingsPage: React.FC = () => {
                     variant={hijriAdjustment === adj ? 'primary' : 'outline'}
                     size="sm"
                     onClick={() => {
-                      setHijriAdjustment(adj);
-                      triggerSaveToast();
+                      requireAuth(() => {
+                        setHijriAdjustment(adj);
+                        triggerSaveToast();
+                      });
                     }}
                     style={{ flex: 1 }}
                   >
@@ -604,8 +623,10 @@ export const SettingsPage: React.FC = () => {
                 size="sm"
                 icon={<Sun size={14} />}
                 onClick={() => {
-                  setTheme('light');
-                  triggerSaveToast();
+                  requireAuth(() => {
+                    setTheme('light');
+                    triggerSaveToast();
+                  });
                 }}
                 style={{ flex: 1 }}
               >
@@ -616,8 +637,10 @@ export const SettingsPage: React.FC = () => {
                 size="sm"
                 icon={<Moon size={14} />}
                 onClick={() => {
-                  setTheme('dark');
-                  triggerSaveToast();
+                  requireAuth(() => {
+                    setTheme('dark');
+                    triggerSaveToast();
+                  });
                 }}
                 style={{ flex: 1 }}
               >
@@ -634,8 +657,10 @@ export const SettingsPage: React.FC = () => {
                 size="sm"
                 icon={<Clock size={14} />}
                 onClick={() => {
-                  setTimeFormat('12h');
-                  triggerSaveToast();
+                  requireAuth(() => {
+                    setTimeFormat('12h');
+                    triggerSaveToast();
+                  });
                 }}
                 style={{ flex: 1 }}
               >
@@ -646,8 +671,10 @@ export const SettingsPage: React.FC = () => {
                 size="sm"
                 icon={<Clock size={14} />}
                 onClick={() => {
-                  setTimeFormat('24h');
-                  triggerSaveToast();
+                  requireAuth(() => {
+                    setTimeFormat('24h');
+                    triggerSaveToast();
+                  });
                 }}
                 style={{ flex: 1 }}
               >

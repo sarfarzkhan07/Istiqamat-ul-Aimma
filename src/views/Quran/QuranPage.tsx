@@ -1065,32 +1065,6 @@ export const QuranPage: React.FC = () => {
                             <Play size={14} className="action-icon" style={{ marginLeft: '1px' }} />
                           )}
                         </button>
-
-                        {/* 2. Save / Bookmark Button */}
-                        <button
-                          type="button"
-                          className={`quran-ayah-action-btn quran-ayah-save-btn ${isAyahBookmarked ? 'is-saved' : ''}`}
-                          onClick={() => {
-                            toggleBookmark({
-                              type: 'ayah',
-                              surahNumber: activeAudioSurah,
-                              ayahNumber: v.verse_number,
-                              surahName: activeAudioSurahMeta.name,
-                              surahArabicName: activeAudioSurahMeta.arabicName,
-                              arabicText: cleanAyahArabicPreview(arabicText),
-                              pageNumber: v.page_number || activeAudioSurahMeta.pageStart,
-                              juzNumber: v.juz_number || activeAudioSurahMeta.juzStart,
-                            });
-                          }}
-                          title={isAyahBookmarked ? 'Saved to Bookmarks (Click to remove)' : 'Save / Bookmark this Ayah'}
-                          aria-label={isAyahBookmarked ? 'Saved Ayah' : 'Save Ayah'}
-                        >
-                          <Bookmark
-                            size={14}
-                            className="action-icon"
-                            fill={isAyahBookmarked ? 'var(--brand-gold)' : 'none'}
-                          />
-                        </button>
                       </div>
 
                       {/* RIGHT / MAIN AREA: Quran Arabic Text with Simple Text Number (1), (2), (3) */}

@@ -10,10 +10,7 @@ import {
   CheckCircle2,
   AlertCircle,
   X,
-  Palette,
-  ExternalLink,
   Layers,
-  Globe,
   Tag,
   RefreshCw,
   Lock,
@@ -25,7 +22,6 @@ import { IslamicBook, LibraryCategory } from '../../types/library.types';
 import {
   uploadBookFileToAppwrite,
   saveBookToAppwrite,
-  APPWRITE_CONFIG,
 } from '../../services/appwriteBookService';
 
 const PRESET_COVER_COLORS = [
@@ -359,7 +355,7 @@ export const PostBookPage: React.FC = () => {
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
             <button
               type="button"
-              onClick={openLoginModal}
+              onClick={() => openLoginModal()}
               className="btn btn-primary"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 20px', fontWeight: 'bold' }}
             >

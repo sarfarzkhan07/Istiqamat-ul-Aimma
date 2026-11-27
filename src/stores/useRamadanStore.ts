@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { getCentralHijriDate } from '../utils/hijriCalendar.js';
+import { requireAuth } from '../utils/requireAuth.js';
 
 
 export type FastingStatus = 'FASTED' | 'MISSED' | 'EXCUSED' | 'QAZA' | 'NONE';
@@ -65,6 +66,7 @@ export const useRamadanStore = create<RamadanState>((set, get) => ({
   },
 
   logFast: async (localDate: string, status: FastingStatus, ramadanDay: number) => {
+    if (!requireAuth()) return;
     const { fastingRecords, currentHijriYear } = get();
     const updated = { ...fastingRecords, [localDate]: status };
 
@@ -95,6 +97,7 @@ export const useRamadanStore = create<RamadanState>((set, get) => ({
   },
 
   toggleJuz: async (juzNumber: number) => {
+    if (!requireAuth()) return;
     const { completedJuz, currentHijriYear } = get();
     const isCompleted = completedJuz.includes(juzNumber);
     const updated = isCompleted

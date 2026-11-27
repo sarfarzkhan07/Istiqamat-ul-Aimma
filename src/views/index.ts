@@ -7,7 +7,6 @@ export { NotificationsPage } from './Notifications/NotificationsPage';
 export { SurahAlMulkPage } from './SurahAlMulk/SurahAlMulkPage';
 export { QuranPage } from './Quran/QuranPage';
 export { AzkarPage } from './Azkar/AzkarPage';
-export { QiblaPage } from './Qibla/QiblaPage';
 export { CalendarPage } from './Calendar/CalendarPage';
 export { RamadanPage } from './Ramadan/RamadanPage';
 export { JumuahPage } from './Jumuah/JumuahPage';

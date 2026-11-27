@@ -1,17 +1,21 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card } from '../common/Card.js';
 import { Button } from '../common/Button.js';
 import { ProgressBar } from '../common/ProgressBar.js';
-import { useTrackerStore, QazaSummaryState } from '../../stores/useTrackerStore.js';
+import { useTrackerStore } from '../../stores/useTrackerStore.js';
 import { useSettingsStore } from '../../stores/useSettingsStore.js';
+import { useAuthStore } from '../../stores/useAuthStore.js';
+import { calculateQazaBacklogFromBirthdate } from '../../utils/qazaCalculator.js';
+import { requireAuth } from '../../utils/requireAuth.js';
 import {
-  RotateCcw,
   Plus,
   Check,
   CheckCircle2,
   Edit2,
   Save,
   X,
+  Calendar,
+  Sparkles,
 } from 'lucide-react';
 
 interface QazaTrackerSectionProps {
@@ -23,7 +27,17 @@ type QazaPrayerKey = 'fajr' | 'zuhr' | 'asr' | 'maghrib' | 'isha' | 'witr';
 export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded = false }) => {
   const { qazaSummary, incrementQaza, repayQaza, setQazaCounts } = useTrackerStore();
   const { madhhab } = useSettingsStore();
+  const { isAuthenticated, birthdate, balighAge, openBirthdateModal } = useAuthStore();
   const isHanafi = madhhab === 'hanafi';
+
+  // If birthdate missing, force the birthdate modal on open
+  useEffect(() => {
+    if (isAuthenticated && !birthdate) {
+      openBirthdateModal();
+    }
+  }, [isAuthenticated, birthdate, openBirthdateModal]);
+
+  const backlogCalc = birthdate ? calculateQazaBacklogFromBirthdate(birthdate, balighAge) : null;
 
   // Inline edit state for directly setting a prayer's count
   const [editingKey, setEditingKey] = useState<QazaPrayerKey | null>(null);
@@ -64,37 +78,121 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
 
   // Quick 1-click batch action: Repay 1 full day (all 6 prayers)
   const handleRepayFullDay = () => {
-    prayers.forEach((p) => {
-      if (p.count > 0) {
-        repayQaza(p.key, 1);
-      }
+    requireAuth(() => {
+      prayers.forEach((p) => {
+        if (p.count > 0) {
+          repayQaza(p.key, 1);
+        }
+      });
     });
   };
 
   // Quick 1-click batch action: Add 1 full day (+1 to all 6 prayers)
   const handleAddFullDay = () => {
-    prayers.forEach((p) => {
-      incrementQaza(p.key, 1);
+    requireAuth(() => {
+      prayers.forEach((p) => {
+        incrementQaza(p.key, 1);
+      });
     });
   };
 
   // Start inline editing
   const handleStartEdit = (key: QazaPrayerKey, currentCount: number) => {
-    setEditingKey(key);
-    setEditValue(currentCount.toString());
+    requireAuth(() => {
+      setEditingKey(key);
+      setEditValue(currentCount.toString());
+    });
   };
 
   // Save inline edit
   const handleSaveEdit = (key: QazaPrayerKey) => {
-    const parsed = parseInt(editValue, 10);
-    if (!isNaN(parsed) && parsed >= 0) {
-      setQazaCounts({ [key]: parsed });
-    }
-    setEditingKey(null);
+    requireAuth(() => {
+      const parsed = parseInt(editValue, 10);
+      if (!isNaN(parsed) && parsed >= 0) {
+        setQazaCounts({ [key]: parsed });
+      }
+      setEditingKey(null);
+    });
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {/* Birthdate & Baligh Qaza Calculation Banner */}
+      {!birthdate ? (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '12px 18px',
+            borderRadius: 14,
+            backgroundColor: 'rgba(212, 175, 55, 0.12)',
+            border: '1px solid rgba(212, 175, 55, 0.35)',
+            flexWrap: 'wrap',
+            gap: 10,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Calendar size={18} style={{ color: '#D4AF37' }} />
+            <div>
+              <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                Calculate Qaza Backlog from Date of Birth
+              </div>
+              <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                Provide your birthdate to automatically compute elapsed obligatory prayers since Bulugh (age 12 or 15).
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={openBirthdateModal}
+            className="btn btn-sm"
+            style={{
+              backgroundColor: '#D4AF37',
+              color: '#0A1712',
+              fontWeight: 700,
+              padding: '6px 14px',
+              borderRadius: 8,
+              border: 'none',
+              cursor: 'pointer',
+            }}
+          >
+            Enter Date of Birth
+          </button>
+        </div>
+      ) : (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '10px 16px',
+            borderRadius: 12,
+            backgroundColor: 'var(--bg-surface-elevated)',
+            border: '1px solid var(--border-default)',
+            fontSize: '0.80rem',
+            flexWrap: 'wrap',
+            gap: 8,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Sparkles size={14} style={{ color: '#D4AF37' }} />
+            <span>
+              Calculated from DOB: <strong>{birthdate}</strong> (Bulugh: <strong>{balighAge} yrs</strong>) •{' '}
+              <strong style={{ color: '#D4AF37' }}>{backlogCalc?.elapsedDays.toLocaleString() || 0}</strong> days backlog
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={openBirthdateModal}
+            className="btn btn-outline btn-sm"
+            style={{ padding: '3px 10px', fontSize: '0.72rem', height: 26 }}
+          >
+            Update DOB
+          </button>
+        </div>
+      )}
+
       {/* 1. Sleek, Single-Line Overview Bar */}
       <Card
         highlighted
@@ -300,7 +398,7 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
                   variant={item.count > 0 ? 'primary' : 'outline'}
                   size="sm"
                   disabled={item.count <= 0}
-                  onClick={() => repayQaza(item.key, 1)}
+                  onClick={() => requireAuth(() => repayQaza(item.key, 1))}
                   style={{
                     gap: 4,
                     fontWeight: 600,
@@ -318,7 +416,7 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => incrementQaza(item.key, 1)}
+                    onClick={() => requireAuth(() => incrementQaza(item.key, 1))}
                     style={{ padding: '0 7px', fontSize: '0.72rem', height: 28, minWidth: 26, borderRadius: 6 }}
                     title="Add 1"
                   >
@@ -327,7 +425,7 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => incrementQaza(item.key, 5)}
+                    onClick={() => requireAuth(() => incrementQaza(item.key, 5))}
                     style={{ padding: '0 7px', fontSize: '0.72rem', height: 28, minWidth: 26, borderRadius: 6 }}
                     title="Add 5"
                   >
@@ -336,7 +434,7 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => incrementQaza(item.key, 10)}
+                    onClick={() => requireAuth(() => incrementQaza(item.key, 10))}
                     style={{ padding: '0 7px', fontSize: '0.72rem', height: 28, minWidth: 28, borderRadius: 6 }}
                     title="Add 10"
                   >

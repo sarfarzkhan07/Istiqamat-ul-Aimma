@@ -12,7 +12,6 @@ import {
   ChevronDown,
   Calendar,
   CheckCircle2,
-  XCircle,
   Plane,
   RotateCcw,
   Check,
@@ -20,8 +19,14 @@ import {
   RefreshCw,
   Clock,
   Sparkles,
+  BarChart3,
+  Award,
+  ShieldCheck,
+  Flame,
 } from 'lucide-react';
 import clsx from 'clsx';
+import { requireAuth } from '../../utils/requireAuth';
+import { calculateNamazStreak } from '../../utils/prayerStreak';
 
 const MONTH_SHORT_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -60,7 +65,7 @@ const getSavedCalendarState = (): SavedCalendarState => {
   try {
     const raw = localStorage.getItem(CALENDAR_STORAGE_KEY);
     if (raw) return JSON.parse(raw);
-  } catch {}
+  } catch { }
   return {};
 };
 
@@ -101,8 +106,11 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
 
   const [isCalendarOpen, setIsCalendarOpen] = useState<boolean>(() => {
     if (typeof savedCalendarState.isCalendarOpen === 'boolean') return savedCalendarState.isCalendarOpen;
-    return false;
+    return true; // Default calendar open for immediate access
   });
+
+  const [showGraphSection, setShowGraphSection] = useState<boolean>(true);
+  const [hoveredGraphDay, setHoveredGraphDay] = useState<any | null>(null);
 
   // Custom Dropdown Menus for Month and Year
   const [isMonthMenuOpen, setIsMonthMenuOpen] = useState<boolean>(false);
@@ -139,7 +147,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
 
   const selectedYearRef = useRef<HTMLButtonElement>(null);
 
-  // Auto-scroll Year menu to current selected year when opened
   useEffect(() => {
     if (isYearMenuOpen && selectedYearRef.current) {
       selectedYearRef.current.scrollIntoView({ block: 'center', behavior: 'auto' });
@@ -149,7 +156,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
   const viewYear = propViewYear ?? internalViewYear;
   const viewMonth = propViewMonth ?? internalViewMonth;
 
-  // Persist calendar state so user always returns to the exact date, month, year & open state
+  // Persist calendar state
   useEffect(() => {
     try {
       const y = selectedDate.getFullYear();
@@ -162,7 +169,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
         isCalendarOpen,
       };
       localStorage.setItem(CALENDAR_STORAGE_KEY, JSON.stringify(stateObj));
-    } catch {}
+    } catch { }
   }, [selectedDate, viewYear, viewMonth, isCalendarOpen]);
 
   const setViewYear = (yOrFn: number | ((prev: number) => number)) => {
@@ -278,16 +285,10 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
     }
   }, [selectedDate, latitude, longitude, timezone, madhhab, calculationMethod, highLatitudeRule, timeFormat]);
 
-  const getCalculatedTime = (key: string) => {
-    if (!selectedTimetable) return '--:--';
-    const p = selectedTimetable.prayers.find((x) => x.key === key);
-    return p ? p.timeFormatted : '--:--';
-  };
-
   // Build Calendar Matrix
   const calendarCells = useMemo(() => {
     const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
-    const firstDayOfWeek = new Date(viewYear, viewMonth - 1, 1).getDay(); // 0 (Sun) to 6 (Sat)
+    const firstDayOfWeek = new Date(viewYear, viewMonth - 1, 1).getDay();
     const prevMonthDays = new Date(viewYear, viewMonth - 1, 0).getDate();
 
     const cells: Array<{
@@ -368,70 +369,694 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
     return cells;
   }, [viewYear, viewMonth, selectedDateStr, todayDateStr, recordsByDate, safarQazaByDate]);
 
+  // Real-time Monthly Performance Graph Data (Day-by-Day points for the full viewMonth)
+  const monthlyGraphPoints = useMemo(() => {
+    const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
+    const points: Array<{
+      day: number;
+      dateStr: string;
+      label: string;
+      fullDate: string;
+      ada: number;
+      safar: number;
+      qaza: number;
+      missed: number;
+      total: number;
+      completionRate: number;
+      isSelected: boolean;
+    }> = [];
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dStr = `${viewYear}-${String(viewMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const recs = recordsByDate[dStr] || {};
+      const safarFlags = safarQazaByDate[dStr] || {};
+
+      let ada = 0;
+      let safar = 0;
+      let qaza = 0;
+      let missed = 0;
+      let total = 0;
+
+      OBLIGATORY_PRAYERS_DEF.forEach((p) => {
+        const s = recs[p.id] || 'NONE';
+        const isSq = Boolean(safarFlags[p.id]);
+        if (s !== 'NONE') total++;
+        if (s === 'ADA') ada++;
+        else if (s === 'SAFAR' || s === 'EXCUSED') safar++;
+        else if (s === 'QAZA' || isSq) qaza++;
+        else if (s === 'MISSED') missed++;
+      });
+
+      const completed = ada + safar;
+      const rate = total > 0 ? Math.round((completed / total) * 100) : completed > 0 ? 100 : 0;
+      const isSelected = dStr === selectedDateStr;
+
+      points.push({
+        day: d,
+        dateStr: dStr,
+        label: `${d}`,
+        fullDate: `${d} ${MONTH_NAMES[viewMonth - 1]} ${viewYear}`,
+        ada,
+        safar,
+        qaza,
+        missed,
+        total,
+        completionRate: rate,
+        isSelected,
+      });
+    }
+
+    return points;
+  }, [viewYear, viewMonth, recordsByDate, safarQazaByDate, selectedDateStr]);
+
+  // Overall monthly completion rate calculation
+  const monthlyCompletionRate = useMemo(() => {
+    const totalPossible = monthlyGraphPoints.length * 5;
+    const completed = monthSummary.ada + monthSummary.safar;
+    return totalPossible > 0 ? Math.round((completed / totalPossible) * 100) : 0;
+  }, [monthlyGraphPoints, monthSummary]);
+
+  // Dynamic Namaz Streak calculation (Target: 40 Days)
+  const streakInfo = useMemo(() => calculateNamazStreak(recordsByDate), [recordsByDate]);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
-      {/* Separate Big Card containing the 4 small cards */}
-      <div className="history-summary-parent-card">
-        <div className="history-compact-stats-grid">
-          <div className="history-small-stat-card">
-            <div className="history-small-stat-icon-wrap">
-              <CheckCircle2 size={14} style={{ color: 'var(--brand-primary)' }} />
+    <div
+      className="history-root-container"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 16,
+        width: '100%',
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+        overflowX: 'hidden',
+      }}
+    >
+      {/* 1. Top Summary Stat Cards (Clean 4-Card Responsive Grid, Zero Text Overflow) */}
+      <div
+        className="history-summary-parent-card"
+        style={{
+          width: '100%',
+          maxWidth: '100%',
+          boxSizing: 'border-box',
+          overflow: 'hidden',
+          backgroundColor: 'var(--bg-card, #131E19)',
+          borderRadius: 'var(--radius-xl, 16px)',
+          border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+          padding: '14px 16px',
+          boxShadow: '0 4px 18px rgba(0,0,0,0.08)',
+        }}
+      >
+        <div
+          className="history-compact-stats-grid"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+            gap: 10,
+            width: '100%',
+            maxWidth: '100%',
+            boxSizing: 'border-box',
+          }}
+        >
+          {/* Card 1: Ada */}
+          <div className="history-small-stat-card" style={{ padding: '12px 10px', minWidth: 0, overflow: 'hidden' }}>
+            <div className="history-small-stat-icon-wrap" style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: 'rgba(16, 185, 129, 0.12)', color: '#10B981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <CheckCircle2 size={15} />
             </div>
-            <div className="history-small-stat-value" style={{ color: 'var(--brand-primary)' }}>
+            <div className="history-small-stat-value" style={{ color: 'var(--brand-primary, #10B981)', fontSize: '1.35rem', fontWeight: 800 }}>
               {monthSummary.ada}
             </div>
-            <span className="history-small-stat-title">Ada</span>
+            <span className="history-small-stat-title" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+              Ada On-Time
+            </span>
           </div>
 
-          <div className="history-small-stat-card">
-            <div className="history-small-stat-icon-wrap">
-              <RotateCcw size={14} style={{ color: 'var(--brand-primary)' }} />
+          {/* Card 2: Qaza */}
+          <div className="history-small-stat-card" style={{ padding: '12px 10px', minWidth: 0, overflow: 'hidden' }}>
+            <div className="history-small-stat-icon-wrap" style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: 'rgba(239, 68, 68, 0.12)', color: '#EF4444', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <RotateCcw size={15} />
             </div>
-            <div className="history-small-stat-value" style={{ color: 'var(--brand-primary)' }}>
+            <div className="history-small-stat-value" style={{ color: 'var(--status-missed, #EF4444)', fontSize: '1.35rem', fontWeight: 800 }}>
               {monthSummary.missed}
             </div>
-            <span className="history-small-stat-title">Qaza</span>
+            <span className="history-small-stat-title" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+              Qaza Incurred
+            </span>
           </div>
 
-          <div className="history-small-stat-card">
-            <div className="history-small-stat-icon-wrap">
-              <Plane size={14} style={{ color: 'var(--brand-primary)' }} />
+          {/* Card 3: Safar */}
+          <div className="history-small-stat-card" style={{ padding: '12px 10px', minWidth: 0, overflow: 'hidden' }}>
+            <div className="history-small-stat-icon-wrap" style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: 'rgba(2, 132, 199, 0.12)', color: '#0284C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Plane size={15} />
             </div>
-            <div className="history-small-stat-value" style={{ color: 'var(--brand-primary)' }}>
+            <div className="history-small-stat-value" style={{ color: '#0284C7', fontSize: '1.35rem', fontWeight: 800 }}>
               {monthSummary.safarQaza}
             </div>
-            <span className="history-small-stat-title">Safar</span>
+            <span className="history-small-stat-title" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+              Safar Qaza
+            </span>
           </div>
 
-          <div className="history-small-stat-card">
-            <div className="history-small-stat-icon-wrap">
-              <RotateCcw size={14} style={{ color: 'var(--brand-primary)' }} />
+          {/* Card 4: Qaza Balance */}
+          <div className="history-small-stat-card" style={{ padding: '12px 10px', minWidth: 0, overflow: 'hidden' }}>
+            <div className="history-small-stat-icon-wrap" style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: 'rgba(212, 175, 55, 0.14)', color: '#D4AF37', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Award size={15} />
             </div>
-            <div className="history-small-stat-value" style={{ color: 'var(--brand-primary)' }}>
+            <div className="history-small-stat-value" style={{ color: 'var(--brand-gold, #D4AF37)', fontSize: '1.35rem', fontWeight: 800 }}>
               {monthSummary.qazaRemaining}
             </div>
-            <span className="history-small-stat-title">Qaza Balance</span>
+            <span className="history-small-stat-title" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+              Qaza Balance
+            </span>
+          </div>
+
+          {/* Card 5: 40-Day Namaz Streak */}
+          <div className="history-small-stat-card" style={{ padding: '12px 10px', minWidth: 0, overflow: 'hidden' }}>
+            <div className="history-small-stat-icon-wrap" style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: 'rgba(245, 158, 11, 0.14)', color: '#F59E0B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Flame size={15} />
+            </div>
+            <div className="history-small-stat-value" style={{ color: '#F59E0B', fontSize: '1.35rem', fontWeight: 800 }}>
+              {streakInfo.currentStreak} <span style={{ fontSize: '0.80rem', fontWeight: 600, color: 'var(--text-muted)' }}>/ 40 d</span>
+            </div>
+            <span className="history-small-stat-title" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+              Active Streak
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Unified Daily Prayer Chart Card with Integrated Calendar Option */}
-      <div className="history-calendar-layout">
-        <div className="history-daily-chart-card">
-          <div className="history-daily-header">
-            <h3 className="history-daily-title">
-              Daily Prayer Chart
-            </h3>
+      {/* 2. 40-Day Namaz Streak Challenge (Chilla Istiqamat-e-Namaz) Banner */}
+      <div
+        className="history-streak-card"
+        style={{
+          width: '100%',
+          maxWidth: '100%',
+          boxSizing: 'border-box',
+          overflow: 'hidden',
+          backgroundColor: 'var(--bg-card, #131E19)',
+          borderRadius: 'var(--radius-xl, 16px)',
+          border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+          padding: '16px 20px',
+          boxShadow: '0 4px 18px rgba(0,0,0,0.08)',
+          background: 'linear-gradient(135deg, rgba(30, 58, 47, 0.42) 0%, rgba(19, 30, 25, 0.95) 100%)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 12,
+                backgroundColor: 'rgba(245, 158, 11, 0.16)',
+                color: '#F59E0B',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <Flame size={20} />
+            </div>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <h4 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  40-Day Namaz Streak Challenge
+                </h4>
+                <span className="font-arabic" style={{ fontSize: '0.88rem', color: 'var(--brand-gold, #D4AF37)', fontWeight: 600 }}>
+                  (چلہ استقامت نماز)
+                </span>
+              </div>
+              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                Takbeer-e-Oola Milestone • Target: 40 Consecutive Days of Prayer Fulfillment
+              </div>
+            </div>
+          </div>
 
-            <div className="history-daily-header-actions">
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '6px 14px',
+              borderRadius: 9999,
+              backgroundColor: streakInfo.currentStreak >= 40 ? 'rgba(16, 185, 129, 0.16)' : 'rgba(245, 158, 11, 0.14)',
+              border: `1px solid ${streakInfo.currentStreak >= 40 ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 158, 11, 0.28)'}`,
+              color: streakInfo.currentStreak >= 40 ? '#10B981' : '#F59E0B',
+              fontSize: '0.82rem',
+              fontWeight: 700,
+            }}
+          >
+            <Sparkles size={13} />
+            <span>
+              {streakInfo.currentStreak >= 40
+                ? '🎉 40-Day Milestone Completed!'
+                : `${streakInfo.currentStreak} Days Running • ${streakInfo.remainingDays} Days to Goal`}
+            </span>
+          </div>
+        </div>
+
+        {/* Progress Bar Container with Milestones */}
+        <div style={{ marginTop: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+            <span style={{ fontSize: '0.76rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              Current Streak Progress: <strong style={{ color: 'var(--brand-gold, #D4AF37)' }}>{streakInfo.currentStreak}</strong> / 40 Days
+            </span>
+            <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#10B981' }}>
+              {streakInfo.progressPercent}% Completed
+            </span>
+          </div>
+
+          {/* Track Bar */}
+          <div
+            style={{
+              position: 'relative',
+              width: '100%',
+              height: 10,
+              backgroundColor: 'rgba(255,255,255,0.07)',
+              borderRadius: 6,
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                width: `${streakInfo.progressPercent}%`,
+                height: '100%',
+                background: 'linear-gradient(90deg, #10B981 0%, #D4AF37 70%, #F59E0B 100%)',
+                borderRadius: 6,
+                transition: 'width 0.4s ease',
+              }}
+            />
+          </div>
+
+          {/* 4 Milestones Badges (10d, 20d, 30d, 40d) */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 12 }}>
+            {[
+              { day: 10, label: '10 Days', subtitle: 'First Decile' },
+              { day: 20, label: '20 Days', subtitle: 'Halfway Mark' },
+              { day: 30, label: '30 Days', subtitle: 'Third Decile' },
+              { day: 40, label: '40 Days', subtitle: 'Chilla Complete' },
+            ].map((m) => {
+              const reached = streakInfo.currentStreak >= m.day;
+              return (
+                <div
+                  key={m.day}
+                  style={{
+                    padding: '6px 8px',
+                    borderRadius: 8,
+                    textAlign: 'center',
+                    backgroundColor: reached ? 'rgba(16, 185, 129, 0.12)' : 'rgba(255,255,255,0.03)',
+                    border: `1px solid ${reached ? 'rgba(16, 185, 129, 0.3)' : 'rgba(255,255,255,0.05)'}`,
+                    color: reached ? '#10B981' : 'var(--text-muted)',
+                  }}
+                >
+                  <div style={{ fontSize: '0.75rem', fontWeight: 700 }}>
+                    {reached ? '✓ ' : ''}{m.label}
+                  </div>
+                  <div style={{ fontSize: '0.62rem', opacity: 0.8 }}>
+                    {m.subtitle}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Hadith / Spiritual Quote */}
+          <div
+            style={{
+              marginTop: 12,
+              padding: '8px 12px',
+              borderRadius: 8,
+              backgroundColor: 'rgba(212, 175, 55, 0.08)',
+              borderLeft: '3px solid var(--brand-gold, #D4AF37)',
+              fontSize: '0.73rem',
+              color: 'var(--text-secondary)',
+              lineHeight: 1.5,
+            }}
+          >
+            <span style={{ fontWeight: 700, color: 'var(--brand-gold, #D4AF37)' }}>Hadith Sharif: </span>
+            RasoolAllah ﷺ farmate hain: <em>"Jo shakhs 40 din tak ba-jamaat takbeer-e-oola ke sath namaz ada kare, uske liye do parwane likh diye jate hain: aag se najaat aur nifaq se bari hona."</em> (Jami' at-Tirmidhi 241)
+          </div>
+        </div>
+      </div>
+
+      {/* 2. NEW: Monthly Prayer Performance & Trend Graph ("history me graph use karo") */}
+      <div
+        className="history-graph-card"
+        style={{
+          width: '100%',
+          maxWidth: '100%',
+          boxSizing: 'border-box',
+          overflow: 'hidden',
+          backgroundColor: 'var(--bg-card, #131E19)',
+          borderRadius: 'var(--radius-xl, 16px)',
+          border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+          padding: '18px 20px',
+          boxShadow: '0 4px 18px rgba(0,0,0,0.08)',
+        }}
+      >
+        {/* Graph Header with Month Indicator & Adherence Ring */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+            marginBottom: 14,
+            width: '100%',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                backgroundColor: 'rgba(212, 175, 55, 0.14)',
+                color: 'var(--brand-gold, #D4AF37)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <BarChart3 size={18} />
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', wordBreak: 'break-word' }}>
+                Monthly Prayer Performance & Trend Graph
+              </h4>
+              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                Day-by-day fulfillment trajectory for {MONTH_NAMES[viewMonth - 1]} {viewYear}
+              </div>
+            </div>
+          </div>
+
+          {/* Adherence Rate Badge & Toggle */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '4px 12px',
+                borderRadius: 9999,
+                backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                border: '1px solid rgba(16, 185, 129, 0.28)',
+                color: '#10B981',
+                fontSize: '0.80rem',
+                fontWeight: 700,
+              }}
+            >
+              <ShieldCheck size={14} />
+              <span>{monthlyCompletionRate}% Monthly Adherence</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowGraphSection((prev) => !prev)}
+              className="btn btn-ghost btn-sm"
+              style={{ padding: '4px 8px', color: 'var(--text-muted)' }}
+              title={showGraphSection ? 'Hide Graph' : 'Show Graph'}
+              aria-label="Toggle Monthly Graph"
+            >
+              <ChevronDown
+                size={16}
+                style={{
+                  transform: showGraphSection ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 0.2s ease',
+                }}
+              />
+            </button>
+          </div>
+        </div>
+
+        {showGraphSection && (
+          <div style={{ width: '100%', maxWidth: '100%', overflow: 'hidden' }}>
+            {/* SVG Interactive Bar & Wave Chart */}
+            <div style={{ width: '100%', height: 160, position: 'relative' }}>
+              <svg
+                viewBox={`0 0 ${Math.max(480, monthlyGraphPoints.length * 24 + 40)} 150`}
+                style={{ width: '100%', height: '100%', overflow: 'visible' }}
+                preserveAspectRatio="none"
+              >
+                <defs>
+                  {/* Soft Organic Wave Fill Gradients */}
+                  <linearGradient id="historyWaveGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#A68868" stopOpacity="0.30" />
+                    <stop offset="100%" stopColor="#E3C39D" stopOpacity="0.04" />
+                  </linearGradient>
+                </defs>
+
+                {/* Horizontal Dashed Y-Axis Guidelines (0, 3, 5 prayers) */}
+                {[0, 20, 40, 60, 80, 100].map((val) => {
+                  const y = 125 - (val / 100) * 105;
+                  return (
+                    <g key={val}>
+                      <line
+                        x1="24"
+                        y1={y}
+                        x2="100%"
+                        y2={y}
+                        stroke="rgba(255, 255, 255, 0.06)"
+                        strokeDasharray="3 3"
+                        strokeWidth="1"
+                      />
+                      <text x="2" y={y + 3} fill="var(--text-muted)" fontSize="8.5" opacity="0.6">
+                        {val === 100 ? '5' : val === 60 ? '3' : val === 0 ? '0' : ''}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                {/* Soft Organic Background Wave */}
+                <path
+                  d={`M 24 125 Q 180 85, 340 105 T 720 95 L 720 125 L 24 125 Z`}
+                  fill="url(#historyWaveGradient)"
+                />
+
+                {/* Day-by-Day Bars */}
+                {monthlyGraphPoints.map((pt, idx) => {
+                  const barWidth = Math.max(8, Math.min(14, 400 / monthlyGraphPoints.length));
+                  const spacing = (Math.max(480, monthlyGraphPoints.length * 24 + 40) - 50) / monthlyGraphPoints.length;
+                  const x = 30 + idx * spacing;
+                  const totalSlots = 5;
+                  const maxH = 105;
+
+                  const hAda = (pt.ada / totalSlots) * maxH;
+                  const hSafar = (pt.safar / totalSlots) * maxH;
+                  const hQaza = (pt.qaza / totalSlots) * maxH;
+                  const hMissed = (pt.missed / totalSlots) * maxH;
+
+                  const yAda = 125 - hAda;
+                  const ySafar = yAda - hSafar;
+                  const yQaza = ySafar - hQaza;
+                  const yMissed = yQaza - hMissed;
+
+                  const isSelected = pt.isSelected;
+                  const isHovered = hoveredGraphDay?.dateStr === pt.dateStr;
+
+                  return (
+                    <g
+                      key={pt.dateStr}
+                      onMouseEnter={() => setHoveredGraphDay(pt)}
+                      onMouseLeave={() => setHoveredGraphDay(null)}
+                      onClick={() => handleSelectDay(viewYear, viewMonth, pt.day)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      {/* Background Bar Slot */}
+                      <rect
+                        x={x}
+                        y={20}
+                        width={barWidth}
+                        height={maxH}
+                        rx={4}
+                        fill="rgba(255, 255, 255, 0.03)"
+                      />
+
+                      {/* Missed Segment */}
+                      {hMissed > 0 && (
+                        <rect x={x} y={yMissed} width={barWidth} height={hMissed} fill="#EF4444" opacity={0.85} />
+                      )}
+
+                      {/* Qaza Segment */}
+                      {hQaza > 0 && (
+                        <rect x={x} y={yQaza} width={barWidth} height={hQaza} fill="#D4AF37" opacity={0.9} />
+                      )}
+
+                      {/* Safar Segment */}
+                      {hSafar > 0 && (
+                        <rect x={x} y={ySafar} width={barWidth} height={hSafar} fill="#0284C7" opacity={0.9} />
+                      )}
+
+                      {/* Ada Segment (Bottom) */}
+                      {hAda > 0 && (
+                        <rect x={x} y={yAda} width={barWidth} height={hAda} rx={3} fill="#10B981" />
+                      )}
+
+                      {/* Active Day Highlight Ring */}
+                      {isSelected && (
+                        <rect
+                          x={x - 2}
+                          y={16}
+                          width={barWidth + 4}
+                          height={maxH + 6}
+                          rx={5}
+                          fill="none"
+                          stroke="var(--brand-gold, #D4AF37)"
+                          strokeWidth="2"
+                        />
+                      )}
+
+                      {/* Day Label (X-Axis) */}
+                      <text
+                        x={x + barWidth / 2}
+                        y={140}
+                        textAnchor="middle"
+                        fill={isSelected ? '#D4AF37' : isHovered ? '#FFFFFF' : 'var(--text-muted)'}
+                        fontSize="8.5"
+                        fontWeight={isSelected || isHovered ? 800 : 500}
+                      >
+                        {pt.day}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+
+              {/* Hover Tooltip Box */}
+              {hoveredGraphDay && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 2,
+                    right: 6,
+                    backgroundColor: 'var(--bg-surface-elevated, #1B2B24)',
+                    border: '1px solid var(--border-subtle)',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
+                    borderRadius: 8,
+                    padding: '6px 12px',
+                    fontSize: '0.74rem',
+                    zIndex: 20,
+                    pointerEvents: 'none',
+                    backdropFilter: 'blur(6px)',
+                  }}
+                >
+                  <div style={{ fontWeight: 800, color: 'var(--text-primary)' }}>{hoveredGraphDay.fullDate}</div>
+                  <div style={{ display: 'flex', gap: 8, color: 'var(--text-secondary)', marginTop: 2 }}>
+                    <span style={{ color: '#10B981' }}>✓ Ada: {hoveredGraphDay.ada}</span>
+                    {hoveredGraphDay.safar > 0 && <span style={{ color: '#0284C7' }}>✈ Safar: {hoveredGraphDay.safar}</span>}
+                    {hoveredGraphDay.qaza > 0 && <span style={{ color: '#D4AF37' }}>⟳ Qaza: {hoveredGraphDay.qaza}</span>}
+                    {hoveredGraphDay.missed > 0 && <span style={{ color: '#EF4444' }}>✕ Missed: {hoveredGraphDay.missed}</span>}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Graph Legend & Quick Selection Info */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 10,
+                marginTop: 8,
+                paddingTop: 8,
+                borderTop: '1px solid var(--border-subtle, rgba(255,255,255,0.06))',
+                fontSize: '0.72rem',
+                color: 'var(--text-muted)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: '#10B981' }} />
+                  <span>Ada</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: '#0284C7' }} />
+                  <span>Safar</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: '#D4AF37' }} />
+                  <span>Qaza</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: '#EF4444' }} />
+                  <span>Missed</span>
+                </div>
+              </div>
+
+              <div>
+                Click any bar to jump to that day's prayer chart
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 3. Daily Prayer Chart Card with Integrated Calendar Option (Overflow-Free) */}
+      <div
+        className="history-calendar-layout"
+        style={{
+          width: '100%',
+          maxWidth: '100%',
+          boxSizing: 'border-box',
+          overflow: 'hidden',
+        }}
+      >
+        <div
+          className="history-daily-chart-card"
+          style={{
+            width: '100%',
+            maxWidth: '100%',
+            boxSizing: 'border-box',
+            overflow: 'hidden',
+          }}
+        >
+          {/* Header Row (Wrapping Gracefully) */}
+          <div
+            className="history-daily-header"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 10,
+              width: '100%',
+              maxWidth: '100%',
+              boxSizing: 'border-box',
+            }}
+          >
+            <div style={{ minWidth: 0, textAlign: 'left' }}>
+              <h3 className="history-daily-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, textAlign: 'left', wordBreak: 'break-word' }}>
+                Daily Prayer Chart
+              </h3>
+              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                Selected Date: <strong style={{ color: 'var(--text-primary)' }}>{selectedDateStr}</strong>
+              </div>
+            </div>
+
+            <div
+              className="history-daily-header-actions"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                flexWrap: 'wrap',
+                justifyContent: 'flex-end',
+              }}
+            >
               <button
                 type="button"
                 className={clsx('history-calendar-toggle-btn', isCalendarOpen && 'active')}
                 onClick={() => setIsCalendarOpen(!isCalendarOpen)}
                 title={isCalendarOpen ? 'Hide Calendar' : 'Show Calendar'}
                 aria-expanded={isCalendarOpen}
+                style={{ padding: '6px 12px', fontSize: '0.80rem', borderRadius: 8 }}
               >
-                <Calendar size={15} style={{ color: isCalendarOpen ? 'var(--brand-primary)' : 'inherit' }} />
+                <Calendar size={14} style={{ color: isCalendarOpen ? 'var(--brand-primary)' : 'inherit' }} />
                 <span>Calendar</span>
                 <ChevronDown
                   size={14}
@@ -445,6 +1070,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
               <div
                 className="history-daily-completed-card"
                 title={`${dateSummary.ada} of 5 prayers completed as Ada`}
+                style={{ padding: '6px 12px', fontSize: '0.80rem', borderRadius: 8 }}
               >
                 <span style={{ color: 'var(--brand-primary)' }}>{dateSummary.ada}</span>
                 <span>/ 5 Ada Completed</span>
@@ -452,12 +1078,20 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             </div>
           </div>
 
-          {/* Integrated Calendar inside Daily Prayer Chart Card */}
+          {/* Integrated Calendar Matrix (Inside Daily Prayer Chart Card) */}
           {isCalendarOpen && (
-            <div className="history-inline-calendar-section">
+            <div
+              className="history-inline-calendar-section"
+              style={{
+                width: '100%',
+                maxWidth: '100%',
+                boxSizing: 'border-box',
+                overflow: 'hidden',
+              }}
+            >
               {/* Calendar Header with Month & Year Selectors */}
-              <div className="history-calendar-header-strip">
-                <div className="history-calendar-selects-group">
+              <div className="history-calendar-header-strip" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                <div className="history-calendar-selects-group" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                   {/* Custom Month Dropdown */}
                   <div ref={monthMenuRef} className="history-dropdown-wrapper">
                     <button
@@ -470,6 +1104,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                       aria-haspopup="listbox"
                       aria-expanded={isMonthMenuOpen}
                       title="Select Month"
+                      style={{ padding: '5px 10px', fontSize: '0.80rem' }}
                     >
                       <span>{MONTH_SHORT_NAMES[viewMonth - 1]}</span>
                       <ChevronDown
@@ -518,6 +1153,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                       aria-haspopup="listbox"
                       aria-expanded={isYearMenuOpen}
                       title="Select Year"
+                      style={{ padding: '5px 10px', fontSize: '0.80rem' }}
                     >
                       <span>{viewYear}</span>
                       <ChevronDown
@@ -555,15 +1191,16 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                   </div>
                 </div>
 
-                <div className="history-calendar-nav-group">
+                <div className="history-calendar-nav-group" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   <button
                     type="button"
                     className="btn-icon btn-icon-sm"
                     onClick={handlePrevMonth}
                     title="Previous Month"
                     aria-label="Previous Month"
+                    style={{ width: 28, height: 28 }}
                   >
-                    <ChevronLeft size={16} />
+                    <ChevronLeft size={15} />
                   </button>
                   <button
                     type="button"
@@ -572,8 +1209,9 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                       'history-calendar-today-btn',
                       isToday ? 'is-current-today' : 'is-jump-to-today'
                     )}
-                    title={isToday ? "Today (You are on today's date)" : "Click to jump to Today's date (Aaj ki date par jayein)"}
+                    title={isToday ? "Today (You are on today's date)" : "Click to jump to Today's date"}
                     aria-label="Jump to Today's date"
+                    style={{ padding: '3px 8px', fontSize: '0.74rem', height: 28 }}
                   >
                     {!isToday && <span className="history-today-dot" />}
                     <span>Today</span>
@@ -584,8 +1222,9 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                     onClick={handleNextMonth}
                     title="Next Month"
                     aria-label="Next Month"
+                    style={{ width: 28, height: 28 }}
                   >
-                    <ChevronRight size={16} />
+                    <ChevronRight size={15} />
                   </button>
                 </div>
               </div>
@@ -664,16 +1303,16 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
               </div>
 
               {/* Calendar Indicators Legend */}
-              <div className="history-calendar-legend">
-                <div className="legend-item">
+              <div className="history-calendar-legend" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, flexWrap: 'wrap' }}>
+                <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   <span className="history-dot dot-ada" />
                   <span>Ada</span>
                 </div>
-                <div className="legend-item">
+                <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   <span className="history-dot dot-qaza" />
                   <span>Qaza</span>
                 </div>
-                <div className="legend-item">
+                <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   <span className="history-dot dot-safar" />
                   <span>Safar</span>
                 </div>
@@ -681,22 +1320,46 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             </div>
           )}
 
-          <div className="history-daily-summary-strip">
-            <div className="history-summary-pill">
-              <span className="label" style={{ color: 'var(--brand-primary)', fontSize: '0.72rem' }}>Ada</span>
-              <span className="val" style={{ color: 'var(--brand-primary)', fontSize: '1.05rem' }}>{dateSummary.ada}</span>
+          {/* Daily Status Summary Strip */}
+          <div
+            className="history-daily-summary-strip"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+              gap: 8,
+              width: '100%',
+              maxWidth: '100%',
+              boxSizing: 'border-box',
+              overflow: 'hidden',
+            }}
+          >
+            <div className="history-summary-pill" style={{ padding: '6px 8px', overflow: 'hidden' }}>
+              <span className="label" style={{ color: 'var(--brand-primary, #10B981)', fontSize: '0.72rem' }}>Ada</span>
+              <span className="val" style={{ color: 'var(--brand-primary, #10B981)', fontSize: '1.1rem', fontWeight: 800 }}>{dateSummary.ada}</span>
             </div>
-            <div className="history-summary-pill">
+            <div className="history-summary-pill" style={{ padding: '6px 8px', overflow: 'hidden' }}>
               <span className="label" style={{ color: 'var(--status-missed, #ef4444)', fontSize: '0.72rem' }}>Qaza</span>
-              <span className="val" style={{ color: 'var(--status-missed, #ef4444)', fontSize: '1.05rem' }}>{dateSummary.qaza + dateSummary.missed}</span>
+              <span className="val" style={{ color: 'var(--status-missed, #ef4444)', fontSize: '1.1rem', fontWeight: 800 }}>{dateSummary.qaza + dateSummary.missed}</span>
             </div>
-            <div className="history-summary-pill">
-              <span className="label" style={{ color: 'var(--status-safar)', fontSize: '0.72rem' }}>Safar</span>
-              <span className="val" style={{ color: 'var(--status-safar)', fontSize: '1.05rem' }}>{dateSummary.safar + dateSummary.safarQaza}</span>
+            <div className="history-summary-pill" style={{ padding: '6px 8px', overflow: 'hidden' }}>
+              <span className="label" style={{ color: 'var(--status-safar, #0284C7)', fontSize: '0.72rem' }}>Safar</span>
+              <span className="val" style={{ color: 'var(--status-safar, #0284C7)', fontSize: '1.1rem', fontWeight: 800 }}>{dateSummary.safar + dateSummary.safarQaza}</span>
             </div>
           </div>
 
-          <div className="history-prayer-rows-container">
+          {/* Prayer Cards Container (Flex-Wrap & Zero Overflow on All Screens) */}
+          <div
+            className="history-prayer-rows-container"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+              width: '100%',
+              maxWidth: '100%',
+              boxSizing: 'border-box',
+              overflow: 'hidden',
+            }}
+          >
             {OBLIGATORY_PRAYERS_DEF.map((prayer) => {
               const status = getPrayerStatus(selectedDateStr, prayer.id);
               const isSq = isPrayerSafarQaza(selectedDateStr, prayer.id);
@@ -715,23 +1378,60 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
               );
 
               return (
-                <div key={prayer.id} className={cardClasses}>
-                  <div className="history-prayer-card-main-row">
-                    <div className="history-prayer-info-left">
-                      <div className="history-prayer-avatar">
+                <div
+                  key={prayer.id}
+                  className={cardClasses}
+                  style={{
+                    width: '100%',
+                    maxWidth: '100%',
+                    boxSizing: 'border-box',
+                    overflow: 'hidden',
+                    padding: '10px 14px',
+                    borderRadius: 12,
+                  }}
+                >
+                  <div
+                    className="history-prayer-card-main-row"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 8,
+                      width: '100%',
+                      maxWidth: '100%',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <div className="history-prayer-info-left" style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flexShrink: 1 }}>
+                      <div className="history-prayer-avatar" style={{ width: 26, height: 26, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <Clock size={14} />
                       </div>
 
-                      <span className="history-prayer-name">
-                        {prayer.name}
-                      </span>
+                      <div style={{ minWidth: 0 }}>
+                        <span className="history-prayer-name" style={{ fontSize: '0.94rem', fontWeight: 800, color: 'var(--text-primary)', wordBreak: 'break-word' }}>
+                          {prayer.name}
+                        </span>
+                        <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginLeft: 6, fontFamily: 'var(--font-arabic)' }}>
+                          {prayer.arabic}
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="history-prayer-actions-group">
+                    <div
+                      className="history-prayer-actions-group"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        flexWrap: 'wrap',
+                        justifyContent: 'flex-end',
+                      }}
+                    >
                       <button
                         className={clsx('btn btn-sm', isAda ? 'btn-primary' : 'btn-outline')}
-                        style={{ padding: '3px 9px', height: '26px', fontSize: '0.8rem', borderRadius: '6px' }}
-                        onClick={() => setPrayerStatus(selectedDateStr, prayer.id, isAda ? 'NONE' : 'ADA')}
+                        style={{ padding: '4px 10px', height: '28px', fontSize: '0.78rem', borderRadius: '7px' }}
+                        onClick={() => requireAuth(() => setPrayerStatus(selectedDateStr, prayer.id, isAda ? 'NONE' : 'ADA'))}
                         title="Mark as Ada"
                       >
                         <Check size={12} /> Ada
@@ -739,8 +1439,8 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
 
                       <button
                         className={clsx('btn btn-sm', (isQaza || isMissed) ? 'btn-qaza' : 'btn-outline')}
-                        style={{ padding: '3px 9px', height: '26px', fontSize: '0.8rem', borderRadius: '6px' }}
-                        onClick={() => setPrayerStatus(selectedDateStr, prayer.id, (isQaza || isMissed) ? 'NONE' : 'QAZA')}
+                        style={{ padding: '4px 10px', height: '28px', fontSize: '0.78rem', borderRadius: '7px' }}
+                        onClick={() => requireAuth(() => setPrayerStatus(selectedDateStr, prayer.id, (isQaza || isMissed) ? 'NONE' : 'QAZA'))}
                         title="Mark as Qaza"
                       >
                         <RefreshCw size={11} /> Qaza
@@ -748,9 +1448,9 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
 
                       <button
                         className={clsx('btn btn-sm', isSafar ? 'btn-safar' : 'btn-outline')}
-                        style={{ padding: '3px 9px', height: '26px', fontSize: '0.8rem', borderRadius: '6px' }}
-                        onClick={() => setPrayerStatus(selectedDateStr, prayer.id, isSafar ? 'NONE' : 'SAFAR')}
-                        title="Mark as Safar (Travel prayer)"
+                        style={{ padding: '4px 10px', height: '28px', fontSize: '0.78rem', borderRadius: '7px' }}
+                        onClick={() => requireAuth(() => setPrayerStatus(selectedDateStr, prayer.id, isSafar ? 'NONE' : 'SAFAR'))}
+                        title="Mark as Safar"
                       >
                         <Plane size={12} /> Safar
                       </button>
@@ -758,8 +1458,8 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                       {isMarked && (
                         <button
                           className="btn btn-sm btn-ghost"
-                          style={{ padding: '3px 6px', height: '26px', color: 'var(--text-muted)' }}
-                          onClick={() => setPrayerStatus(selectedDateStr, prayer.id, 'NONE')}
+                          style={{ padding: '4px 8px', height: '28px', color: 'var(--text-muted)', borderRadius: '7px' }}
+                          onClick={() => requireAuth(() => setPrayerStatus(selectedDateStr, prayer.id, 'NONE'))}
                           title="Reset / Undo"
                         >
                           <RotateCcw size={12} />

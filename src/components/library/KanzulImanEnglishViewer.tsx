@@ -432,7 +432,7 @@ export const KanzulImanEnglishViewer: React.FC<KanzulImanEnglishViewerProps> = (
           font-size: 0.84rem;
           font-weight: 700;
           background: rgba(30, 41, 59, 0.85);
-          color: var(--text-secondary);
+          color: #f8fafc;
           transition: all var(--transition-fast);
           white-space: nowrap;
         }
@@ -458,7 +458,7 @@ export const KanzulImanEnglishViewer: React.FC<KanzulImanEnglishViewerProps> = (
 
         .kanzul-mode-tab-btn.active-listen {
           background-color: var(--brand-primary);
-          color: #041f14;
+          color: #ffffff;
           border-color: var(--brand-primary);
           box-shadow: 0 2px 10px rgba(16, 185, 129, 0.25);
         }

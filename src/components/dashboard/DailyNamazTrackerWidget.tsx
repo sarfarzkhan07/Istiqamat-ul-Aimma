@@ -1,9 +1,12 @@
 import React from 'react';
 import { Check, Flame } from 'lucide-react';
 import { useTrackerStore, TrackablePrayer } from '../../stores/useTrackerStore';
+import { requireAuth } from '../../utils/requireAuth';
+import { calculateNamazStreak } from '../../utils/prayerStreak';
 
 export const DailyNamazTrackerWidget: React.FC = () => {
   const { recordsByDate, setPrayerStatus } = useTrackerStore();
+  const streakInfo = calculateNamazStreak(recordsByDate);
 
   const todayStr = new Date().toISOString().split('T')[0];
   const todayRecord = recordsByDate[todayStr] || {};
@@ -17,9 +20,11 @@ export const DailyNamazTrackerWidget: React.FC = () => {
   ];
 
   const togglePrayer = (id: TrackablePrayer) => {
-    const current = todayRecord[id];
-    const nextStatus = current === 'ADA' ? 'NONE' : 'ADA';
-    setPrayerStatus(todayStr, id, nextStatus);
+    requireAuth(() => {
+      const current = todayRecord[id];
+      const nextStatus = current === 'ADA' ? 'NONE' : 'ADA';
+      setPrayerStatus(todayStr, id, nextStatus);
+    });
   };
 
   const completedCount = prayers.filter((p) => todayRecord[p.id] === 'ADA').length;
@@ -66,9 +71,10 @@ export const DailyNamazTrackerWidget: React.FC = () => {
               border: 'none',
               boxShadow: 'var(--neu-shadow-raised-sm)',
             }}
+            title="40-Day Namaz Streak (چلہ استقامت نماز)"
           >
             <Flame size={12} style={{ color: '#C5A059' }} />
-            <span>Streak: 14 Days</span>
+            <span>Streak: {streakInfo.currentStreak} / 40 Days</span>
           </span>
         </div>
 

@@ -441,7 +441,7 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
           backgroundColor: 'var(--bg-surface)',
           borderRadius: '16px',
           border: '1px solid var(--border-default)',
-          boxShadow: '0 20px 45px rgba(0, 0, 0, 0.35)',
+          boxShadow: '0 16px 36px -8px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.06)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',

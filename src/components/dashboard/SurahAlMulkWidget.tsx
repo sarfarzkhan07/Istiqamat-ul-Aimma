@@ -1,5 +1,5 @@
 import React from 'react';
-import { Moon, BookOpen, Volume2 } from 'lucide-react';
+import { Moon, BookOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const SurahAlMulkWidget: React.FC = () => {

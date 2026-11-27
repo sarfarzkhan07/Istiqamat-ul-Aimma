@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  Share2,
 } from 'lucide-react';
 import { Card } from '../common/Card';
 import { Button } from '../common/Button';

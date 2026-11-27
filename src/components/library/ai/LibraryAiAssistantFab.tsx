@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Bot, X } from 'lucide-react';
+import { Sparkles, X } from 'lucide-react';
 
 interface LibraryAiAssistantFabProps {
   isOpen: boolean;

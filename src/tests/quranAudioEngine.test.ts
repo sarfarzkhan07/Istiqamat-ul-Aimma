@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { useQuranStore, getAudioUrl, getTaawwuzAudioUrl, getBismillahAudioUrl } from '../stores/useQuranStore';
-import { SURAHS_LIST, JUZ_LIST, SUPPORTED_RECITERS, getSurahByNumber, getJuzByNumber } from '../data/quranData';
 import { QuranApiService } from '../services/quranApiService';
 
 describe('Original Quran Arabic Audio Engine', () => {

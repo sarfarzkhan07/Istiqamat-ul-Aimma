@@ -1,6 +1,7 @@
 import { appwriteDatabases, DATABASE_ID, BOOKS_COLLECTION_ID } from '../lib/appwrite';
 import { ID } from 'appwrite';
 import { IslamicBook } from '../types/library.types';
+import { requireAuth } from '../utils/requireAuth';
 
 export const APPWRITE_CONFIG = {
   ENDPOINT: process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || 'https://cloud.appwrite.io/v1',
@@ -17,6 +18,9 @@ export const APPWRITE_CONFIG = {
 export async function uploadBookFileToAppwrite(
   file: File
 ): Promise<{ fileId: string; fileUrl: string; downloadUrl: string }> {
+  if (!requireAuth()) {
+    throw new Error('Authentication required. Please login to upload files.');
+  }
   // Use native FormData to stream binary file directly to Appwrite without base64 memory overhead
   const formData = new FormData();
   formData.append('file', file);
@@ -52,6 +56,13 @@ export interface SaveBookResult {
 export async function saveBookToAppwrite(
   book: IslamicBook
 ): Promise<SaveBookResult> {
+  if (!requireAuth()) {
+    return {
+      success: false,
+      appwriteSaved: false,
+      errorMessage: 'Authentication required. Please login to save books to database.',
+    };
+  }
   const docPayload: Record<string, any> = {
     bookId: book.id || `book_${Date.now()}`,
     title: book.title || '',

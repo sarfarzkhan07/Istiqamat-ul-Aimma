@@ -5,6 +5,7 @@ import {
   AzkarCategoryMeta,
   AzkarItem,
 } from '../data/azkarData.js';
+import { requireAuth } from '../utils/requireAuth';
 
 interface AzkarState {
   categories: AzkarCategoryMeta[];
@@ -42,11 +43,39 @@ function getStoredFavorites(): string[] {
 
 function getStoredCounters(): Record<string, number> {
   try {
-    const raw = localStorage.getItem(LOCAL_AZKAR_COUNTERS_KEY);
-    return raw ? JSON.parse(raw) : {};
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(LOCAL_AZKAR_COUNTERS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    }
   } catch {
     return {};
   }
+  return {};
+}
+
+function getStoredTasbeehCount(): number {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(LOCAL_TASBEEH_COUNT_KEY);
+      if (raw !== null) {
+        const val = Number(raw);
+        if (!isNaN(val) && val >= 0) return val;
+      }
+    }
+  } catch {}
+  return 0;
+}
+
+let tasbeehDebounceTimer: any = null;
+function triggerTasbeehStoreSync(count: number) {
+  if (typeof window === 'undefined') return;
+  clearTimeout(tasbeehDebounceTimer);
+  tasbeehDebounceTimer = setTimeout(async () => {
+    try {
+      const { saveTasbeehToAppwrite } = await import('../services/appwriteSyncService');
+      saveTasbeehToAppwrite(count).catch(() => {});
+    } catch {}
+  }, 500);
 }
 
 export const useAzkarStore = create<AzkarState>((set, get) => ({
@@ -55,7 +84,7 @@ export const useAzkarStore = create<AzkarState>((set, get) => ({
   selectedCategory: 'all',
   favorites: getStoredFavorites(),
   counters: getStoredCounters(),
-  digitalTasbeehCount: Number(localStorage.getItem(LOCAL_TASBEEH_COUNT_KEY) || 0),
+  digitalTasbeehCount: getStoredTasbeehCount(),
   digitalTasbeehTarget: 33,
   searchTerm: '',
 
@@ -68,6 +97,7 @@ export const useAzkarStore = create<AzkarState>((set, get) => ({
   },
 
   incrementCounter: (azkarId: string, maxTarget?: number) => {
+    if (!requireAuth()) return;
     const { counters } = get();
     const current = counters[azkarId] || 0;
     const next = maxTarget && current >= maxTarget ? maxTarget : current + 1;
@@ -87,6 +117,7 @@ export const useAzkarStore = create<AzkarState>((set, get) => ({
   },
 
   resetCounter: (azkarId: string) => {
+    if (!requireAuth()) return;
     const { counters } = get();
     const updated = { ...counters, [azkarId]: 0 };
     set({ counters: updated });
@@ -94,6 +125,7 @@ export const useAzkarStore = create<AzkarState>((set, get) => ({
   },
 
   incrementTasbeeh: () => {
+    // Unlimited counter without cap
     const next = get().digitalTasbeehCount + 1;
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
       try {
@@ -103,19 +135,41 @@ export const useAzkarStore = create<AzkarState>((set, get) => ({
       }
     }
     set({ digitalTasbeehCount: next });
-    localStorage.setItem(LOCAL_TASBEEH_COUNT_KEY, String(next));
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(LOCAL_TASBEEH_COUNT_KEY, String(next));
+      }
+    } catch {}
+
+    // Debounced sync to Appwrite if authenticated
+    triggerTasbeehStoreSync(next);
   },
 
   resetTasbeeh: () => {
+    if (!requireAuth()) return;
+    if (tasbeehDebounceTimer) {
+      clearTimeout(tasbeehDebounceTimer);
+    }
     set({ digitalTasbeehCount: 0 });
-    localStorage.setItem(LOCAL_TASBEEH_COUNT_KEY, '0');
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(LOCAL_TASBEEH_COUNT_KEY, '0');
+      }
+    } catch {}
+    import('../services/appwriteSyncService')
+      .then(({ resetTasbeehInAppwrite }) => {
+        resetTasbeehInAppwrite().catch(() => {});
+      })
+      .catch(() => {});
   },
 
   setTasbeehTarget: (target: number) => {
+    if (!requireAuth()) return;
     set({ digitalTasbeehTarget: target });
   },
 
   toggleFavorite: async (azkarId: string) => {
+    if (!requireAuth()) return;
     const { favorites } = get();
     const isFav = favorites.includes(azkarId);
     const updated = isFav ? favorites.filter((id) => id !== azkarId) : [...favorites, azkarId];

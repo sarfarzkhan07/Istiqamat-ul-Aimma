@@ -1,4 +1,4 @@
-﻿import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -9,7 +9,6 @@ import {
 } from '../data/libraryData';
 import {
   FATAWA_ALAMGIRI_BOOK_ID,
-  FATAWA_ALAMGIRI_VOLUMES,
   getFatawaAlamgiriVolume,
   getAllFatawaAlamgiriVolumes,
 } from '../data/fatawaAlamgiriData';

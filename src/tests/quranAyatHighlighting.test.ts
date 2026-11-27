@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useQuranStore, getAudioUrl } from '../stores/useQuranStore';
+import { useQuranStore } from '../stores/useQuranStore';
 import { QuranApiService, QuranVerseTimestamp } from '../services/quranApiService';
 
 describe('Noble Quran Audio — Ayat-by-Ayat Identification & Synchronization Engine', () => {

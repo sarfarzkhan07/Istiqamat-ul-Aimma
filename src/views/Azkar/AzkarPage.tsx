@@ -11,8 +11,8 @@ import {
   DuaItem,
 } from '../../data/duaData.js';
 import { DuroodAudioPlayer } from '../../components/audio/DuroodAudioPlayer';
+import { requireAuth } from '../../utils/requireAuth';
 import {
-  Heart,
   Search,
   BookOpen,
   Copy,
@@ -42,14 +42,16 @@ export const AzkarPage: React.FC = () => {
   });
 
   const toggleFavorite = (id: string) => {
-    const isFav = favorites.includes(id);
-    const updated = isFav ? favorites.filter((f) => f !== id) : [...favorites, id];
-    setFavorites(updated);
-    try {
-      localStorage.setItem('islamic_prayer_dua_favorites', JSON.stringify(updated));
-    } catch {
-      // safe fallback
-    }
+    requireAuth(() => {
+      const isFav = favorites.includes(id);
+      const updated = isFav ? favorites.filter((f) => f !== id) : [...favorites, id];
+      setFavorites(updated);
+      try {
+        localStorage.setItem('islamic_prayer_dua_favorites', JSON.stringify(updated));
+      } catch {
+        // safe fallback
+      }
+    });
   };
 
   const handleCopyDua = (item: DuaItem) => {
@@ -123,18 +125,6 @@ export const AzkarPage: React.FC = () => {
         title="Dua & Azkar (الأدعية والأذكار)"
         arabicTitle="الأدعية المأثورة والصلاة على النبي"
         subtitle="Complete authentic collection of Durood-e-Taj, Masnoon supplications, and Quranic Rabbana Duas with full translations and recitation audio."
-        actions={
-          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-            <Button
-              variant={showOnlyFavorites ? 'gold' : 'outline'}
-              size="sm"
-              icon={<Heart size={14} fill={showOnlyFavorites ? 'currentColor' : 'none'} />}
-              onClick={() => setShowOnlyFavorites(!showOnlyFavorites)}
-            >
-              {showOnlyFavorites ? 'Showing Favorites' : `Favorites (${favorites.length})`}
-            </Button>
-          </div>
-        }
       />
 
       {/* Control Bar: Categories, Search, Font Size */}
@@ -353,20 +343,6 @@ export const AzkarPage: React.FC = () => {
                       <span>Copy Full</span>
                     </>
                   )}
-                </button>
-
-                <button
-                  className="btn-icon btn-icon-sm"
-                  onClick={() => toggleFavorite(DUROOD_E_TAJ_ITEM.id)}
-                  title={favorites.includes(DUROOD_E_TAJ_ITEM.id) ? 'Favorited' : 'Add to Favorites'}
-                  style={{
-                    color: favorites.includes(DUROOD_E_TAJ_ITEM.id) ? 'var(--brand-gold)' : undefined,
-                  }}
-                >
-                  <Heart
-                    size={18}
-                    fill={favorites.includes(DUROOD_E_TAJ_ITEM.id) ? 'currentColor' : 'none'}
-                  />
                 </button>
               </div>
             </div>
@@ -622,20 +598,6 @@ export const AzkarPage: React.FC = () => {
                     </>
                   )}
                 </button>
-
-                <button
-                  className="btn-icon btn-icon-sm"
-                  onClick={() => toggleFavorite(NAMAZ_KE_BAAD_DUA.id)}
-                  title={favorites.includes(NAMAZ_KE_BAAD_DUA.id) ? 'Favorited' : 'Add to Favorites'}
-                  style={{
-                    color: favorites.includes(NAMAZ_KE_BAAD_DUA.id) ? 'var(--brand-gold)' : undefined,
-                  }}
-                >
-                  <Heart
-                    size={18}
-                    fill={favorites.includes(NAMAZ_KE_BAAD_DUA.id) ? 'currentColor' : 'none'}
-                  />
-                </button>
               </div>
             </div>
 
@@ -806,15 +768,6 @@ export const AzkarPage: React.FC = () => {
                             <span>Copy</span>
                           </>
                         )}
-                      </button>
-
-                      <button
-                        className="btn-icon btn-icon-sm"
-                        onClick={() => toggleFavorite(dua.id)}
-                        title={isFav ? 'Favorited' : 'Add to Favorites'}
-                        style={{ color: isFav ? 'var(--brand-gold)' : undefined }}
-                      >
-                        <Heart size={16} fill={isFav ? 'currentColor' : 'none'} />
                       </button>
                     </div>
                   </div>

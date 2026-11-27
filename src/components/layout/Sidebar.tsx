@@ -3,12 +3,10 @@ import { NavLink, useLocation } from 'react-router-dom';
 import {
   Home,
   Clock,
-  CheckSquare,
   BookOpen,
   Library,
   Heart,
   RotateCcw,
-  BarChart3,
   Moon,
   Calendar,
   Sparkles,
@@ -59,18 +57,18 @@ export const Sidebar: React.FC = () => {
 
   const helveticaFont = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
-  // Harmonious botanical green shade matching the app with minimal neumorphism
+  // Harmonious theme palette matching the website
   const colors = {
-    bg: isDark ? '#0D261C' : '#DFEAE2',
-    sectionTitle: isDark ? '#6C8276' : '#5A7366',
-    itemInactiveText: isDark ? '#A3BCB0' : '#2D483A',
-    itemInactiveIcon: isDark ? '#7E9C8E' : '#476856',
-    itemHoverBg: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(30, 58, 47, 0.08)',
-    itemHoverText: isDark ? '#FFFFFF' : '#142E23',
-    itemActiveBg: '#1E3A2F',
+    bg: 'var(--bg-card)',
+    sectionTitle: 'var(--text-muted)',
+    itemInactiveText: 'var(--text-secondary)',
+    itemInactiveIcon: 'var(--text-muted)',
+    itemHoverBg: 'var(--bg-surface-elevated)',
+    itemHoverText: 'var(--text-primary)',
+    itemActiveBg: 'var(--brand-primary)',
     itemActiveText: '#FFFFFF',
-    itemActiveIcon: '#FFFFFF',
-    dropdownSubBorder: isDark ? 'rgba(74, 124, 89, 0.28)' : 'rgba(30, 58, 47, 0.16)',
+    itemActiveIcon: 'var(--brand-gold)',
+    dropdownSubBorder: 'var(--border-subtle)',
   };
 
   const isNamazSubItemActive = (subPath: string) => {
@@ -132,40 +130,22 @@ export const Sidebar: React.FC = () => {
         filter: 'none',
       }}
     >
-      {/* Sidebar Header — Brand icon only; brand name is placed on navbar left side */}
+      {/* Sidebar Header — Clean header without menu text on desktop */}
       <div
         className="sidebar-header"
         style={{
-          padding: 'var(--space-4) 14px',
+          padding: 'var(--space-2) 18px',
           height: 'auto',
-          minHeight: 70,
+          minHeight: 16,
           borderBottom: 'none',
           backgroundColor: 'transparent',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'flex-start',
         }}
       >
-        <div className="sidebar-brand-wrapper" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-          {/* Circular Moon Logo Badge */}
-          <div
-            className="sidebar-brand-logo-badge"
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: '50%',
-              backgroundColor: isDark ? '#143326' : '#CFDDD2',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: isDark ? '#E5B842' : '#1E3A2F',
-              boxShadow: isDark
-                ? '3px 3px 8px rgba(0, 0, 0, 0.55), -2px -2px 6px rgba(255, 255, 255, 0.03)'
-                : '3px 3px 8px rgba(30, 58, 47, 0.12), -2px -2px 6px rgba(255, 255, 255, 0.8)',
-              flexShrink: 0,
-            }}
-          >
-            <Moon size={19} strokeWidth={2.4} />
-          </div>
-
-          {/* Preserved semantic container for test compatibility without repeating brand name */}
+        <div className="sidebar-brand-wrapper" style={{ display: 'none' }}>
+          <div className="sidebar-brand-logo-badge" style={{ display: 'none' }} />
           <div className="sidebar-brand-text" aria-hidden="true" style={{ display: 'none' }} />
         </div>
       </div>

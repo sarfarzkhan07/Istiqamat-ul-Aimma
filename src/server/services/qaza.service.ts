@@ -2,7 +2,6 @@ import { Types } from 'mongoose';
 import { QazaSummary, IQazaSummary } from '../models/QazaSummary.js';
 import { QazaLog, IQazaLog } from '../models/QazaLog.js';
 import { AppError } from '../middleware/error.middleware.js';
-import { PrayerType } from '../models/PrayerRecord.js';
 
 export interface UpdateQazaInput {
   fajr?: number;

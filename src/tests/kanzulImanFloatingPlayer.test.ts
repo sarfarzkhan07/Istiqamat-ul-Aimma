@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { useKanzulImanAudioStore } from '../stores/useKanzulImanAudioStore';
 
 describe('Kanz-ul-Iman Persistent Floating Audio Player Engine', () => {

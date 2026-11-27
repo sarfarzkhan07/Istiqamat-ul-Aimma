@@ -162,7 +162,7 @@ export const KanzulImanReader: React.FC = () => {
                   fontSize: '0.84rem',
                   fontWeight: 700,
                   backgroundColor: 'rgba(30, 41, 59, 0.85)',
-                  color: 'var(--text-secondary)',
+                  color: '#FFFFFF',
                   transition: 'all var(--transition-fast)',
                 }}
               >
@@ -183,7 +183,7 @@ export const KanzulImanReader: React.FC = () => {
                   fontSize: '0.84rem',
                   fontWeight: 700,
                   backgroundColor: 'rgba(30, 41, 59, 0.85)',
-                  color: 'var(--text-secondary)',
+                  color: '#FFFFFF',
                   transition: 'all var(--transition-fast)',
                 }}
               >
@@ -204,7 +204,7 @@ export const KanzulImanReader: React.FC = () => {
                   fontSize: '0.84rem',
                   fontWeight: 700,
                   backgroundColor: 'var(--brand-primary)',
-                  color: '#041f14',
+                  color: '#FFFFFF',
                   boxShadow: '0 2px 10px rgba(16, 185, 129, 0.25)',
                   transition: 'all var(--transition-fast)',
                 }}

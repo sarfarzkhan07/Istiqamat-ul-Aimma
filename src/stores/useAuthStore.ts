@@ -11,8 +11,13 @@ export interface AuthState {
   isLoading: boolean;
   isAuthenticated: boolean;
   isMasterAdmin: boolean;
+  birthdate: string | null;
+  balighAge: number;
+  isBirthdateModalOpen: boolean;
   authModalOpen: boolean;
   authModalMode: 'login' | 'register';
+  authNoticeMessage: string | null;
+  authToastMessage: string | null;
   error: string | null;
 
   // Actions
@@ -20,10 +25,15 @@ export interface AuthState {
   login: (email: string, password: string) => Promise<boolean>;
   register: (email: string, password: string, name?: string) => Promise<boolean>;
   logout: () => Promise<void>;
-  openLoginModal: () => void;
+  openLoginModal: (noticeMessage?: string | any) => void;
   openRegisterModal: () => void;
   closeAuthModal: () => void;
+  openBirthdateModal: () => void;
+  closeBirthdateModal: () => void;
+  saveBirthdate: (birthdate: string, balighAge?: number) => Promise<boolean>;
   clearError: () => void;
+  showAuthToast: (message: string) => void;
+  clearAuthToast: () => void;
 }
 
 const checkIsMaster = (user: Models.User<Models.Preferences> | null): boolean => {
@@ -39,8 +49,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isLoading: true,
   isAuthenticated: false,
   isMasterAdmin: false,
+  birthdate: null,
+  balighAge: 15,
+  isBirthdateModalOpen: false,
   authModalOpen: false,
   authModalMode: 'login',
+  authNoticeMessage: null,
+  authToastMessage: null,
   error: null,
 
   checkSession: async () => {
@@ -48,10 +63,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const currentUser = await appwriteAccount.get();
       const isMaster = checkIsMaster(currentUser);
+      const userBirthdate =
+        (currentUser.prefs as any)?.birthdate ||
+        (typeof localStorage !== 'undefined' ? localStorage.getItem('user_birthdate_' + currentUser.$id) : null);
+      const userBalighAge = (currentUser.prefs as any)?.balighAge || 15;
+
       set({
         user: currentUser,
         isAuthenticated: true,
         isMasterAdmin: isMaster,
+        birthdate: userBirthdate || null,
+        balighAge: userBalighAge,
+        isBirthdateModalOpen: !userBirthdate,
         isLoading: false,
       });
     } catch {
@@ -60,6 +83,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: null,
         isAuthenticated: false,
         isMasterAdmin: false,
+        birthdate: null,
+        balighAge: 15,
+        isBirthdateModalOpen: false,
         isLoading: false,
       });
     }
@@ -73,10 +99,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const currentUser = await appwriteAccount.get();
       const isMaster = checkIsMaster(currentUser);
 
+      const userBirthdate =
+        (currentUser.prefs as any)?.birthdate ||
+        (typeof localStorage !== 'undefined' ? localStorage.getItem('user_birthdate_' + currentUser.$id) : null);
+      const userBalighAge = (currentUser.prefs as any)?.balighAge || 15;
+
       set({
         user: currentUser,
         isAuthenticated: true,
         isMasterAdmin: isMaster,
+        birthdate: userBirthdate || null,
+        balighAge: userBalighAge,
+        isBirthdateModalOpen: !userBirthdate,
         isLoading: false,
         authModalOpen: false,
         error: null,
@@ -85,7 +119,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Ensure profile exists in user_profiles collection
       import('../services/appwriteSyncService')
         .then(({ saveUserProfileToAppwrite }) => {
-          saveUserProfileToAppwrite(currentUser).catch(() => {});
+          saveUserProfileToAppwrite(currentUser, { birthdate: userBirthdate || '' }).catch(() => {});
         })
         .catch(() => {});
 
@@ -110,6 +144,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: currentUser,
         isAuthenticated: true,
         isMasterAdmin: isMaster,
+        birthdate: null,
+        balighAge: 15,
+        isBirthdateModalOpen: true, // First login mandatory modal
         isLoading: false,
         authModalOpen: false,
         error: null,
@@ -141,14 +178,79 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: null,
         isAuthenticated: false,
         isMasterAdmin: false,
+        birthdate: null,
+        balighAge: 15,
+        isBirthdateModalOpen: false,
         isLoading: false,
         authModalOpen: false,
       });
     }
   },
 
-  openLoginModal: () => set({ authModalOpen: true, authModalMode: 'login', error: null }),
-  openRegisterModal: () => set({ authModalOpen: true, authModalMode: 'register', error: null }),
-  closeAuthModal: () => set({ authModalOpen: false, error: null }),
+  openBirthdateModal: () => set({ isBirthdateModalOpen: true }),
+  closeBirthdateModal: () => {
+    // Only dismiss if birthdate is already present
+    if (get().birthdate) {
+      set({ isBirthdateModalOpen: false });
+    }
+  },
+
+  saveBirthdate: async (birthdate: string, balighAge: number = 15) => {
+    const { user } = get();
+    if (typeof localStorage !== 'undefined' && user?.$id) {
+      try {
+        localStorage.setItem('user_birthdate_' + user.$id, birthdate);
+        localStorage.setItem('user_baligh_age_' + user.$id, String(balighAge));
+      } catch {}
+    }
+    set({ birthdate, balighAge, isBirthdateModalOpen: false });
+
+    if (user) {
+      import('../services/appwriteSyncService')
+        .then(({ saveUserBirthdateToAppwrite }) => {
+          saveUserBirthdateToAppwrite(user.$id, birthdate, balighAge).catch(() => {});
+        })
+        .catch(() => {});
+    }
+
+    // Auto-compute and initialize Qaza backlog
+    import('../utils/qazaCalculator')
+      .then(({ calculateQazaBacklogFromBirthdate }) => {
+        const { summary } = calculateQazaBacklogFromBirthdate(birthdate, balighAge);
+        import('../stores/useTrackerStore').then(({ useTrackerStore }) => {
+          useTrackerStore.getState().setQazaCounts(summary);
+        });
+      })
+      .catch(() => {});
+
+    return true;
+  },
+
+  openLoginModal: (noticeMessage?: string | any) =>
+    set({
+      authModalOpen: true,
+      authModalMode: 'login',
+      authNoticeMessage: typeof noticeMessage === 'string' ? noticeMessage : null,
+      error: null,
+    }),
+  openRegisterModal: () =>
+    set({
+      authModalOpen: true,
+      authModalMode: 'register',
+      authNoticeMessage: null,
+      error: null,
+    }),
+  closeAuthModal: () => set({ authModalOpen: false, authNoticeMessage: null, error: null }),
   clearError: () => set({ error: null }),
+  showAuthToast: (message: string) => {
+    set({ authToastMessage: message });
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        if (get().authToastMessage === message) {
+          set({ authToastMessage: null });
+        }
+      }, 3500);
+    }
+  },
+  clearAuthToast: () => set({ authToastMessage: null }),
 }));

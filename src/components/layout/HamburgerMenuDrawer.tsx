@@ -3,12 +3,10 @@ import { NavLink, useLocation } from 'react-router-dom';
 import {
   Home,
   Clock,
-  CheckSquare,
   BookOpen,
   Library,
   Heart,
   RotateCcw,
-  BarChart3,
   Moon,
   Calendar,
   Sparkles,
@@ -88,19 +86,19 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
   if (!isOpen) return null;
 
   const colors = {
-    bg: isDark ? '#0D261C' : '#DFEAE2',
-    sectionTitle: isDark ? '#6C8276' : '#5A7366',
-    itemInactiveText: isDark ? '#A3BCB0' : '#2D483A',
-    itemInactiveIcon: isDark ? '#7E9C8E' : '#476856',
-    itemHoverBg: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(30, 58, 47, 0.08)',
-    itemHoverText: isDark ? '#FFFFFF' : '#142E23',
-    itemActiveBg: '#1E3A2F',
+    bg: 'var(--bg-card)',
+    sectionTitle: 'var(--text-muted)',
+    itemInactiveText: 'var(--text-secondary)',
+    itemInactiveIcon: 'var(--text-muted)',
+    itemHoverBg: 'var(--bg-surface-elevated)',
+    itemHoverText: 'var(--text-primary)',
+    itemActiveBg: 'var(--brand-primary)',
     itemActiveText: '#FFFFFF',
-    itemActiveIcon: '#FFFFFF',
-    brandTextIslamic: isDark ? '#F0F6F2' : '#1E3A2F',
-    brandTextProject: isDark ? '#E5B842' : '#C5A059',
-    brandSubtitle: isDark ? '#8BA194' : '#6E877B',
-    dropdownSubBorder: isDark ? 'rgba(74, 124, 89, 0.28)' : 'rgba(30, 58, 47, 0.16)',
+    itemActiveIcon: 'var(--brand-gold)',
+    brandTextIslamic: 'var(--text-primary)',
+    brandTextProject: 'var(--brand-gold)',
+    brandSubtitle: 'var(--text-muted)',
+    dropdownSubBorder: 'var(--border-subtle)',
   };
 
   const isNamazSubItemActive = (subPath: string) => {
@@ -166,58 +164,36 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
           WebkitBackdropFilter: 'none',
         }}
       >
-        {/* Drawer Header */}
+        {/* Drawer Header — "Menu" replacing moon logo */}
         <div
           className="px-4 py-3.5 flex items-center justify-between"
           style={{
-            borderBottom: 'none',
+            borderBottom: '1px solid var(--border-subtle)',
             backgroundColor: 'transparent',
           }}
         >
-          <div className="flex items-center gap-2.5">
-            <div
-              className="w-8 h-8 rounded-full flex items-center justify-center text-white shadow-md flex-shrink-0"
-              style={{
-                backgroundColor: '#1E3A2F',
-                boxShadow: 'var(--neu-shadow-raised-sm)',
-              }}
+          <div className="flex items-center gap-2">
+            <span
+              className="font-bold text-base tracking-tight"
+              style={{ color: 'var(--text-primary)', fontFamily: helveticaFont }}
             >
-              <Moon size={16} strokeWidth={2.4} style={{ color: '#E5B842' }} />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span
-                  className="font-bold text-sm tracking-tight"
-                  style={{ color: colors.brandTextIslamic, fontFamily: helveticaFont, whiteSpace: 'nowrap' }}
-                >
-                  Istiqamat{' '}
-                  <span style={{ color: colors.brandTextProject, fontWeight: 800 }}>
-                    ul Aimma
-                  </span>
-                </span>
-              </div>
-              <div
-                className="text-[10px] font-medium truncate max-w-[170px]"
-                style={{ color: colors.brandSubtitle, fontFamily: helveticaFont }}
-                title="Guided by the Four Imams, refined for a disciplined life"
-              >
-                Guided by the Four Imams
-              </div>
-            </div>
+              Menu
+            </span>
           </div>
 
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-full flex items-center justify-center transition-colors flex-shrink-0"
+            className="w-8 h-8 rounded-full flex items-center justify-center transition-colors flex-shrink-0"
             style={{
-              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(30, 58, 47, 0.08)',
-              color: colors.itemInactiveText,
+              backgroundColor: 'var(--bg-surface-elevated)',
+              color: 'var(--text-secondary)',
               border: 'none',
               boxShadow: 'var(--neu-shadow-raised-sm)',
+              cursor: 'pointer',
             }}
             aria-label="Close navigation menu"
           >
-            <X size={15} strokeWidth={2.4} />
+            <X size={16} strokeWidth={2.4} />
           </button>
         </div>
 

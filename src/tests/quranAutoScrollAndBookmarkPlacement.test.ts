@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useQuranStore } from '../stores/useQuranStore';
-import { MAX_MUSHAF_PAGE, getSurahByPage, getJuzByPage, getSurahByNumber, getJuzByNumber } from '../data/quranData';
+import { getSurahByPage, getJuzByPage, getSurahByNumber, getJuzByNumber } from '../data/quranData';
 
 // Polyfill localStorage in test environment
 const storageMock: Record<string, string> = {};

@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bell, MapPin, Calendar, ChevronRight, Settings, Sparkles, Menu, Moon, User, LogOut, ShieldCheck, Crown } from 'lucide-react';
+import { Bell, Settings, Sparkles, Menu, User, LogOut, ShieldCheck, Crown } from 'lucide-react';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useLocationStore } from '../../stores/useLocationStore';
-import { useCentralHijriDate } from '../../hooks/useCentralHijriDate.js';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { LocationPickerModal } from '../common/LocationPickerModal';
 import { HamburgerMenuDrawer } from './HamburgerMenuDrawer';
 import { AuthModal } from '../auth/AuthModal';
+import { BirthdateModal } from '../auth/BirthdateModal';
+import { GlobalAuthToast } from '../common/GlobalAuthToast';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 export const Header: React.FC = () => {
@@ -46,71 +47,40 @@ export const Header: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
-  const centralHijri = useCentralHijriDate();
-  const hijriDateStr = centralHijri.formatted;
-  const shortHijriDateStr = `${centralHijri.day} ${centralHijri.monthName}`;
-
-  const isCalendarOpen = location.pathname.startsWith('/calendar');
-
-  // Track the most recent non-calendar route so closing the calendar restores the previous screen
-  React.useEffect(() => {
-    if (!location.pathname.startsWith('/calendar')) {
-      sessionStorage.setItem('lastNonCalendarPath', location.pathname + location.search);
-    }
-  }, [location.pathname, location.search]);
-
-  const handleCalendarToggle = (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (isCalendarOpen) {
-      const returnPath = sessionStorage.getItem('lastNonCalendarPath');
-      if (returnPath && returnPath !== '/calendar') {
-        navigate(returnPath);
-      } else if (window.history.length > 1) {
-        navigate(-1);
-      } else {
-        navigate('/');
-      }
-    } else {
-      navigate('/calendar');
-    }
-  };
-
   const locDisplay = displayName || city || 'Delhi, India';
   const helveticaFont = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
-  // Format breadcrumb based on current route
+  // Format breadcrumb based on current route (1:1 matching sidebar labels)
   const getBreadcrumbTitle = () => {
     const path = location.pathname;
-    if (path === '/' || path === '') return 'Sanctuary Dashboard';
+    if (path === '/' || path === '') return 'Dashboard';
     if (path.startsWith('/prayer-times')) {
-      if (location.search.includes('tab=tracker')) return 'Namaz Tracker';
-      if (location.search.includes('tab=history')) return 'Prayer History';
-      return 'Prayer Timings';
+      if (location.search.includes('tab=tracker')) return 'Prayer Times';
+      if (location.search.includes('tab=history')) return 'Prayer Times';
+      return 'Prayer Times';
     }
-    if (path.startsWith('/tracker')) return 'Namaz Tracker';
+    if (path.startsWith('/jumuah')) return "Jumu'ah Specials";
+    if (path.startsWith('/qaza')) return 'Qaza Namaz';
+    if (path.startsWith('/tracker')) return 'Prayer Times';
     if (path.startsWith('/quran')) return 'Holy Quran';
-    if (path.startsWith('/library/post') || path.startsWith('/post-book')) return 'Post Islamic Book';
+    if (path.startsWith('/surah-al-mulk')) return 'Surah Al-Mulk';
+    if (path.startsWith('/surah-al-kahf')) return 'Surah Al-Kahf';
     if (path.startsWith('/library')) return 'Islamic Library';
     if (path.startsWith('/azkar')) return 'Azkar & Duas';
-    if (path.startsWith('/allah-names') || path.startsWith('/asma-ul-husna')) {
-      return location.search.includes('tab=prophet') ? 'Asma-e-Mustafa' : 'Asma-ul-Husna';
+    if (path.startsWith('/allah-names') || path.startsWith('/asma-ul-husna') || path.startsWith('/prophet-names') || path.startsWith('/asma-e-mustafa')) {
+      return 'Asma-ul-Husna';
     }
-    if (path.startsWith('/prophet-names') || path.startsWith('/asma-e-mustafa')) return 'Asma-e-Mustafa';
-    if (path.startsWith('/surah-al-mulk')) return 'Surah Al-Mulk';
-    if (path.startsWith('/calendar')) return 'Islamic Hijri Calendar';
+    if (path.startsWith('/calendar')) return 'Islamic Calendar';
     if (path.startsWith('/ramadan')) return 'Ramadan Portal';
-    if (path.startsWith('/qaza')) return 'Qaza Namaz';
-    if (path.startsWith('/history')) return 'Prayer History';
     if (path.startsWith('/settings')) return 'Settings';
-    return 'Sanctuary Dashboard';
+    return 'Dashboard';
   };
 
   return (
     <>
-      <header className="top-header" style={{ fontFamily: helveticaFont }}>
-        {/* Left: Mobile-only Hamburger & Brand Name on Navbar Left Side */}
+      <header className="top-header" style={{ fontFamily: helveticaFont, position: 'sticky', top: 0, zIndex: 'var(--z-header, 50)' }}>
+        {/* Left: Mobile-only Hamburger Menu Button (No logo on navbar left side) */}
         <div className="header-left flex items-center gap-2 sm:gap-3">
-          {/* Hamburger Menu Button — ONLY on Mobile screens, strictly hidden on desktop and iPad */}
           <button
             onClick={() => setIsHamburgerOpen(true)}
             className="header-hamburger-mobile w-9 h-9 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors border-none focus:outline-none focus:ring-2 focus:ring-[#1E3A2F]"
@@ -119,57 +89,45 @@ export const Header: React.FC = () => {
           >
             <Menu size={18} strokeWidth={2.4} />
           </button>
+          <span className="header-brand-mobile-only" style={{ display: 'none' }} />
+        </div>
 
-          {/* Brand Logo & Name — Navbar Left Side */}
+        {/* Center: "Istiqamat ul Aimma" Title (Centered in Navbar) */}
+        <div className="header-center-title">
           <Link
             to="/"
-            className="header-brand-link flex items-center gap-2.5 text-inherit no-underline"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 10,
               textDecoration: 'none',
               color: 'var(--text-primary)',
               fontFamily: helveticaFont,
             }}
           >
-            <div
-              className="header-brand-logo"
+            <span
+              className="header-brand-title"
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: '50%',
-                backgroundColor: '#1E3A2F',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#FFFFFF',
-                boxShadow: 'var(--neu-shadow-raised-sm)',
-                flexShrink: 0,
+                fontSize: '1.20rem',
+                fontWeight: 700,
+                letterSpacing: -0.3,
+                fontFamily: helveticaFont,
+                whiteSpace: 'nowrap',
               }}
             >
-              <Moon size={18} strokeWidth={2.4} style={{ color: '#E5B842' }} />
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
-              <span className="header-brand-title font-bold text-base tracking-tight" style={{ fontSize: '1.05rem', fontWeight: 700, letterSpacing: -0.3, fontFamily: helveticaFont }}>
-                Istiqamat <span style={{ color: 'var(--brand-gold)', fontWeight: 800 }}>ul Aimma</span>
-              </span>
-              <span className="header-brand-mobile-only" style={{ fontSize: '0.66rem', color: 'var(--text-muted)', fontWeight: 500, letterSpacing: 0.1 }}>
-                Guided by the Four Imams
-              </span>
-            </div>
+              Istiqamat <span style={{ color: 'var(--brand-gold)', fontWeight: 800 }}>ul Aimma</span>
+            </span>
           </Link>
         </div>
 
-        {/* Right: Header Actions & Persistent Hijri Date Capsule */}
-        <div className="header-right" style={{ fontFamily: helveticaFont }}>
-          {/* Desktop/iPad Opened Page Name — Pushed towards right side */}
+        {/* Right: Active Page Label (matching sidebar labels 1:1) & User Account */}
+        <div className="header-right" style={{ fontFamily: helveticaFont, display: 'flex', alignItems: 'center', gap: 12 }}>
+          {/* Desktop/iPad Opened Page Name — Matching Sidebar Label */}
           <div className="header-desktop-title-trail" style={{ fontFamily: helveticaFont, marginRight: 4 }}>
             <span
               style={{
                 color: 'var(--text-primary)',
                 fontWeight: 700,
-                fontSize: '0.96rem',
+                fontSize: '0.90rem',
                 letterSpacing: -0.2,
                 padding: '5px 14px',
                 borderRadius: 20,
@@ -183,54 +141,6 @@ export const Header: React.FC = () => {
               {getBreadcrumbTitle()}
             </span>
           </div>
-
-          {/* Hijri Date Capsule — Persistent on both Desktop & Mobile; Toggles open/close on tap */}
-          <button
-            type="button"
-            onClick={handleCalendarToggle}
-            className={`header-calendar-capsule ${isCalendarOpen ? 'active' : ''}`}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '5px 12px',
-              borderRadius: 20,
-              backgroundColor: isCalendarOpen ? 'var(--bg-surface-elevated)' : 'var(--bg-surface)',
-              border: isCalendarOpen ? '1px solid var(--brand-gold)' : 'none',
-              color: isCalendarOpen ? 'var(--brand-gold)' : 'var(--text-primary)',
-              fontSize: '0.80rem',
-              fontWeight: 600,
-              textDecoration: 'none',
-              boxShadow: isCalendarOpen
-                ? '0 0 12px rgba(229, 184, 66, 0.28), var(--neu-shadow-raised-sm)'
-                : 'var(--neu-shadow-raised-sm)',
-              fontFamily: helveticaFont,
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-              cursor: 'pointer',
-              outline: 'none',
-              transition: 'transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease, border-color 0.2s ease',
-            }}
-            title={isCalendarOpen ? "Close Islamic Calendar" : "View Islamic Calendar"}
-            aria-label={isCalendarOpen ? "Close Islamic Calendar" : "View Islamic Calendar"}
-          >
-            <Calendar size={13} strokeWidth={2.4} style={{ color: 'var(--brand-gold)', flexShrink: 0 }} />
-            <span className="hidden md:inline">{hijriDateStr}</span>
-            <span className="md:hidden">{shortHijriDateStr}</span>
-            {isCalendarOpen && (
-              <span
-                style={{
-                  fontSize: '0.70rem',
-                  marginLeft: 3,
-                  fontWeight: 800,
-                  opacity: 0.9,
-                  lineHeight: 1,
-                }}
-              >
-                ✕
-              </span>
-            )}
-          </button>
 
           {/* User Account Capsule / Sign In Button */}
           {isAuthenticated && user ? (
@@ -370,7 +280,7 @@ export const Header: React.FC = () => {
           ) : (
             <button
               type="button"
-              onClick={openLoginModal}
+              onClick={() => openLoginModal()}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -420,6 +330,12 @@ export const Header: React.FC = () => {
 
       {/* Global Appwrite Authentication Modal */}
       <AuthModal />
+
+      {/* Mandatory Birthdate Modal */}
+      <BirthdateModal />
+
+      {/* Global Auth Guard Toast Notification */}
+      <GlobalAuthToast />
     </>
   );
 };

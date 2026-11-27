@@ -94,11 +94,11 @@ export function formatGregorianDate(date: Date, timezone?: string): string {
  * Formats countdown seconds into "HH:MM:SS"
  */
 export function formatCountdown(seconds: number): string {
-  if (seconds < 0) return '00:00:00';
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = Math.floor(seconds % 60);
+  const total = Math.max(0, Math.floor(seconds || 0));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = Math.floor(total % 60);
 
-  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  const pad = (n: number) => String(Math.max(0, n)).padStart(2, '0');
   return `${pad(h)}:${pad(m)}:${pad(s)}`;
 }

@@ -1,11 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   detectLanguage,
-  identifyIntent,
   generateMultilingualAiResponse,
   resolveBookReaderUrl,
   isUrduScript,
-  searchLibraryPassages,
 } from '../services/libraryAiLanguageService';
 
 describe('Library AI Multilingual & Citation Flow Engine', () => {

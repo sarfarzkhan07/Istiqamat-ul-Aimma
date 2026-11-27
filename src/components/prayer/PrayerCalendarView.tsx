@@ -28,7 +28,6 @@ import {
   MoonStar,
   Stars,
   Timer,
-  Info,
   X,
 } from 'lucide-react';
 

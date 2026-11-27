@@ -9,7 +9,6 @@ import {
   Volume2,
   VolumeX,
   Pause,
-  Heart,
   BookOpen,
   Info,
   Loader2,

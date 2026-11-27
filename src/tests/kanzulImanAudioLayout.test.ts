@@ -13,7 +13,6 @@ import {
   getKanzulImanSurahAudioUrl,
   getKanzulImanSurahDuration,
   isKanzulImanMultiPart,
-  KANZUL_IMAN_AUDIO_MAP,
 } from '../data/kanzulImanAudioData';
 import { getVerifiedKanzulImanTranslation } from '../data/kanzulImanData';
 import { HURUF_E_MUQATTAAT, getHurufMuqattaatForSurah } from '../data/hurufMuqattaatData';

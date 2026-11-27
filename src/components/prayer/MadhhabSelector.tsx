@@ -17,8 +17,6 @@ export const MadhhabSelector: React.FC<MadhhabSelectorProps> = ({
   const madhhabTabs = [
     { id: 'hanafi', label: 'Hanafi (حنفى)' },
     { id: 'shafii', label: "Shafi'i (شافعى)" },
-    { id: 'maliki', label: 'Maliki (مالكى)' },
-    { id: 'hanbali', label: 'Hanbali (حنبلى)' },
   ];
 
   const currentRule = MADHHAB_RULES[selected];
