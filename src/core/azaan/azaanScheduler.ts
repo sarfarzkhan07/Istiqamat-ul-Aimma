@@ -21,6 +21,9 @@ export interface ScheduledEventInfo {
   status: 'PENDING' | 'TRIGGERED' | 'EXPIRED';
 }
 
+const AZAAN_AUDIO_SRC = '/audio/madina_azaan.mp3';
+const REMINDER_AUDIO_SRC = '/audio/namaz_reminder.mp3';
+
 class AzaanSchedulerService {
   private static instance: AzaanSchedulerService;
   private isInitialized = false;
@@ -29,6 +32,9 @@ class AzaanSchedulerService {
   private activeAudio: HTMLAudioElement | null = null;
   private unsubscribers: Array<() => void> = [];
   private midnightTimerId: number | null = null;
+
+  /** Kept so the "Tap to play" button in the overlay can retry after autoplay block. */
+  private pendingPlayback: { src: string; volume: number } | null = null;
 
   // Cached scheduled events for UI display & testing inspection
   private currentScheduledEvents: ScheduledEventInfo[] = [];
@@ -105,6 +111,7 @@ class AzaanSchedulerService {
       }
       this.midnightTimerId = null;
     }
+    this.pendingPlayback = null;
     this.isInitialized = false;
   }
 
@@ -165,7 +172,9 @@ class AzaanSchedulerService {
 
     const setFn = typeof window !== 'undefined' ? window.setTimeout : setTimeout;
     const now = new Date();
-    const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+      now.getDate(),
+    ).padStart(2, '0')}`;
 
     // Pure prayer calculation from existing engine
     const timetable: DailyPrayerTimesResult = calculatePrayerTimes({
@@ -193,7 +202,9 @@ class AzaanSchedulerService {
       const isPrayerEnabled = prefs.prayerReminders?.[prayerKey] ?? true;
       if (!isPrayerEnabled) continue;
 
-      const prayerItem: CalculatedPrayerSlot | undefined = timetable.prayers.find((p) => p.key === prayerKey);
+      const prayerItem: CalculatedPrayerSlot | undefined = timetable.prayers.find(
+        (p) => p.key === prayerKey,
+      );
       if (!prayerItem) continue;
 
       const azaanTime = new Date(prayerItem.date);
@@ -279,19 +290,27 @@ class AzaanSchedulerService {
     const prefs = useNotificationStore.getState().preferences;
     const volume = prefs.azaanVolume ?? 0.8;
 
-    // 1. Play Full Authentic Madina / Masjid an-Nabawi Azaan Audio from beginning to end
+    // 1. Publish to React so <AzaanPlaybackOverlay /> renders the Stop button
+    useNotificationStore.getState().startAzaanPlayback({
+      kind: 'AZAAN',
+      prayerKey,
+      prayerName,
+      source: 'auto',
+    });
+
+    // 2. Play Full Authentic Madina / Masjid an-Nabawi Azaan Audio
     if (prefs.soundEnabled !== false) {
-      this.playAudio('/audio/madina_azaan.mp3', volume);
+      this.playAudio(AZAAN_AUDIO_SRC, volume);
     }
 
-    // 2. Dispatch OS / Browser Notification
+    // 3. Dispatch OS / Browser Notification
     const title = `🕌 ${prayerName} Prayer Time`;
     const body = `Namaz ka waqt ho gaya hai. (${prayerName} Prayer Time — Masjid an-Nabawi ﷺ Azaan)`;
     this.sendNotification(title, body, `azaan-${prayerKey}`);
   }
 
   /**
-   * Trigger the authentic 15-minute Islamic Namaz reminder: "Hayya 'alas-Salah" (2x) & "Hayya 'alal-Falah" (2x)
+   * Trigger the authentic 15-minute Islamic Namaz reminder
    */
   public trigger15MinReminder(prayerName: string, prayerKey: string, eventId?: string): void {
     if (eventId) {
@@ -302,23 +321,31 @@ class AzaanSchedulerService {
     const prefs = useNotificationStore.getState().preferences;
     const volume = prefs.reminderVolume ?? 0.7;
 
-    // 1. Play Authentic Male Qari Reminder Audio ("Hayya 'alas-Salah" x2, "Hayya 'alal-Falah" x2)
+    // 1. Publish to React
+    useNotificationStore.getState().startAzaanPlayback({
+      kind: 'REMINDER_15MIN',
+      prayerKey,
+      prayerName,
+      source: 'auto',
+    });
+
+    // 2. Play reminder audio
     if (prefs.soundEnabled !== false) {
-      this.playAudio('/audio/namaz_reminder.mp3', volume);
+      this.playAudio(REMINDER_AUDIO_SRC, volume);
     }
 
-    // 2. Dispatch OS / Browser Notification
+    // 3. Dispatch OS / Browser Notification
     const title = `🕌 ${prayerName} — 15-Min Reminder`;
     const body = `Hayya 'alas-Salah, Hayya 'alal-Falah. (${prayerName} Prayer — 15 minutes after Azaan)`;
     this.sendNotification(title, body, `reminder15-${prayerKey}`);
   }
 
   /**
-   * Unified single-audio controller ensuring full playback from 0:00 to natural end without loop or cuts
+   * Unified single-audio controller ensuring full playback from 0:00 to natural end
    */
   public playAudio(src: string, volume: number = 0.8): void {
     try {
-      this.stopAudio();
+      this.stopAudio(false); // stop previous without clearing React state
       if (typeof Audio === 'undefined') return;
 
       const audio = new Audio(src);
@@ -326,20 +353,36 @@ class AzaanSchedulerService {
       audio.loop = false;
       audio.volume = Math.max(0.0, Math.min(1.0, volume));
       this.activeAudio = audio;
+      this.pendingPlayback = { src, volume };
 
       // Handle natural end of audio without artificial timeouts
       audio.onended = () => {
         if (this.activeAudio === audio) {
           this.activeAudio = null;
+          this.pendingPlayback = null;
+          useNotificationStore.getState().stopAzaanPlayback();
+        }
+      };
+
+      audio.onerror = () => {
+        if (this.activeAudio === audio) {
+          this.activeAudio = null;
+          this.pendingPlayback = null;
+          useNotificationStore.getState().stopAzaanPlayback();
         }
       };
 
       const playPromise = audio.play();
       if (playPromise !== undefined) {
-        playPromise.catch((err) => {
-          // Handle browser autoplay restriction gracefully
-          console.warn('[AzaanScheduler] Audio autoplay was restricted by browser policy:', err.message);
-        });
+        playPromise
+          .then(() => {
+            useNotificationStore.getState().setAzaanAudioBlocked(false);
+          })
+          .catch((err) => {
+            // Autoplay blocked — the overlay shows "Tap to play"
+            console.warn('[AzaanScheduler] Audio autoplay blocked by browser policy:', err?.message);
+            useNotificationStore.getState().setAzaanAudioBlocked(true);
+          });
       }
     } catch (err) {
       console.error('[AzaanScheduler] Error playing audio:', err);
@@ -347,9 +390,20 @@ class AzaanSchedulerService {
   }
 
   /**
-   * Stop any currently playing Azaan or reminder audio
+   * Retry playback after the user taps "Play" in the overlay (autoplay recovery).
    */
-  public stopAudio(): void {
+  public resumeBlockedAudio(): void {
+    if (!this.pendingPlayback) return;
+    const { src, volume } = this.pendingPlayback;
+    this.pendingPlayback = null;
+    this.playAudio(src, volume);
+  }
+
+  /**
+   * Stop any currently playing Azaan or reminder audio.
+   * @param syncUi When true (default) also clears the React playback state.
+   */
+  public stopAudio(syncUi: boolean = true): void {
     if (this.activeAudio) {
       try {
         this.activeAudio.pause();
@@ -358,6 +412,10 @@ class AzaanSchedulerService {
         // Ignore pause errors
       }
       this.activeAudio = null;
+    }
+    this.pendingPlayback = null;
+    if (syncUi) {
+      useNotificationStore.getState().stopAzaanPlayback();
     }
   }
 
@@ -375,9 +433,7 @@ class AzaanSchedulerService {
       tag,
       renotify: true,
       requireInteraction: true,
-      data: {
-        url: '/prayer-times',
-      },
+      data: { url: '/prayer-times' },
     };
 
     if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
@@ -402,12 +458,9 @@ class AzaanSchedulerService {
   }
 
   // ============================================================================
-  // TEST / SIMULATION SUITE (Safely testable in development & UI)
+  // TEST / SIMULATION SUITE
   // ============================================================================
 
-  /**
-   * Simulate an Azaan event in N seconds for any prayer
-   */
   public simulateAzaanIn(seconds: number = 10, prayerName: string = 'Dhuhr'): Promise<void> {
     return new Promise((resolve) => {
       window.setTimeout(() => {
@@ -417,9 +470,6 @@ class AzaanSchedulerService {
     });
   }
 
-  /**
-   * Simulate a 15-Minute Islamic Reminder event in N seconds for any prayer
-   */
   public simulateReminderIn(seconds: number = 5, prayerName: string = 'Dhuhr'): Promise<void> {
     return new Promise((resolve) => {
       window.setTimeout(() => {
@@ -429,11 +479,13 @@ class AzaanSchedulerService {
     });
   }
 
-  /**
-   * Get list of currently scheduled events for diagnostic inspection
-   */
   public getScheduledEvents(): ScheduledEventInfo[] {
     return [...this.currentScheduledEvents];
+  }
+
+  /** True while any adhan/reminder audio element is live. */
+  public isAudioActive(): boolean {
+    return this.activeAudio !== null;
   }
 }
 

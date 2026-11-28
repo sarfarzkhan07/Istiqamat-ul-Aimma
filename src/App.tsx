@@ -4,6 +4,7 @@ import { AppRoutes } from './routes/AppRoutes';
 import { useThemeStore } from './stores/useThemeStore';
 import { azaanScheduler } from './core/azaan/azaanScheduler';
 import { useLocationStore } from './stores/useLocationStore';
+import { AzaanPlaybackOverlay } from './components/audio/AzaanPlaybackOverlay';
 
 export const App: React.FC = () => {
   const { theme } = useThemeStore();
@@ -15,6 +16,10 @@ export const App: React.FC = () => {
   // Initialize automated Azaan & 15-minute Islamic reminder scheduler
   useEffect(() => {
     azaanScheduler.init();
+    return () => {
+      // Only tear down on true unmount (HMR / tab close)
+      // azaanScheduler.destroy();
+    };
   }, []);
 
   // On live website launch: automatically detect user location if not already auto-detected
@@ -28,6 +33,8 @@ export const App: React.FC = () => {
   return (
     <BrowserRouter>
       <AppRoutes />
+      {/* Global adhan / reminder playback banner — rendered on every route */}
+      <AzaanPlaybackOverlay />
     </BrowserRouter>
   );
 };

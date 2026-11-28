@@ -1,26 +1,70 @@
-import { appwriteDatabases, DATABASE_ID, PRAYER_LOGS_COLLECTION_ID, QAZA_COLLECTION_ID, USER_PROFILES_COLLECTION_ID, USERS_COLLECTION_ID, TASBEEH_COLLECTION_ID } from '../lib/appwrite';
-import { useTrackerStore, TrackerStatus, QazaSummaryState } from '../stores/useTrackerStore';
+import {
+  DATABASE_ID,
+  PRAYER_LOGS_COLLECTION_ID,
+  QAZA_COLLECTION_ID,
+  USER_PROFILES_COLLECTION_ID,
+  USERS_COLLECTION_ID,
+  TASBEEH_COLLECTION_ID,
+} from '../lib/appwrite';
+import {
+  useTrackerStore,
+  isTombstoned,
+  TrackerStatus,
+  QazaSummaryState,
+} from '../stores/useTrackerStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 import { useLocationStore } from '../stores/useLocationStore';
-import { Query, Permission, Role } from 'appwrite';
+import { getLocalDateKey } from '../utils/dateUtils';
 
-/**
- * Saves or updates a user profile document in Appwrite Database.
- * Preserves user preferences by reading from settings/location stores.
- */
+async function dbCall(body: any): Promise<any> {
+  const res = await fetch('/api/appwrite-data', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...body, databaseId: DATABASE_ID }),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    const err: any = new Error(json?.error || 'DB call failed');
+    err.type = json?.type;
+    err.code = json?.code;
+    err.isNotFound = json?.isNotFound;
+    throw err;
+  }
+  return json.result;
+}
+
+async function upsertDocument(
+  collectionId: string,
+  documentId: string,
+  data: Record<string, any>,
+  userId: string
+): Promise<boolean> {
+  try {
+    await dbCall({ op: 'update', collectionId, documentId, data });
+    return true;
+  } catch (err: any) {
+    if (err?.isNotFound) {
+      try {
+        await dbCall({ op: 'create', collectionId, documentId, data, userId });
+        return true;
+      } catch (createErr: any) {
+        console.warn(`[upsert] create ${collectionId} failed:`, createErr?.message);
+        return false;
+      }
+    }
+    console.warn(`[upsert] update ${collectionId} failed:`, err?.message);
+    return false;
+  }
+}
+
 export async function saveUserProfileToAppwrite(
   user: { $id: string; email: string; name?: string },
   extra?: { gender?: string; bulughDate?: string; birthdate?: string }
 ): Promise<boolean> {
   const docId = user.$id;
-  const permissions = [
-    Permission.read(Role.user(user.$id)),
-    Permission.update(Role.user(user.$id)),
-    Permission.delete(Role.user(user.$id)),
-  ];
 
-  // 1. Sync to user_profiles
   const profilePayload = {
     userId: user.$id,
     name: user.name || '',
@@ -30,20 +74,8 @@ export async function saveUserProfileToAppwrite(
     gender: extra?.gender || '',
   };
 
-  try {
-    await appwriteDatabases.updateDocument(DATABASE_ID, USER_PROFILES_COLLECTION_ID, docId, profilePayload);
-  } catch (err: any) {
-    const isNotFound = err?.code === 404 || err?.type === 'document_not_found' || String(err?.message || '').toLowerCase().includes('not be found');
-    if (isNotFound) {
-      try {
-        await appwriteDatabases.createDocument(DATABASE_ID, USER_PROFILES_COLLECTION_ID, docId, profilePayload, permissions);
-      } catch (createErr: any) {
-        console.error('Appwrite create user_profiles error:', createErr?.message || createErr);
-      }
-    }
-  }
+  await upsertDocument(USER_PROFILES_COLLECTION_ID, docId, profilePayload, user.$id);
 
-  // 2. Sync to users table — read from stores (NOT hardcoded defaults)
   const settings = useSettingsStore.getState();
   const location = useLocationStore.getState();
 
@@ -58,25 +90,11 @@ export async function saveUserProfileToAppwrite(
     madhhab: settings.madhhab || 'hanafi',
   };
 
-  try {
-    await appwriteDatabases.updateDocument(DATABASE_ID, USERS_COLLECTION_ID, docId, usersTablePayload);
-  } catch (err: any) {
-    const isNotFound = err?.code === 404 || err?.type === 'document_not_found' || String(err?.message || '').toLowerCase().includes('not be found');
-    if (isNotFound) {
-      try {
-        await appwriteDatabases.createDocument(DATABASE_ID, USERS_COLLECTION_ID, docId, usersTablePayload, permissions);
-      } catch (createErr: any) {
-        console.error('Appwrite create users table error:', createErr?.message || createErr);
-      }
-    }
-  }
+  await upsertDocument(USERS_COLLECTION_ID, docId, usersTablePayload, user.$id);
 
   return true;
 }
 
-/**
- * Saves or updates a single day's prayer statuses in Appwrite Cloud
- */
 export async function saveDailyPrayerToAppwrite(
   date: string,
   records: Record<string, TrackerStatus>,
@@ -84,6 +102,9 @@ export async function saveDailyPrayerToAppwrite(
 ): Promise<boolean> {
   const { user, isAuthenticated } = useAuthStore.getState();
   if (!isAuthenticated || !user) return false;
+
+  // A date the local migration purged must never be written back to the cloud.
+  if (isTombstoned(date)) return false;
 
   const docId = `${user.$id}_${date}`.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 36);
 
@@ -98,34 +119,9 @@ export async function saveDailyPrayerToAppwrite(
     safarQazaFlags: JSON.stringify(safarQaza),
   };
 
-  const permissions = [
-    Permission.read(Role.user(user.$id)),
-    Permission.update(Role.user(user.$id)),
-    Permission.delete(Role.user(user.$id)),
-  ];
-
-  try {
-    await appwriteDatabases.updateDocument(DATABASE_ID, PRAYER_LOGS_COLLECTION_ID, docId, payload);
-    return true;
-  } catch (err: any) {
-    const isNotFound = err?.code === 404 || err?.type === 'document_not_found' || String(err?.message || '').toLowerCase().includes('not be found');
-    if (isNotFound) {
-      try {
-        await appwriteDatabases.createDocument(DATABASE_ID, PRAYER_LOGS_COLLECTION_ID, docId, payload, permissions);
-        return true;
-      } catch (createErr: any) {
-        console.error('Appwrite create prayer log error:', createErr?.message || createErr);
-        return false;
-      }
-    }
-    console.error('Appwrite update prayer log error:', err?.message || err);
-    return false;
-  }
+  return await upsertDocument(PRAYER_LOGS_COLLECTION_ID, docId, payload, user.$id);
 }
 
-/**
- * Saves or updates user's Qaza summary in Appwrite Cloud
- */
 export async function saveQazaSummaryToAppwrite(summary: QazaSummaryState): Promise<boolean> {
   const { user, isAuthenticated } = useAuthStore.getState();
   if (!isAuthenticated || !user) return false;
@@ -143,64 +139,68 @@ export async function saveQazaSummaryToAppwrite(summary: QazaSummaryState): Prom
     dailyTarget: Math.round(Number(summary.dailyTarget) || 1),
   };
 
-  const permissions = [
-    Permission.read(Role.user(user.$id)),
-    Permission.update(Role.user(user.$id)),
-    Permission.delete(Role.user(user.$id)),
-  ];
-
-  try {
-    await appwriteDatabases.updateDocument(DATABASE_ID, QAZA_COLLECTION_ID, docId, payload);
-    return true;
-  } catch (err: any) {
-    const isNotFound = err?.code === 404 || err?.type === 'document_not_found' || String(err?.message || '').toLowerCase().includes('not be found');
-    if (isNotFound) {
-      try {
-        await appwriteDatabases.createDocument(DATABASE_ID, QAZA_COLLECTION_ID, docId, payload, permissions);
-        return true;
-      } catch (createErr: any) {
-        console.error('Appwrite create qaza summary error:', createErr?.message || createErr);
-        return false;
-      }
-    }
-    console.error('Appwrite update qaza summary error:', err?.message || err);
-    return false;
-  }
+  return await upsertDocument(QAZA_COLLECTION_ID, docId, payload, user.$id);
 }
 
-/**
- * Pulls all saved prayer records and Qaza counters from Appwrite for the logged-in user
- */
+/** The fabricated DEFAULT_QAZA that older builds wrote to the cloud. */
+const SEEDED_QAZA_SIGNATURE = {
+  fajr: 12,
+  zuhr: 8,
+  asr: 15,
+  maghrib: 4,
+  isha: 19,
+  witr: 19,
+  totalCompleted: 24,
+};
+
+function isSeededQazaDoc(doc: any): boolean {
+  return (
+    doc.fajr === SEEDED_QAZA_SIGNATURE.fajr &&
+    doc.zuhr === SEEDED_QAZA_SIGNATURE.zuhr &&
+    doc.asr === SEEDED_QAZA_SIGNATURE.asr &&
+    doc.maghrib === SEEDED_QAZA_SIGNATURE.maghrib &&
+    doc.isha === SEEDED_QAZA_SIGNATURE.isha &&
+    doc.witr === SEEDED_QAZA_SIGNATURE.witr &&
+    (doc.totalCompleted ?? 0) === SEEDED_QAZA_SIGNATURE.totalCompleted
+  );
+}
+
 export async function fetchUserTrackerFromAppwrite(): Promise<boolean> {
   const { user, isAuthenticated } = useAuthStore.getState();
   if (!isAuthenticated || !user) return false;
 
   try {
-    const logsRes = await appwriteDatabases.listDocuments(
-      DATABASE_ID,
-      PRAYER_LOGS_COLLECTION_ID,
-      [Query.equal('userId', user.$id), Query.limit(100), Query.orderDesc('date')]
-    );
+    const logsRes = await dbCall({
+      op: 'list',
+      collectionId: PRAYER_LOGS_COLLECTION_ID,
+      queries: [
+        ['equal', 'userId', user.$id],
+        ['limit', 100],
+        ['orderDesc', 'date'],
+      ],
+    });
 
-    if (logsRes.documents.length > 0) {
+    if (logsRes.documents?.length > 0) {
       const recordsByDate: Record<string, Record<string, TrackerStatus>> = {};
       const safarQazaByDate: Record<string, Record<string, boolean>> = {};
 
       for (const doc of logsRes.documents as any[]) {
-        if (doc.date) {
-          recordsByDate[doc.date] = {
-            fajr: doc.fajr || 'NONE',
-            zuhr: doc.zuhr || 'NONE',
-            asr: doc.asr || 'NONE',
-            maghrib: doc.maghrib || 'NONE',
-            isha: doc.isha || 'NONE',
-          };
+        if (!doc.date) continue;
 
-          if (doc.safarQazaFlags) {
-            try {
-              safarQazaByDate[doc.date] = JSON.parse(doc.safarQazaFlags);
-            } catch {}
-          }
+        // Never resurrect a day the local migration deliberately purged.
+        if (isTombstoned(doc.date)) continue;
+
+        recordsByDate[doc.date] = {
+          fajr: doc.fajr || 'NONE',
+          zuhr: doc.zuhr || 'NONE',
+          asr: doc.asr || 'NONE',
+          maghrib: doc.maghrib || 'NONE',
+          isha: doc.isha || 'NONE',
+        };
+        if (doc.safarQazaFlags) {
+          try {
+            safarQazaByDate[doc.date] = JSON.parse(doc.safarQazaFlags);
+          } catch {}
         }
       }
 
@@ -210,15 +210,18 @@ export async function fetchUserTrackerFromAppwrite(): Promise<boolean> {
       }));
     }
 
-    const docId = `qaza_${user.$id}`.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 36);
+    const qazaDocId = `qaza_${user.$id}`.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 36);
     try {
-      const qazaDoc = (await appwriteDatabases.getDocument(
-        DATABASE_ID,
-        QAZA_COLLECTION_ID,
-        docId
-      )) as any;
+      const qazaDoc = await dbCall({
+        op: 'get',
+        collectionId: QAZA_COLLECTION_ID,
+        documentId: qazaDocId,
+      });
 
-      if (qazaDoc) {
+      // Only accept the server value if it is NOT the fabricated seed,
+      // otherwise the old defaults would be pushed back down on every load
+      // and undo the local migration.
+      if (qazaDoc && !isSeededQazaDoc(qazaDoc)) {
         useTrackerStore.getState().setQazaCounts({
           fajr: qazaDoc.fajr ?? 0,
           zuhr: qazaDoc.zuhr ?? 0,
@@ -234,14 +237,11 @@ export async function fetchUserTrackerFromAppwrite(): Promise<boolean> {
 
     return true;
   } catch (err) {
-    console.warn('Appwrite fetchUserTracker note:', err);
+    console.warn('fetchUserTracker note:', err);
     return false;
   }
 }
 
-/**
- * Saves or updates user's tasbeeh count in Appwrite Cloud
- */
 export async function saveTasbeehToAppwrite(
   count: number,
   dhikrName: string = 'SubhanAllahi wa bihamdihi',
@@ -259,33 +259,7 @@ export async function saveTasbeehToAppwrite(
     updatedAt: new Date().toISOString(),
   };
 
-  const permissions = [
-    Permission.read(Role.user(user.$id)),
-    Permission.update(Role.user(user.$id)),
-    Permission.delete(Role.user(user.$id)),
-  ];
-
-  try {
-    await appwriteDatabases.updateDocument(DATABASE_ID, TASBEEH_COLLECTION_ID, docId, payload);
-    return true;
-  } catch (err: any) {
-    const isNotFound =
-      err?.code === 404 ||
-      err?.type === 'document_not_found' ||
-      String(err?.message || '').toLowerCase().includes('not be found') ||
-      String(err?.message || '').toLowerCase().includes('could not be found');
-    if (isNotFound) {
-      try {
-        await appwriteDatabases.createDocument(DATABASE_ID, TASBEEH_COLLECTION_ID, docId, payload, permissions);
-        return true;
-      } catch (createErr: any) {
-        console.warn('Appwrite create tasbeeh document note:', createErr?.message || createErr);
-        return false;
-      }
-    }
-    console.warn('Appwrite update tasbeeh document note:', err?.message || err);
-    return false;
-  }
+  return await upsertDocument(TASBEEH_COLLECTION_ID, docId, payload, user.$id);
 }
 
 export async function resetTasbeehInAppwrite(
@@ -296,7 +270,7 @@ export async function resetTasbeehInAppwrite(
 }
 
 export async function fetchUserTasbeehFromAppwrite(
-  dhikrName?: string
+  _dhikrName?: string
 ): Promise<{ count: number; target?: number; dhikrName?: string } | null> {
   const { user, isAuthenticated } = useAuthStore.getState();
   if (!isAuthenticated || !user) return null;
@@ -304,37 +278,26 @@ export async function fetchUserTasbeehFromAppwrite(
   const docId = `tasbeeh_${user.$id}`.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 36);
 
   try {
-    const doc = (await appwriteDatabases.getDocument(
-      DATABASE_ID,
-      TASBEEH_COLLECTION_ID,
-      docId
-    )) as any;
-
+    const doc = await dbCall({
+      op: 'get',
+      collectionId: TASBEEH_COLLECTION_ID,
+      documentId: docId,
+    });
     if (doc && typeof doc.count === 'number') {
-      return {
-        count: doc.count,
-        target: doc.target,
-        dhikrName: doc.dhikrName,
-      };
+      return { count: doc.count, target: doc.target, dhikrName: doc.dhikrName };
     }
-  } catch (err: any) {
+  } catch {
     try {
-      const res = await appwriteDatabases.listDocuments(
-        DATABASE_ID,
-        TASBEEH_COLLECTION_ID,
-        [Query.equal('userId', user.$id), Query.limit(1)]
-      );
-      if (res.documents.length > 0) {
-        const firstDoc = res.documents[0] as any;
-        return {
-          count: firstDoc.count ?? 0,
-          target: firstDoc.target,
-          dhikrName: firstDoc.dhikrName,
-        };
+      const res = await dbCall({
+        op: 'list',
+        collectionId: TASBEEH_COLLECTION_ID,
+        queries: [['equal', 'userId', user.$id], ['limit', 1]],
+      });
+      if (res.documents?.length > 0) {
+        const first = res.documents[0];
+        return { count: first.count ?? 0, target: first.target, dhikrName: first.dhikrName };
       }
-    } catch {
-      // safe fallback
-    }
+    } catch {}
   }
 
   return null;
@@ -346,40 +309,23 @@ export async function saveUserBirthdateToAppwrite(
   balighAge: number = 15
 ): Promise<boolean> {
   try {
-    const { appwriteAccount } = await import('../lib/appwrite');
-    try {
-      const current = await appwriteAccount.get();
-      await appwriteAccount.updatePrefs({
-        ...(current.prefs || {}),
-        birthdate,
-        balighAge,
-      });
-    } catch (e: any) {
-      console.warn('Appwrite account updatePrefs note:', e?.message || e);
-    }
+    const birthDateObj = new Date(birthdate);
+    const bulughDateObj = new Date(birthDateObj);
+    bulughDateObj.setFullYear(bulughDateObj.getFullYear() + balighAge);
 
-    try {
-      const birthDateObj = new Date(birthdate);
-      const bulughDateObj = new Date(birthDateObj);
-      bulughDateObj.setFullYear(bulughDateObj.getFullYear() + balighAge);
-      const bulughDateStr = bulughDateObj.toISOString().split('T')[0];
+    // Local calendar date — a bulugh date must not shift by a day near midnight.
+    const bulughDateStr = getLocalDateKey(bulughDateObj);
 
-      await appwriteDatabases.updateDocument(
-        DATABASE_ID,
-        USER_PROFILES_COLLECTION_ID,
-        userId,
-        {
-          birthdate,
-          bulughDate: bulughDateStr,
-        }
-      );
-    } catch (docErr: any) {
-      // Document may not exist yet
-    }
+    await upsertDocument(
+      USER_PROFILES_COLLECTION_ID,
+      userId,
+      { birthdate, bulughDate: bulughDateStr },
+      userId
+    );
 
     return true;
   } catch (err: any) {
-    console.warn('saveUserBirthdateToAppwrite warning:', err?.message || err);
+    console.warn('saveUserBirthdateToAppwrite:', err?.message);
     return false;
   }
 }

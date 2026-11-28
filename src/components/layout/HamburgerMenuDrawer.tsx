@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   Home,
@@ -33,44 +34,111 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
   const [isNamazOpen, setIsNamazOpen] = useState(false);
   const [isSpecialSurahOpen, setIsSpecialSurahOpen] = useState(false);
 
-  const helveticaFont = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+  const helveticaFont =
+    "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
-  // Close drawer on route change
+  /* ── stable onClose (parent passes an inline arrow) ── */
+  const onCloseRef = useRef(onClose);
   useEffect(() => {
-    onClose();
-  }, [location.pathname]);
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
-  // Close on Escape key
+  /* ── portal needs the DOM ── */
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const firstRender = useRef(true);
+
+  /* ── close on route change (skip the initial mount) ── */
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    onCloseRef.current();
+  }, [location.pathname, location.search]);
+
+  /* ── body scroll lock (iOS-safe, restores exact scroll position) ── */
+  useEffect(() => {
+    if (!isOpen) return;
+    const scrollY = window.scrollY;
+    const body = document.body;
+    const prev = {
+      position: body.style.position,
+      top: body.style.top,
+      width: body.style.width,
+      overflow: body.style.overflow,
+    };
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.width = '100%';
+    body.style.overflow = 'hidden';
+    return () => {
+      body.style.position = prev.position;
+      body.style.top = prev.top;
+      body.style.width = prev.width;
+      body.style.overflow = prev.overflow;
+      window.scrollTo(0, scrollY);
+    };
+  }, [isOpen]);
+
+  /* ── focus in on open, restore on close ── */
+  useEffect(() => {
+    if (!isOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const t = window.setTimeout(() => closeBtnRef.current?.focus(), 60);
+    return () => {
+      window.clearTimeout(t);
+      previouslyFocused?.focus?.();
+    };
+  }, [isOpen]);
+
+  /* ── Escape to close + Tab focus trap ── */
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const panel = panelRef.current;
+      if (!panel) return;
+      const nodes = panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      );
+      if (!nodes.length) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      const active = document.activeElement;
+      const inside = panel.contains(active);
+      if (e.shiftKey && (active === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !inside)) {
+        e.preventDefault();
+        first.focus();
       }
     };
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'hidden';
-    }
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = '';
-    };
-  }, [isOpen, onClose]);
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
 
-  // Namaz Dropdown Items
+  /* ── Nav data ── */
   const namazNavItems = [
     { path: '/prayer-times', label: 'Prayer Times', icon: Clock },
     { path: '/jumuah', label: "Jumu'ah Specials", icon: Users },
     { path: '/qaza', label: 'Qaza Namaz', icon: RotateCcw },
   ];
 
-  // Special Surah Dropdown Items
   const specialSurahNavItems = [
     { path: '/surah-al-mulk', label: 'Surah Al-Mulk', icon: Moon, badge: 'Sleep' },
     { path: '/surah-al-kahf', label: 'Surah Al-Kahf', icon: BookOpen, badge: 'Friday' },
   ];
 
-  // Section 2: Companion & Features
   const companionNav = [
     {
       path: '/allah-names',
@@ -82,8 +150,6 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
     { path: '/calendar', label: 'Islamic Calendar', icon: Calendar },
     { path: '/ramadan', label: 'Ramadan Portal', icon: Sun },
   ];
-
-  if (!isOpen) return null;
 
   const colors = {
     bg: 'var(--bg-card)',
@@ -120,12 +186,15 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
   const isNamazActive =
     namazNavItems.some((item) => location.pathname === item.path) ||
     location.pathname === '/prayer-times';
+
   const isSpecialSurahActive =
     location.pathname === '/surah-al-mulk' ||
     location.pathname === '/surah-al-kahf' ||
     (location.pathname === '/quran' && location.search.includes('surah=18'));
 
-  return (
+  if (!mounted || !isOpen) return null;
+
+  return createPortal(
     <div
       className="fixed inset-0 flex"
       style={{ zIndex: 9999 }}
@@ -133,23 +202,34 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
       aria-modal="true"
       aria-label="Navigation Menu"
     >
-      {/* Backdrop overlay */}
+      {/* ─── SCRIM ─────────────────────────────────────────────
+          zIndex 0  → BELOW the panel (was 9999 = above it)
+          tinted    → was 'transparent' (that's the frosted smear)
+          blur 4px  → was 12px (too strong for full-screen)
+      ────────────────────────────────────────────────────────── */}
       <div
-        className="fixed inset-0 transition-opacity duration-200"
+        className="hm-drawer-scrim"
         onClick={onClose}
         aria-hidden="true"
         style={{
-          zIndex: 9999,
-          backgroundColor: 'transparent',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
+          position: 'fixed',
+          inset: 0,
+          zIndex: 0,
+          backgroundColor: isDark ? 'rgba(0, 0, 0, 0.62)' : 'rgba(15, 23, 42, 0.45)',
+          backdropFilter: 'blur(4px)',
+          WebkitBackdropFilter: 'blur(4px)',
         }}
       />
 
-      {/* Drawer panel */}
+      {/* ─── PANEL ─────────────────────────────────────────────
+          zIndex 1 → above the scrim. No backdrop-filter.
+      ────────────────────────────────────────────────────────── */}
       <div
-        className="relative z-10 w-[285px] sm:w-[300px] max-w-[85vw] h-full shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-left duration-200"
+        ref={panelRef}
+        className="hm-drawer-panel w-[285px] sm:w-[300px] max-w-[85vw] h-full flex flex-col overflow-hidden animate-in slide-in-from-left duration-200"
         style={{
+          position: 'relative',
+          zIndex: 1,
           backgroundColor: colors.bg,
           borderRight: 'none',
           boxShadow: isDark
@@ -162,11 +242,12 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
           textRendering: 'optimizeLegibility',
           backdropFilter: 'none',
           WebkitBackdropFilter: 'none',
+          isolation: 'isolate',
         }}
       >
-        {/* Drawer Header — "Menu" replacing moon logo */}
+        {/* Drawer Header */}
         <div
-          className="px-4 py-3.5 flex items-center justify-between"
+          className="px-4 py-3.5 flex items-center justify-between flex-shrink-0"
           style={{
             borderBottom: '1px solid var(--border-subtle)',
             backgroundColor: 'transparent',
@@ -182,6 +263,7 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
           </div>
 
           <button
+            ref={closeBtnRef}
             onClick={onClose}
             className="w-8 h-8 rounded-full flex items-center justify-center transition-colors flex-shrink-0"
             style={{
@@ -256,7 +338,8 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
                         ? colors.itemActiveText
                         : colors.itemInactiveText,
                     fontWeight: isNamazActive || isNamazOpen ? 700 : 500,
-                    boxShadow: isNamazActive && !isNamazOpen ? 'var(--neu-shadow-raised-sm)' : 'none',
+                    boxShadow:
+                      isNamazActive && !isNamazOpen ? 'var(--neu-shadow-raised-sm)' : 'none',
                     border: 'none',
                     cursor: 'pointer',
                   }}
@@ -273,9 +356,17 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
                   />
                   <span className="text-xs font-semibold truncate flex-1">Namaz</span>
                   {isNamazOpen ? (
-                    <ChevronUp size={14} strokeWidth={2.4} style={{ color: colors.itemInactiveIcon }} />
+                    <ChevronUp
+                      size={14}
+                      strokeWidth={2.4}
+                      style={{ color: colors.itemInactiveIcon }}
+                    />
                   ) : (
-                    <ChevronDown size={14} strokeWidth={2.4} style={{ color: colors.itemInactiveIcon }} />
+                    <ChevronDown
+                      size={14}
+                      strokeWidth={2.4}
+                      style={{ color: colors.itemInactiveIcon }}
+                    />
                   )}
                 </button>
 
@@ -363,7 +454,10 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
                         ? colors.itemActiveText
                         : colors.itemInactiveText,
                     fontWeight: isSpecialSurahActive || isSpecialSurahOpen ? 700 : 500,
-                    boxShadow: isSpecialSurahActive && !isSpecialSurahOpen ? 'var(--neu-shadow-raised-sm)' : 'none',
+                    boxShadow:
+                      isSpecialSurahActive && !isSpecialSurahOpen
+                        ? 'var(--neu-shadow-raised-sm)'
+                        : 'none',
                     border: 'none',
                     cursor: 'pointer',
                   }}
@@ -380,9 +474,17 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
                   />
                   <span className="text-xs font-semibold truncate flex-1">Special Surah</span>
                   {isSpecialSurahOpen ? (
-                    <ChevronUp size={14} strokeWidth={2.4} style={{ color: colors.itemInactiveIcon }} />
+                    <ChevronUp
+                      size={14}
+                      strokeWidth={2.4}
+                      style={{ color: colors.itemInactiveIcon }}
+                    />
                   ) : (
-                    <ChevronDown size={14} strokeWidth={2.4} style={{ color: colors.itemInactiveIcon }} />
+                    <ChevronDown
+                      size={14}
+                      strokeWidth={2.4}
+                      style={{ color: colors.itemInactiveIcon }}
+                    />
                   )}
                 </button>
 
@@ -413,7 +515,9 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
                                 size={14}
                                 strokeWidth={isActive ? 2.4 : 2.0}
                                 style={{
-                                  color: isActive ? colors.itemActiveIcon : colors.itemInactiveIcon,
+                                  color: isActive
+                                    ? colors.itemActiveIcon
+                                    : colors.itemInactiveIcon,
                                 }}
                               />
                               <span className="truncate flex-1">{subItem.label}</span>
@@ -424,7 +528,9 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
                                     padding: '1px 5px',
                                     borderRadius: 8,
                                     fontWeight: 700,
-                                    backgroundColor: isDark ? 'rgba(74, 222, 128, 0.2)' : '#DCFCE7',
+                                    backgroundColor: isDark
+                                      ? 'rgba(74, 222, 128, 0.2)'
+                                      : '#DCFCE7',
                                     color: isDark ? '#4ADE80' : '#166534',
                                   }}
                                 >
@@ -569,10 +675,11 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
 
         {/* Drawer Footer — Settings & Theme Toggle */}
         <div
-          className="p-3 flex items-center justify-between"
+          className="p-3 flex items-center justify-between flex-shrink-0"
           style={{
             borderTop: 'none',
             backgroundColor: colors.bg,
+            paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
           }}
         >
           <NavLink
@@ -595,6 +702,7 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
               color: colors.itemInactiveText,
               border: 'none',
               boxShadow: 'var(--neu-shadow-raised-sm)',
+              cursor: 'pointer',
             }}
             aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
           >
@@ -602,6 +710,9 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
+
+export default HamburgerMenuDrawer;

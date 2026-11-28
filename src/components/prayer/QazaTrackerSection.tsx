@@ -74,7 +74,10 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
 
   const totalCompleted = qazaSummary.totalCompleted || 0;
   const lifetimeTotal = totalRemaining + totalCompleted;
-  const overallProgress = lifetimeTotal > 0 ? Math.min(100, (totalCompleted / lifetimeTotal) * 100) : 100;
+  // With a clean (all-zero) store there is nothing owed and nothing repaid —
+  // report 0%, not 100%, so a fresh install does not look "fully complete".
+  const overallProgress =
+    lifetimeTotal > 0 ? Math.min(100, (totalCompleted / lifetimeTotal) * 100) : 0;
 
   // Quick 1-click batch action: Repay 1 full day (all 6 prayers)
   const handleRepayFullDay = () => {
@@ -293,7 +296,7 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
         )}
       </Card>
 
-      {/* 2. Compact Single-Line Prayer Cards (1 Line Per Prayer) */}
+      {/* 2. Compact Single-Line Prayer Cards */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {prayers.map((item) => {
           const isEditing = editingKey === item.key;
@@ -369,7 +372,7 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
                     </button>
                   </div>
                 ) : (
-                  <div
+                                    <div
                     style={{ display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}
                     onClick={() => handleStartEdit(item.key, item.count)}
                     title="Click to edit number directly"

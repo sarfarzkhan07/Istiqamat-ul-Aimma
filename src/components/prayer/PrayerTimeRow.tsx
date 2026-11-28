@@ -1,12 +1,11 @@
 import React from 'react';
 import clsx from 'clsx';
-import { PrayerTimeItem, PrayerStatus } from '../../types/prayer.types';
+import { PrayerTimeItem } from '../../types/prayer.types';
 import { Badge } from '../common/Badge';
 import { Check, Clock, AlertCircle } from 'lucide-react';
 
 export interface PrayerTimeRowProps {
   prayer: PrayerTimeItem;
-  onStatusChange?: (status: PrayerStatus) => void;
 }
 
 export const PrayerTimeRow: React.FC<PrayerTimeRowProps> = ({ prayer }) => {

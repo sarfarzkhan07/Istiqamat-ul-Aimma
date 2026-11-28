@@ -1,8 +1,7 @@
-import { appwriteDatabases, DATABASE_ID, USERS_COLLECTION_ID } from '../lib/appwrite';
+import { DATABASE_ID, USERS_COLLECTION_ID } from '../lib/appwrite';
 import { useSettingsStore } from '../stores/useSettingsStore';
 import { useLocationStore } from '../stores/useLocationStore';
 import { useAuthStore } from '../stores/useAuthStore';
-import { Permission, Role } from 'appwrite';
 
 const DEFAULT_PREFS = {
   madhhab: 'hanafi',
@@ -11,11 +10,24 @@ const DEFAULT_PREFS = {
   country: 'India',
 };
 
-/**
- * Push current settings (madhhab, calculationMethod, city, country) to Appwrite.
- * Called from useSettingsStore setters, useLocationStore setters, and after login.
- * Silent on failure — preferences will retry on next change/login.
- */
+async function dbCall(body: any): Promise<any> {
+  const res = await fetch('/api/appwrite-data', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...body, databaseId: DATABASE_ID }),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    const err: any = new Error(json?.error || 'DB call failed');
+    err.type = json?.type;
+    err.code = json?.code;
+    err.isNotFound = json?.isNotFound;
+    throw err;
+  }
+  return json.result;
+}
+
 export async function pushPreferencesToAppwrite(): Promise<boolean> {
   const { user, isAuthenticated } = useAuthStore.getState();
   if (!isAuthenticated || !user) return false;
@@ -34,63 +46,45 @@ export async function pushPreferencesToAppwrite(): Promise<boolean> {
     country: location.country || DEFAULT_PREFS.country,
   };
 
-  const permissions = [
-    Permission.read(Role.user(user.$id)),
-    Permission.update(Role.user(user.$id)),
-    Permission.delete(Role.user(user.$id)),
-  ];
-
   try {
-    await appwriteDatabases.updateDocument(
-      DATABASE_ID,
-      USERS_COLLECTION_ID,
-      user.$id,
-      payload
-    );
+    await dbCall({
+      op: 'update',
+      collectionId: USERS_COLLECTION_ID,
+      documentId: user.$id,
+      data: payload,
+    });
     return true;
   } catch (err: any) {
-    const isNotFound =
-      err?.code === 404 ||
-      err?.type === 'document_not_found' ||
-      String(err?.message || '').toLowerCase().includes('not be found');
-    if (isNotFound) {
+    if (err?.isNotFound) {
       try {
-        await appwriteDatabases.createDocument(
-          DATABASE_ID,
-          USERS_COLLECTION_ID,
-          user.$id,
-          payload,
-          permissions
-        );
+        await dbCall({
+          op: 'create',
+          collectionId: USERS_COLLECTION_ID,
+          documentId: user.$id,
+          data: payload,
+          userId: user.$id,
+        });
         return true;
       } catch (createErr: any) {
-        console.warn('pushPreferencesToAppwrite create failed:', createErr?.message);
+        console.warn('pushPreferences create failed:', createErr?.message);
         return false;
       }
     }
-    console.warn('pushPreferencesToAppwrite update failed:', err?.message);
+    console.warn('pushPreferences update failed:', err?.message);
     return false;
   }
 }
 
-/**
- * Fetch user preferences from Appwrite and hydrate the settings/location stores.
- * Called after login and after checkSession succeeds.
- *
- * Strategy: cloud wins if the document exists and has meaningful values.
- * If cloud document missing or has defaults while local has non-defaults (first-time
- * user who changed settings as guest), we push local to cloud instead.
- */
 export async function pullPreferencesFromAppwrite(): Promise<boolean> {
   const { user, isAuthenticated } = useAuthStore.getState();
   if (!isAuthenticated || !user) return false;
 
   try {
-    const doc = (await appwriteDatabases.getDocument(
-      DATABASE_ID,
-      USERS_COLLECTION_ID,
-      user.$id
-    )) as any;
+    const doc = await dbCall({
+      op: 'get',
+      collectionId: USERS_COLLECTION_ID,
+      documentId: user.$id,
+    });
 
     const cloudMadhhab = doc?.madhhab;
     const cloudCalculation = doc?.calculationMethod;
@@ -100,7 +94,6 @@ export async function pullPreferencesFromAppwrite(): Promise<boolean> {
     const settings = useSettingsStore.getState();
     const location = useLocationStore.getState();
 
-    // Detect "cloud has defaults, local has non-defaults" → guest edited settings first
     const cloudIsDefault =
       (!cloudMadhhab || cloudMadhhab === DEFAULT_PREFS.madhhab) &&
       (!cloudCalculation || cloudCalculation === DEFAULT_PREFS.calculationMethod) &&
@@ -114,12 +107,10 @@ export async function pullPreferencesFromAppwrite(): Promise<boolean> {
       location.country !== DEFAULT_PREFS.country;
 
     if (cloudIsDefault && localHasCustom) {
-      // First login after guest edits — push local to cloud
       await pushPreferencesToAppwrite();
       return true;
     }
 
-    // Otherwise, cloud wins — hydrate stores
     if (cloudMadhhab && cloudMadhhab !== settings.madhhab) {
       settings.setMadhhab(cloudMadhhab);
     }
@@ -135,16 +126,11 @@ export async function pullPreferencesFromAppwrite(): Promise<boolean> {
 
     return true;
   } catch (err: any) {
-    // Document doesn't exist yet — create it from local state
-    const isNotFound =
-      err?.code === 404 ||
-      err?.type === 'document_not_found' ||
-      String(err?.message || '').toLowerCase().includes('not be found');
-    if (isNotFound) {
+    if (err?.isNotFound) {
       await pushPreferencesToAppwrite();
       return true;
     }
-    console.warn('pullPreferencesFromAppwrite failed:', err?.message);
+    console.warn('pullPreferences failed:', err?.message);
     return false;
   }
 }

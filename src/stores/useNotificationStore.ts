@@ -27,6 +27,43 @@ export interface NotificationSettingsState {
   soundEnabled: boolean;
 }
 
+/* ============================================================================
+   LIVE AZAAN PLAYBACK STATE
+   Written by azaanScheduler, read by <AzaanPlaybackOverlay /> and the
+   Notifications page. Never persisted — audio dies with the tab.
+   ========================================================================== */
+
+export type AzaanPlaybackKind = 'AZAAN' | 'REMINDER_15MIN';
+export type AzaanPlaybackSource = 'auto' | 'preview';
+
+export interface AzaanPlaybackState {
+  isPlaying: boolean;
+  kind: AzaanPlaybackKind | null;
+  prayerKey: string | null;
+  prayerName: string | null;
+  source: AzaanPlaybackSource | null;
+  startedAt: number | null;
+  /** Browser blocked autoplay — the user must tap Play. */
+  audioBlocked: boolean;
+}
+
+export interface StartAzaanPlaybackPayload {
+  kind: AzaanPlaybackKind;
+  prayerKey: string;
+  prayerName: string;
+  source?: AzaanPlaybackSource;
+}
+
+const IDLE_PLAYBACK: AzaanPlaybackState = {
+  isPlaying: false,
+  kind: null,
+  prayerKey: null,
+  prayerName: null,
+  source: null,
+  startedAt: null,
+  audioBlocked: false,
+};
+
 interface NotificationStoreState {
   permission: NotificationPermission;
   isSubscribed: boolean;
@@ -34,6 +71,9 @@ interface NotificationStoreState {
   preferences: NotificationSettingsState;
   isLoading: boolean;
   statusMessage: string | null;
+
+  /** Live adhan / reminder playback */
+  azaanPlayback: AzaanPlaybackState;
 
   // Actions
   checkPermission: () => void;
@@ -43,6 +83,10 @@ interface NotificationStoreState {
   updatePreferences: (updates: Partial<NotificationSettingsState>) => Promise<void>;
   sendTestNotification: () => Promise<boolean>;
   setJumuahTime: (time: string) => void;
+
+  startAzaanPlayback: (payload: StartAzaanPlaybackPayload) => void;
+  stopAzaanPlayback: () => void;
+  setAzaanAudioBlocked: (blocked: boolean) => void;
 }
 
 const STORAGE_KEY = 'islamic_prayer_notifications_v1';
@@ -93,12 +137,16 @@ function saveStoredPreferences(prefs: NotificationSettingsState) {
 }
 
 export const useNotificationStore = create<NotificationStoreState>((set, get) => ({
-  permission: typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'default',
+  permission:
+    typeof window !== 'undefined' && 'Notification' in window
+      ? Notification.permission
+      : 'default',
   isSubscribed: false,
   activeDeviceCount: 1,
   preferences: loadStoredPreferences(),
   isLoading: false,
   statusMessage: null,
+  azaanPlayback: { ...IDLE_PLAYBACK },
 
   checkPermission: () => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -133,7 +181,6 @@ export const useNotificationStore = create<NotificationStoreState>((set, get) =>
     set({ isLoading: true, statusMessage: null });
 
     try {
-      // In development / local testing, simulate or register with VAPID
       await navigator.serviceWorker.ready;
       set({
         isSubscribed: true,
@@ -158,9 +205,7 @@ export const useNotificationStore = create<NotificationStoreState>((set, get) =>
       if ('serviceWorker' in navigator) {
         const registration = await navigator.serviceWorker.ready;
         const sub = await registration.pushManager.getSubscription();
-        if (sub) {
-          await sub.unsubscribe();
-        }
+        if (sub) await sub.unsubscribe();
       }
     } catch {
       // Ignore
@@ -197,7 +242,11 @@ export const useNotificationStore = create<NotificationStoreState>((set, get) =>
   },
 
   sendTestNotification: async () => {
-    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+    if (
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      Notification.permission === 'granted'
+    ) {
       try {
         if ('serviceWorker' in navigator) {
           const reg = await navigator.serviceWorker.ready;
@@ -223,5 +272,31 @@ export const useNotificationStore = create<NotificationStoreState>((set, get) =>
 
   setJumuahTime: (time: string) => {
     get().updatePreferences({ jumuahTime: time });
+  },
+  /* ---------------------------------------------------------------- */
+  /* Live playback actions                                            */
+  /* ---------------------------------------------------------------- */
+  startAzaanPlayback: (payload) => {
+    set({
+      azaanPlayback: {
+        isPlaying: true,
+        kind: payload.kind,
+        prayerKey: payload.prayerKey,
+        prayerName: payload.prayerName,
+        source: payload.source ?? 'auto',
+        startedAt: Date.now(),
+        audioBlocked: false,
+      },
+    });
+  },
+
+  stopAzaanPlayback: () => {
+    set({ azaanPlayback: { ...IDLE_PLAYBACK } });
+  },
+
+  setAzaanAudioBlocked: (blocked: boolean) => {
+    set((state) => ({
+      azaanPlayback: { ...state.azaanPlayback, audioBlocked: blocked },
+    }));
   },
 }));

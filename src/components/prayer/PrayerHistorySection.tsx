@@ -1,11 +1,10 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { StatCard } from '../common/StatCard.js';
-import { Button } from '../common/Button.js';
 import { useTrackerStore, TrackerStatus } from '../../stores/useTrackerStore.js';
 import { useLocationStore } from '../../stores/useLocationStore.js';
 import { useSettingsStore } from '../../stores/useSettingsStore.js';
 import { calculatePrayerTimes } from '../../core/prayerEngine/prayerEngine.js';
 import { gregorianToHijri } from '../../utils/hijriCalendar.js';
+import { getLocalDateKey } from '../../utils/dateUtils.js';
 import {
   ChevronLeft,
   ChevronRight,
@@ -15,7 +14,6 @@ import {
   Plane,
   RotateCcw,
   Check,
-  X,
   RefreshCw,
   Clock,
   Sparkles,
@@ -40,7 +38,6 @@ const MONTH_NAMES = [
 
 const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-// Standard comprehensive calendar year range from 1950 to 2100
 const YEAR_OPTIONS = Array.from({ length: 151 }, (_, i) => 1950 + i);
 
 const OBLIGATORY_PRAYERS_DEF = [
@@ -58,6 +55,21 @@ interface SavedCalendarState {
   viewYear?: number;
   viewMonth?: number;
   isCalendarOpen?: boolean;
+}
+
+interface GraphPoint {
+  day: number;
+  dateStr: string;
+  label: string;
+  fullDate: string;
+  ada: number;
+  safar: number;
+  safarQaza: number;
+  qaza: number;
+  missed: number;
+  total: number;
+  completionRate: number;
+  isSelected: boolean;
 }
 
 const getSavedCalendarState = (): SavedCalendarState => {
@@ -106,19 +118,17 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
 
   const [isCalendarOpen, setIsCalendarOpen] = useState<boolean>(() => {
     if (typeof savedCalendarState.isCalendarOpen === 'boolean') return savedCalendarState.isCalendarOpen;
-    return true; // Default calendar open for immediate access
+    return true;
   });
 
   const [showGraphSection, setShowGraphSection] = useState<boolean>(true);
-  const [hoveredGraphDay, setHoveredGraphDay] = useState<any | null>(null);
+  const [hoveredGraphDay, setHoveredGraphDay] = useState<GraphPoint | null>(null);
 
-  // Custom Dropdown Menus for Month and Year
   const [isMonthMenuOpen, setIsMonthMenuOpen] = useState<boolean>(false);
   const [isYearMenuOpen, setIsYearMenuOpen] = useState<boolean>(false);
   const monthMenuRef = useRef<HTMLDivElement>(null);
   const yearMenuRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdowns on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
@@ -133,7 +143,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Close dropdowns on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -156,14 +165,10 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
   const viewYear = propViewYear ?? internalViewYear;
   const viewMonth = propViewMonth ?? internalViewMonth;
 
-  // Persist calendar state
   useEffect(() => {
     try {
-      const y = selectedDate.getFullYear();
-      const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
-      const d = String(selectedDate.getDate()).padStart(2, '0');
       const stateObj: SavedCalendarState = {
-        selectedDate: `${y}-${m}-${d}`,
+        selectedDate: getLocalDateKey(selectedDate),
         viewYear,
         viewMonth,
         isCalendarOpen,
@@ -190,9 +195,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
     setPrayerStatus,
     getPrayerStatus,
     isPrayerSafarQaza,
-    setSafarQaza,
-    markQazaAsAda,
-    getQazaCompletionInfo,
     getDateSummary,
     getMonthSummary,
   } = useTrackerStore();
@@ -200,21 +202,14 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
   const { latitude, longitude, timezone } = useLocationStore();
   const { madhhab, calculationMethod, highLatitudeRule, timeFormat } = useSettingsStore();
 
-  const formatLocalDate = (d: Date): string => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  };
-
-  const selectedDateStr = formatLocalDate(selectedDate);
-  const todayDateStr = formatLocalDate(new Date());
+  const selectedDateStr = getLocalDateKey(selectedDate);
+  const todayDateStr = getLocalDateKey();
+  const nowRef = new Date();
   const isToday =
     selectedDateStr === todayDateStr &&
-    viewYear === new Date().getFullYear() &&
-    viewMonth === (new Date().getMonth() + 1);
+    viewYear === nowRef.getFullYear() &&
+    viewMonth === nowRef.getMonth() + 1;
 
-  // Month navigation handlers
   const handlePrevMonth = () => {
     if (viewMonth === 1) {
       setViewMonth(12);
@@ -234,10 +229,10 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
   };
 
   const handleGoToToday = () => {
-    const now = new Date();
-    const currYear = now.getFullYear();
-    const currMonth = now.getMonth() + 1;
-    const currDay = now.getDate();
+    const curr = new Date();
+    const currYear = curr.getFullYear();
+    const currMonth = curr.getMonth() + 1;
+    const currDay = curr.getDate();
     const todayNoon = new Date(currYear, currMonth - 1, currDay, 12, 0, 0);
 
     setInternalViewYear(currYear);
@@ -255,17 +250,14 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
     }
   };
 
-  // Month Statistics Summary
   const monthSummary = useMemo(() => {
     return getMonthSummary(viewYear, viewMonth);
   }, [viewYear, viewMonth, recordsByDate, safarQazaByDate, getMonthSummary]);
 
-  // Selected Date Summary
   const dateSummary = useMemo(() => {
     return getDateSummary(selectedDateStr);
   }, [selectedDateStr, recordsByDate, safarQazaByDate, getDateSummary]);
 
-  // Timetable for the selected date
   const selectedTimetable = useMemo(() => {
     try {
       return calculatePrayerTimes({
@@ -285,7 +277,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
     }
   }, [selectedDate, latitude, longitude, timezone, madhhab, calculationMethod, highLatitudeRule, timeFormat]);
 
-  // Build Calendar Matrix
   const calendarCells = useMemo(() => {
     const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
     const firstDayOfWeek = new Date(viewYear, viewMonth - 1, 1).getDay();
@@ -344,7 +335,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
       };
     };
 
-    // Prev month padding cells
     const prevYear = viewMonth === 1 ? viewYear - 1 : viewYear;
     const prevMonthNum = viewMonth === 1 ? 12 : viewMonth - 1;
     for (let i = firstDayOfWeek - 1; i >= 0; i--) {
@@ -352,12 +342,10 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
       cells.push(buildCell(prevYear, prevMonthNum, dayNum, false));
     }
 
-    // Current month cells
     for (let d = 1; d <= daysInMonth; d++) {
       cells.push(buildCell(viewYear, viewMonth, d, true));
     }
 
-    // Next month padding cells (multiples of 7)
     const totalCells = Math.ceil(cells.length / 7) * 7;
     const remaining = totalCells - cells.length;
     const nextYear = viewMonth === 12 ? viewYear + 1 : viewYear;
@@ -369,22 +357,14 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
     return cells;
   }, [viewYear, viewMonth, selectedDateStr, todayDateStr, recordsByDate, safarQazaByDate]);
 
-  // Real-time Monthly Performance Graph Data (Day-by-Day points for the full viewMonth)
+  /**
+   * Day-by-day graph data.
+   * Bucket precedence mirrors getDateSummary() exactly — safarQaza is its own
+   * bucket, never folded into Qaza — so the graph and the stat cards agree.
+   */
   const monthlyGraphPoints = useMemo(() => {
     const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
-    const points: Array<{
-      day: number;
-      dateStr: string;
-      label: string;
-      fullDate: string;
-      ada: number;
-      safar: number;
-      qaza: number;
-      missed: number;
-      total: number;
-      completionRate: number;
-      isSelected: boolean;
-    }> = [];
+    const points: GraphPoint[] = [];
 
     for (let d = 1; d <= daysInMonth; d++) {
       const dStr = `${viewYear}-${String(viewMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -393,6 +373,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
 
       let ada = 0;
       let safar = 0;
+      let safarQaza = 0;
       let qaza = 0;
       let missed = 0;
       let total = 0;
@@ -401,15 +382,16 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
         const s = recs[p.id] || 'NONE';
         const isSq = Boolean(safarFlags[p.id]);
         if (s !== 'NONE') total++;
+
         if (s === 'ADA') ada++;
         else if (s === 'SAFAR' || s === 'EXCUSED') safar++;
-        else if (s === 'QAZA' || isSq) qaza++;
+        else if (isSq) safarQaza++;
         else if (s === 'MISSED') missed++;
+        else if (s === 'QAZA') qaza++;
       });
 
       const completed = ada + safar;
-      const rate = total > 0 ? Math.round((completed / total) * 100) : completed > 0 ? 100 : 0;
-      const isSelected = dStr === selectedDateStr;
+      const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
 
       points.push({
         day: d,
@@ -418,25 +400,41 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
         fullDate: `${d} ${MONTH_NAMES[viewMonth - 1]} ${viewYear}`,
         ada,
         safar,
+        safarQaza,
         qaza,
         missed,
         total,
         completionRate: rate,
-        isSelected,
+        isSelected: dStr === selectedDateStr,
       });
     }
 
     return points;
   }, [viewYear, viewMonth, recordsByDate, safarQazaByDate, selectedDateStr]);
 
-  // Overall monthly completion rate calculation
+  /**
+   * Monthly adherence — denominator is ELAPSED days of the month, so a perfect
+   * month on the 5th reads 100% rather than 16%. Past months use the full month.
+   */
   const monthlyCompletionRate = useMemo(() => {
-    const totalPossible = monthlyGraphPoints.length * 5;
-    const completed = monthSummary.ada + monthSummary.safar;
-    return totalPossible > 0 ? Math.round((completed / totalPossible) * 100) : 0;
-  }, [monthlyGraphPoints, monthSummary]);
+    const isFutureMonth =
+      viewYear > nowRef.getFullYear() ||
+      (viewYear === nowRef.getFullYear() && viewMonth > nowRef.getMonth() + 1);
 
-  // Dynamic Namaz Streak calculation (Target: 40 Days)
+    const isCurrentMonth =
+      viewYear === nowRef.getFullYear() && viewMonth === nowRef.getMonth() + 1;
+
+    const relevant = isCurrentMonth
+      ? monthlyGraphPoints.filter((p) => p.dateStr <= todayDateStr)
+      : monthlyGraphPoints;
+
+    if (isFutureMonth || relevant.length === 0) return 0;
+
+    const denominator = relevant.length * 5;
+    const completed = relevant.reduce((sum, p) => sum + p.ada + p.safar, 0);
+    return denominator > 0 ? Math.min(100, Math.round((completed / denominator) * 100)) : 0;
+  }, [monthlyGraphPoints, viewYear, viewMonth, todayDateStr, nowRef]);
+
   const streakInfo = useMemo(() => calculateNamazStreak(recordsByDate), [recordsByDate]);
 
   return (
@@ -452,7 +450,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
         overflowX: 'hidden',
       }}
     >
-      {/* 1. Top Summary Stat Cards (Clean 4-Card Responsive Grid, Zero Text Overflow) */}
+      {/* 1. Top Summary Stat Cards */}
       <div
         className="history-summary-parent-card"
         style={{
@@ -491,26 +489,26 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             </span>
           </div>
 
-          {/* Card 2: Qaza */}
+          {/* Card 2: Qaza Incurred */}
           <div className="history-small-stat-card" style={{ padding: '12px 10px', minWidth: 0, overflow: 'hidden' }}>
             <div className="history-small-stat-icon-wrap" style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: 'rgba(239, 68, 68, 0.12)', color: '#EF4444', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <RotateCcw size={15} />
             </div>
             <div className="history-small-stat-value" style={{ color: 'var(--status-missed, #EF4444)', fontSize: '1.35rem', fontWeight: 800 }}>
-              {monthSummary.missed}
+              {monthSummary.missed + monthSummary.qaza}
             </div>
             <span className="history-small-stat-title" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
               Qaza Incurred
             </span>
           </div>
 
-          {/* Card 3: Safar */}
+          {/* Card 3: Safar Qaza */}
           <div className="history-small-stat-card" style={{ padding: '12px 10px', minWidth: 0, overflow: 'hidden' }}>
             <div className="history-small-stat-icon-wrap" style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: 'rgba(2, 132, 199, 0.12)', color: '#0284C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Plane size={15} />
             </div>
             <div className="history-small-stat-value" style={{ color: '#0284C7', fontSize: '1.35rem', fontWeight: 800 }}>
-              {monthSummary.safarQaza}
+              {monthSummary.safar + monthSummary.safarQaza}
             </div>
             <span className="history-small-stat-title" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
               Safar Qaza
@@ -545,7 +543,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
         </div>
       </div>
 
-      {/* 2. 40-Day Namaz Streak Challenge (Chilla Istiqamat-e-Namaz) Banner */}
+      {/* 2. 40-Day Namaz Streak Challenge Banner */}
       <div
         className="history-streak-card"
         style={{
@@ -616,7 +614,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
           </div>
         </div>
 
-        {/* Progress Bar Container with Milestones */}
         <div style={{ marginTop: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
             <span style={{ fontSize: '0.76rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
@@ -627,7 +624,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             </span>
           </div>
 
-          {/* Track Bar */}
           <div
             style={{
               position: 'relative',
@@ -649,7 +645,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             />
           </div>
 
-          {/* 4 Milestones Badges (10d, 20d, 30d, 40d) */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 12 }}>
             {[
               { day: 10, label: '10 Days', subtitle: 'First Decile' },
@@ -681,7 +676,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             })}
           </div>
 
-          {/* Hadith / Spiritual Quote */}
           <div
             style={{
               marginTop: 12,
@@ -700,7 +694,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
         </div>
       </div>
 
-      {/* 2. NEW: Monthly Prayer Performance & Trend Graph ("history me graph use karo") */}
+      {/* 3. Monthly Prayer Performance & Trend Graph */}
       <div
         className="history-graph-card"
         style={{
@@ -715,7 +709,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
           boxShadow: '0 4px 18px rgba(0,0,0,0.08)',
         }}
       >
-        {/* Graph Header with Month Indicator & Adherence Ring */}
         <div
           style={{
             display: 'flex',
@@ -753,7 +746,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             </div>
           </div>
 
-          {/* Adherence Rate Badge & Toggle */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <div
               style={{
@@ -769,7 +761,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                 fontWeight: 700,
               }}
             >
-              <ShieldCheck size={14} />
+                            <ShieldCheck size={14} />
               <span>{monthlyCompletionRate}% Monthly Adherence</span>
             </div>
 
@@ -794,7 +786,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
 
         {showGraphSection && (
           <div style={{ width: '100%', maxWidth: '100%', overflow: 'hidden' }}>
-            {/* SVG Interactive Bar & Wave Chart */}
             <div style={{ width: '100%', height: 160, position: 'relative' }}>
               <svg
                 viewBox={`0 0 ${Math.max(480, monthlyGraphPoints.length * 24 + 40)} 150`}
@@ -802,7 +793,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                 preserveAspectRatio="none"
               >
                 <defs>
-                  {/* Soft Organic Wave Fill Gradients */}
                   <linearGradient id="historyWaveGradient" x1="0%" y1="0%" x2="0%" y2="100%">
                     <stop offset="0%" stopColor="#A68868" stopOpacity="0.30" />
                     <stop offset="100%" stopColor="#E3C39D" stopOpacity="0.04" />
@@ -830,13 +820,11 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                   );
                 })}
 
-                {/* Soft Organic Background Wave */}
                 <path
                   d={`M 24 125 Q 180 85, 340 105 T 720 95 L 720 125 L 24 125 Z`}
                   fill="url(#historyWaveGradient)"
                 />
 
-                {/* Day-by-Day Bars */}
                 {monthlyGraphPoints.map((pt, idx) => {
                   const barWidth = Math.max(8, Math.min(14, 400 / monthlyGraphPoints.length));
                   const spacing = (Math.max(480, monthlyGraphPoints.length * 24 + 40) - 50) / monthlyGraphPoints.length;
@@ -846,12 +834,14 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
 
                   const hAda = (pt.ada / totalSlots) * maxH;
                   const hSafar = (pt.safar / totalSlots) * maxH;
+                  const hSafarQaza = (pt.safarQaza / totalSlots) * maxH;
                   const hQaza = (pt.qaza / totalSlots) * maxH;
                   const hMissed = (pt.missed / totalSlots) * maxH;
 
                   const yAda = 125 - hAda;
                   const ySafar = yAda - hSafar;
-                  const yQaza = ySafar - hQaza;
+                  const ySafarQaza = ySafar - hSafarQaza;
+                  const yQaza = ySafarQaza - hQaza;
                   const yMissed = yQaza - hMissed;
 
                   const isSelected = pt.isSelected;
@@ -865,7 +855,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                       onClick={() => handleSelectDay(viewYear, viewMonth, pt.day)}
                       style={{ cursor: 'pointer' }}
                     >
-                      {/* Background Bar Slot */}
                       <rect
                         x={x}
                         y={20}
@@ -875,27 +864,26 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                         fill="rgba(255, 255, 255, 0.03)"
                       />
 
-                      {/* Missed Segment */}
                       {hMissed > 0 && (
                         <rect x={x} y={yMissed} width={barWidth} height={hMissed} fill="#EF4444" opacity={0.85} />
                       )}
 
-                      {/* Qaza Segment */}
                       {hQaza > 0 && (
                         <rect x={x} y={yQaza} width={barWidth} height={hQaza} fill="#D4AF37" opacity={0.9} />
                       )}
 
-                      {/* Safar Segment */}
+                      {hSafarQaza > 0 && (
+                        <rect x={x} y={ySafarQaza} width={barWidth} height={hSafarQaza} fill="#F59E0B" opacity={0.9} />
+                      )}
+
                       {hSafar > 0 && (
                         <rect x={x} y={ySafar} width={barWidth} height={hSafar} fill="#0284C7" opacity={0.9} />
                       )}
 
-                      {/* Ada Segment (Bottom) */}
                       {hAda > 0 && (
                         <rect x={x} y={yAda} width={barWidth} height={hAda} rx={3} fill="#10B981" />
                       )}
 
-                      {/* Active Day Highlight Ring */}
                       {isSelected && (
                         <rect
                           x={x - 2}
@@ -909,7 +897,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                         />
                       )}
 
-                      {/* Day Label (X-Axis) */}
                       <text
                         x={x + barWidth / 2}
                         y={140}
@@ -925,7 +912,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                 })}
               </svg>
 
-              {/* Hover Tooltip Box */}
               {hoveredGraphDay && (
                 <div
                   style={{
@@ -944,9 +930,10 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                   }}
                 >
                   <div style={{ fontWeight: 800, color: 'var(--text-primary)' }}>{hoveredGraphDay.fullDate}</div>
-                  <div style={{ display: 'flex', gap: 8, color: 'var(--text-secondary)', marginTop: 2 }}>
+                  <div style={{ display: 'flex', gap: 8, color: 'var(--text-secondary)', marginTop: 2, flexWrap: 'wrap' }}>
                     <span style={{ color: '#10B981' }}>✓ Ada: {hoveredGraphDay.ada}</span>
                     {hoveredGraphDay.safar > 0 && <span style={{ color: '#0284C7' }}>✈ Safar: {hoveredGraphDay.safar}</span>}
+                    {hoveredGraphDay.safarQaza > 0 && <span style={{ color: '#F59E0B' }}>✈⟳ Safar Qaza: {hoveredGraphDay.safarQaza}</span>}
                     {hoveredGraphDay.qaza > 0 && <span style={{ color: '#D4AF37' }}>⟳ Qaza: {hoveredGraphDay.qaza}</span>}
                     {hoveredGraphDay.missed > 0 && <span style={{ color: '#EF4444' }}>✕ Missed: {hoveredGraphDay.missed}</span>}
                   </div>
@@ -954,7 +941,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
               )}
             </div>
 
-            {/* Graph Legend & Quick Selection Info */}
             <div
               style={{
                 display: 'flex',
@@ -979,6 +965,10 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                   <span>Safar</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: '#F59E0B' }} />
+                  <span>Safar Qaza</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: '#D4AF37' }} />
                   <span>Qaza</span>
                 </div>
@@ -996,7 +986,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
         )}
       </div>
 
-      {/* 3. Daily Prayer Chart Card with Integrated Calendar Option (Overflow-Free) */}
+      {/* 4. Daily Prayer Chart Card with Integrated Calendar */}
       <div
         className="history-calendar-layout"
         style={{
@@ -1015,7 +1005,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             overflow: 'hidden',
           }}
         >
-          {/* Header Row (Wrapping Gracefully) */}
           <div
             className="history-daily-header"
             style={{
@@ -1078,7 +1067,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             </div>
           </div>
 
-          {/* Integrated Calendar Matrix (Inside Daily Prayer Chart Card) */}
           {isCalendarOpen && (
             <div
               className="history-inline-calendar-section"
@@ -1089,10 +1077,8 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                 overflow: 'hidden',
               }}
             >
-              {/* Calendar Header with Month & Year Selectors */}
               <div className="history-calendar-header-strip" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                 <div className="history-calendar-selects-group" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  {/* Custom Month Dropdown */}
                   <div ref={monthMenuRef} className="history-dropdown-wrapper">
                     <button
                       type="button"
@@ -1141,7 +1127,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                     )}
                   </div>
 
-                  {/* Custom Year Dropdown */}
                   <div ref={yearMenuRef} className="history-dropdown-wrapper">
                     <button
                       type="button"
@@ -1229,7 +1214,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                 </div>
               </div>
 
-              {/* Weekday Header Row */}
               <div className="history-weekdays-grid">
                 {WEEKDAY_NAMES.map((d) => (
                   <div key={d} className="history-weekday-cell">
@@ -1238,7 +1222,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                 ))}
               </div>
 
-              {/* Days Grid */}
               <div className="history-days-grid">
                 {calendarCells.map((cell) => {
                   const cellClasses = [
@@ -1302,7 +1285,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                 })}
               </div>
 
-              {/* Calendar Indicators Legend */}
               <div className="history-calendar-legend" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, flexWrap: 'wrap' }}>
                 <div className="legend-item" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   <span className="history-dot dot-ada" />
@@ -1320,7 +1302,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             </div>
           )}
 
-          {/* Daily Status Summary Strip */}
           <div
             className="history-daily-summary-strip"
             style={{
@@ -1347,7 +1328,6 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             </div>
           </div>
 
-          {/* Prayer Cards Container (Flex-Wrap & Zero Overflow on All Screens) */}
           <div
             className="history-prayer-rows-container"
             style={{

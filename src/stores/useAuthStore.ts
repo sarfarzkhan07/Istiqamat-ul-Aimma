@@ -1,6 +1,5 @@
 import { create } from 'zustand';
-import { appwriteAccount, appwriteClient } from '../lib/appwrite';
-import { ID, Models } from 'appwrite';
+import { Models } from 'appwrite';
 
 export const MASTER_ADMIN_EMAIL =
   (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_MASTER_ADMIN_EMAIL) ||
@@ -54,51 +53,12 @@ const checkIsMaster = (user: Models.User<Models.Preferences> | null): boolean =>
   return userEmail === masterEmail || hasAdminLabel;
 };
 
-function logAppwriteError(label: string, err: any) {
-  console.error(`[Appwrite DEBUG] ${label}`, {
-    type: err?.type,
-    code: err?.code,
-    message: err?.message,
-    response: err?.response,
-    stack: err?.stack?.split?.('\n')?.slice?.(0, 3),
-  });
-}
-
-async function getProxiedAccount(): Promise<Models.User<Models.Preferences>> {
-  const res = await fetch('/api/appwrite-proxy/account', { method: 'GET' });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    const e: any = new Error(err?.message || 'Not authenticated');
-    e.type = err?.type;
-    e.code = res.status;
-    throw e;
-  }
-  return res.json();
-}
-
-/** Wait for SDK + cookie to settle after setSession, then fetch the user with retries. */
-async function fetchCurrentUserWithRetry(): Promise<Models.User<Models.Preferences>> {
-  // Let the SDK and browser settle the session state
-  await new Promise((resolve) => setTimeout(resolve, 250));
-
-  let lastErr: any = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      return await appwriteAccount.get();
-    } catch (e: any) {
-      lastErr = e;
-      await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
-    }
-  }
-  throw lastErr || new Error('Failed to load session');
-}
-
 function pullPrefs() {
   import('../services/appwritePreferencesService')
     .then(({ pullPreferencesFromAppwrite }) => {
-      pullPreferencesFromAppwrite().catch((e) => logAppwriteError('pullPrefs', e));
+      pullPreferencesFromAppwrite().catch(() => {});
     })
-    .catch((e) => logAppwriteError('pullPrefs-import', e));
+    .catch(() => {});
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -122,13 +82,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   checkSession: async () => {
     set({ isLoading: true, error: null });
     try {
-      if (typeof sessionStorage !== 'undefined') {
-        const savedSecret = sessionStorage.getItem('aw_session_secret');
-        if (savedSecret) {
-          appwriteClient.setSession(savedSecret);
-        }
+      const res = await fetch('/api/auth/me', { method: 'GET', credentials: 'include' });
+      if (!res.ok) {
+        set({
+          user: null,
+          isAuthenticated: false,
+          isMasterAdmin: false,
+          birthdate: null,
+          balighAge: 15,
+          isBirthdateModalOpen: false,
+          isLoading: false,
+        });
+        return;
       }
-      const currentUser = await getProxiedAccount();
+      const currentUser = await res.json();
       const isMaster = checkIsMaster(currentUser);
       const userBirthdate =
         (currentUser.prefs as any)?.birthdate ||
@@ -146,8 +113,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
 
       pullPrefs();
-    } catch (err: any) {
-      logAppwriteError('checkSession (expected if guest)', err);
+    } catch {
       set({
         user: null,
         isAuthenticated: false,
@@ -163,8 +129,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   login: async (email: string, password: string) => {
     set({ isLoading: true, error: null });
     try {
-      const res = await fetch('/api/appwrite-session', {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
@@ -172,22 +139,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         const msg =
-          body?.error?.type === 'user_invalid_credentials'
+          body?.type === 'user_invalid_credentials'
             ? 'Invalid email or password.'
-            : body?.error?.message || 'Login failed.';
+            : body?.error || 'Login failed.';
         set({ error: msg, isLoading: false });
         return false;
       }
 
-      const body = await res.json();
-      if (body.secret) {
-        appwriteClient.setSession(body.secret);
-        if (typeof sessionStorage !== 'undefined') {
-          sessionStorage.setItem('aw_session_secret', body.secret);
-        }
+      const meRes = await fetch('/api/auth/me', { credentials: 'include' });
+      if (!meRes.ok) {
+        set({ error: 'Session created but user could not be loaded.', isLoading: false });
+        return false;
       }
 
-      const currentUser = await fetchCurrentUserWithRetry();
+      const currentUser = await meRes.json();
       const isMaster = checkIsMaster(currentUser);
 
       const userBirthdate =
@@ -211,22 +176,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       import('../services/appwriteSyncService')
         .then(({ saveUserProfileToAppwrite }) => {
-          saveUserProfileToAppwrite(currentUser, { birthdate: userBirthdate || '' }).catch((e) =>
-            logAppwriteError('saveUserProfileToAppwrite (login)', e)
-          );
+          saveUserProfileToAppwrite(currentUser, { birthdate: userBirthdate || '' }).catch(() => {});
         })
-        .catch((e) => logAppwriteError('saveUserProfileToAppwrite-import', e));
+        .catch(() => {});
 
       return true;
     } catch (err: any) {
-      logAppwriteError('login', err);
-      set({
-        error:
-          err?.type === 'general_unauthorized_scope'
-            ? 'Login succeeded but session could not be loaded. Please refresh.'
-            : err?.message || 'Login failed.',
-        isLoading: false,
-      });
+      set({ error: err?.message || 'Login failed.', isLoading: false });
       return false;
     }
   },
@@ -234,48 +190,34 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   register: async (email: string, password: string, name?: string) => {
     set({ isLoading: true, error: null });
     try {
-      const createRes = await fetch('/api/appwrite-proxy/account', {
+      const res = await fetch('/api/auth/register', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: ID.unique(),
-          email,
-          password,
-          name: name || email.split('@')[0],
-        }),
+        body: JSON.stringify({ email, password, name }),
       });
 
-      if (!createRes.ok) {
-        const body = await createRes.json().catch(() => ({}));
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
         if (body?.type === 'user_password_pwned') {
           set({ error: 'This password has appeared in a data breach. Please choose a different one.', isLoading: false });
           return false;
         }
-        set({ error: body?.message || 'Registration failed.', isLoading: false });
-        return false;
-      }
-
-      const loginRes = await fetch('/api/appwrite-session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!loginRes.ok) {
-        const body = await loginRes.json().catch(() => ({}));
-        set({ error: body?.error?.message || 'Auto-login after register failed.', isLoading: false });
-        return false;
-      }
-
-      const loginBody = await loginRes.json();
-      if (loginBody.secret) {
-        appwriteClient.setSession(loginBody.secret);
-        if (typeof sessionStorage !== 'undefined') {
-          sessionStorage.setItem('aw_session_secret', loginBody.secret);
+        if (body?.type === 'user_already_exists') {
+          set({ error: 'An account with this email already exists.', isLoading: false });
+          return false;
         }
+        set({ error: body?.error || 'Registration failed.', isLoading: false });
+        return false;
       }
 
-      const currentUser = await fetchCurrentUserWithRetry();
+      const meRes = await fetch('/api/auth/me', { credentials: 'include' });
+      if (!meRes.ok) {
+        set({ error: 'Account created but session could not load.', isLoading: false });
+        return false;
+      }
+
+      const currentUser = await meRes.json();
       const isMaster = checkIsMaster(currentUser);
 
       set({
@@ -292,15 +234,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       import('../services/appwriteSyncService')
         .then(({ saveUserProfileToAppwrite }) => {
-          saveUserProfileToAppwrite(currentUser).catch((e) =>
-            logAppwriteError('saveUserProfileToAppwrite (register)', e)
-          );
+          saveUserProfileToAppwrite(currentUser).catch(() => {});
         })
-        .catch((e) => logAppwriteError('saveUserProfileToAppwrite-import', e));
+        .catch(() => {});
 
       return true;
     } catch (err: any) {
-      logAppwriteError('register', err);
       set({ error: err?.message || 'Registration failed.', isLoading: false });
       return false;
     }
@@ -309,16 +248,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: async () => {
     set({ isLoading: true });
     try {
-      await fetch('/api/appwrite-proxy/account/sessions/current', { method: 'DELETE' });
-    } catch (e) {
-      logAppwriteError('logout proxy', e);
-    }
-    try {
-      appwriteClient.setSession('');
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     } catch {}
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.removeItem('aw_session_secret');
-    }
     set({
       user: null,
       isAuthenticated: false,
@@ -352,11 +283,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (user) {
       import('../services/appwriteSyncService')
         .then(({ saveUserBirthdateToAppwrite }) => {
-          saveUserBirthdateToAppwrite(user.$id, birthdate, balighAge).catch((e) =>
-            logAppwriteError('saveUserBirthdateToAppwrite', e)
-          );
+          saveUserBirthdateToAppwrite(user.$id, birthdate, balighAge).catch(() => {});
         })
-        .catch((e) => logAppwriteError('saveUserBirthdateToAppwrite-import', e));
+        .catch(() => {});
     }
 
     import('../utils/qazaCalculator')
@@ -407,10 +336,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   changePassword: async (currentPassword, newPassword) => {
     set({ changePasswordError: null, changePasswordSuccess: null });
     try {
-      const res = await fetch('/api/appwrite-proxy/account/password', {
+      const res = await fetch('/api/auth/change-password', {
         method: 'PATCH',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: newPassword, oldPassword: currentPassword }),
+        body: JSON.stringify({ currentPassword, newPassword }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -422,13 +352,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           set({ changePasswordError: 'Current password is incorrect.' });
           return false;
         }
-        set({ changePasswordError: body?.message || 'Failed to change password.' });
+        set({ changePasswordError: body?.error || 'Failed to change password.' });
         return false;
       }
       set({ changePasswordSuccess: 'Password updated successfully.' });
       return true;
     } catch (err: any) {
-      logAppwriteError('changePassword', err);
       set({ changePasswordError: err?.message || 'Failed to change password.' });
       return false;
     }
@@ -438,20 +367,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const url = redirectUrl || `${window.location.origin}/reset-password`;
-      const res = await fetch('/api/appwrite-proxy/account/recovery', {
+      const res = await fetch('/api/auth/recovery', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, url }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        set({ error: body?.message || 'Recovery email failed.', isLoading: false });
+        set({ error: body?.error || 'Recovery email failed.', isLoading: false });
         return false;
       }
       set({ isLoading: false, authToastMessage: 'Recovery email sent. Check your inbox.' });
       return true;
     } catch (err: any) {
-      logAppwriteError('sendPasswordRecovery', err);
       set({ error: err?.message || 'Recovery email failed.', isLoading: false });
       return false;
     }
@@ -460,8 +389,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   resetPassword: async (userId, secret, newPassword) => {
     set({ isLoading: true, error: null });
     try {
-      const res = await fetch('/api/appwrite-proxy/account/recovery', {
+      const res = await fetch('/api/auth/recovery', {
         method: 'PUT',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId, secret, password: newPassword }),
       });
@@ -471,13 +401,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           set({ error: 'This password has appeared in a data breach. Please choose a different one.', isLoading: false });
           return false;
         }
-        set({ error: body?.message || 'Password reset failed.', isLoading: false });
+        set({ error: body?.error || 'Password reset failed.', isLoading: false });
         return false;
       }
       set({ isLoading: false, authToastMessage: 'Password reset. You can now sign in.' });
       return true;
     } catch (err: any) {
-      logAppwriteError('resetPassword', err);
       set({ error: err?.message || 'Password reset failed.', isLoading: false });
       return false;
     }

@@ -6,6 +6,4 @@ export * from './PrayerTimeRow';
 export * from './NamazTrackerSection';
 export * from './PrayerHistorySection';
 export * from './QazaTrackerSection';
-export * from './PrayerAnalyticsGraphs';
-export * from './PrayerSolarCurveGraph';
 

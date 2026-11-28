@@ -28,8 +28,14 @@ export const AppRoutes: React.FC = () => {
       <Route element={<AppShell />}>
         {/* Primary Navigation Routes */}
         <Route path="/" element={<DashboardPage />} />
+        
+        {/* Prayer Hub & Direct Section Routes */}
         <Route path="/prayer-times" element={<PrayerTimesPage />} />
         <Route path="/tracker" element={<TrackerPage />} />
+        <Route path="/qaza" element={<QazaPage />} />
+        <Route path="/history" element={<HistoryPage />} />
+
+        {/* Quran & Library Routes */}
         <Route path="/quran" element={<QuranPage />} />
         <Route path="/library" element={<LibraryPage />} />
         <Route path="/library/post" element={<PostBookPage />} />
@@ -39,6 +45,8 @@ export const AppRoutes: React.FC = () => {
         <Route path="/post-book" element={<Navigate to="/library/post" replace />} />
         <Route path="/books" element={<Navigate to="/library" replace />} />
         <Route path="/hadith" element={<Navigate to="/library" replace />} />
+        
+        {/* Azkar & Duas */}
         <Route path="/azkar" element={<AzkarPage />} />
         <Route path="/duas" element={<Navigate to="/azkar" replace />} />
         <Route path="/dua" element={<Navigate to="/azkar" replace />} />
@@ -50,8 +58,6 @@ export const AppRoutes: React.FC = () => {
         <Route path="/asma-e-mustafa" element={<Navigate to="/allah-names?tab=prophet" replace />} />
 
         {/* Secondary / Feature Routes */}
-        <Route path="/qaza" element={<QazaPage />} />
-        <Route path="/history" element={<HistoryPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/surah-al-mulk" element={<SurahAlMulkPage />} />
         <Route path="/surah-mulk" element={<Navigate to="/surah-al-mulk" replace />} />
@@ -62,12 +68,9 @@ export const AppRoutes: React.FC = () => {
         <Route path="/jumuah" element={<JumuahPage />} />
         <Route path="/settings" element={<SettingsPage />} />
 
-
         {/* Catch-all redirect to Dashboard */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
   );
 };
-
-

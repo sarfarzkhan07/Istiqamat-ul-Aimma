@@ -10,13 +10,9 @@ import { GlobalMiniKanzulImanPlayer } from '../quran/GlobalMiniKanzulImanPlayer'
 export const AppShell: React.FC = () => {
   return (
     <div className="app-shell">
-      {/* Global Persistent Quran Audio Controller */}
       <GlobalQuranAudioController />
-
-      {/* Desktop Left Sidebar */}
       <Sidebar />
 
-      {/* Main Content Area */}
       <div className="main-wrapper">
         <Header />
         <main className="content-container">
@@ -33,13 +29,20 @@ export const AppShell: React.FC = () => {
         </main>
       </div>
 
-      {/* Global Mini Quran Player (floating when navigated away from /quran) */}
-      <GlobalMiniQuranPlayer />
+      {/* 
+        FIX: Wrapped both players in a single fixed container.
+        This prevents them from overlapping each other or the mobile navigation.
+        Ideally, in the future, you will build a single <GlobalAudioPlayer />.
+      */}
+      <div className="global-players-wrapper" style={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 100, pointerEvents: 'none' }}>
+        <div style={{ pointerEvents: 'auto' }}>
+          <GlobalMiniQuranPlayer />
+        </div>
+        <div style={{ pointerEvents: 'auto' }}>
+          <GlobalMiniKanzulImanPlayer />
+        </div>
+      </div>
 
-      {/* Global Mini Kanz-ul-Iman Player (floating persistent player) */}
-      <GlobalMiniKanzulImanPlayer />
-
-      {/* Mobile Bottom Navigation Bar & Drawer */}
       <MobileNavigation />
     </div>
   );

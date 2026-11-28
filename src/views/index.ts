@@ -11,7 +11,6 @@ export { CalendarPage } from './Calendar/CalendarPage';
 export { RamadanPage } from './Ramadan/RamadanPage';
 export { JumuahPage } from './Jumuah/JumuahPage';
 export { AsmaUlHusnaPage } from './Names/AsmaUlHusnaPage';
-export { AsmaEMustafaPage } from './Names/AsmaEMustafaPage';
 export { SettingsPage } from './Settings/SettingsPage';
 export { LibraryPage } from './Library/LibraryPage';
 export { BookDetailPage } from './Library/BookDetailPage';
