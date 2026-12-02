@@ -8,7 +8,8 @@ import {
 import {
   MIN_MUSHAF_PAGE,
   MAX_MUSHAF_PAGE,
-  QURAN_PDF_URL,
+  QuranPdfPart,
+  resolveQuranPdfPage,
   getSurahByPage,
   getJuzByPage,
 } from '../../data/quranData';
@@ -17,8 +18,8 @@ if (typeof window !== 'undefined') {
   pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 }
 
-// Module-level PDF document & page proxy cache so switching tabs never reloads the 78MB PDF
-let cachedQuranPdfPromise: Promise<pdfjsLib.PDFDocumentProxy> | null = null;
+// Module-level multi-part PDF document & page proxy cache so switching tabs or flipping across parts stays instant
+const cachedPartPdfPromises = new Map<number, Promise<pdfjsLib.PDFDocumentProxy>>();
 const cachedPageProxies = new Map<number, Promise<pdfjsLib.PDFPageProxy>>();
 
 const renderQueue: Array<() => Promise<void>> = [];
@@ -52,33 +53,37 @@ function enqueuePdfRender(task: () => Promise<void>): Promise<void> {
   });
 }
 
-function getQuranPdfDocument(): Promise<pdfjsLib.PDFDocumentProxy> {
-  if (!cachedQuranPdfPromise) {
+function getQuranPdfDocumentForPart(part: QuranPdfPart): Promise<pdfjsLib.PDFDocumentProxy> {
+  let promise = cachedPartPdfPromises.get(part.partNumber);
+  if (!promise) {
     const loadingTask = pdfjsLib.getDocument({
-      url: encodeURI(QURAN_PDF_URL),
+      url: encodeURI(part.url),
       rangeChunkSize: 65536 * 8,
       enableXfa: false,
     });
-    cachedQuranPdfPromise = loadingTask.promise.catch((err) => {
-      cachedQuranPdfPromise = null;
-      cachedPageProxies.clear();
+    promise = loadingTask.promise.catch((err) => {
+      cachedPartPdfPromises.delete(part.partNumber);
+      for (let p = part.startPage; p <= part.endPage; p++) {
+        cachedPageProxies.delete(p);
+      }
       throw err;
     });
+    cachedPartPdfPromises.set(part.partNumber, promise);
   }
-  return cachedQuranPdfPromise;
+  return promise;
 }
 
 async function getQuranPdfPage(pageNum: number): Promise<pdfjsLib.PDFPageProxy> {
-  const clamped = Math.max(MIN_MUSHAF_PAGE, Math.min(MAX_MUSHAF_PAGE, pageNum));
-  let promise = cachedPageProxies.get(clamped);
+  const { part, localPage, globalPage } = resolveQuranPdfPage(pageNum);
+  let promise = cachedPageProxies.get(globalPage);
   if (!promise) {
-    promise = getQuranPdfDocument()
-      .then((doc) => doc.getPage(clamped))
+    promise = getQuranPdfDocumentForPart(part)
+      .then((doc) => doc.getPage(localPage))
       .catch((err) => {
-        cachedPageProxies.delete(clamped);
+        cachedPageProxies.delete(globalPage);
         throw err;
       });
-    cachedPageProxies.set(clamped, promise);
+    cachedPageProxies.set(globalPage, promise);
   }
   return promise;
 }
@@ -206,6 +211,7 @@ export const QuranApiPageViewer: React.FC<QuranApiPageViewerProps> = ({
   const [turnDirection, setTurnDirection] = useState<'next' | 'prev' | null>(null);
   const [docReady, setDocReady] = useState<boolean>(false);
   const [docError, setDocError] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState<number>(0);
   const [containerWidth, setContainerWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerWidth : 1080
   );
@@ -247,30 +253,36 @@ export const QuranApiPageViewer: React.FC<QuranApiPageViewerProps> = ({
   }, []);
 
   useEffect(() => {
-    let mounted = true;
-    if (typeof window !== 'undefined') {
-      if ('caches' in window) {
-        caches.keys().then((keys) => {
-          keys.forEach((key) => {
-            caches.open(key).then((cache) => {
-              cache.keys().then((reqs) => {
-                reqs.forEach((req) => {
-                  if (req.url.toLowerCase().includes('.pdf')) {
-                    cache.delete(req).catch(() => {});
-                  }
-                });
-              }).catch(() => {});
+    if (typeof window === 'undefined') return;
+    if ('caches' in window) {
+      caches.keys().then((keys) => {
+        keys.forEach((key) => {
+          caches.open(key).then((cache) => {
+            cache.keys().then((reqs) => {
+              reqs.forEach((req) => {
+                if (req.url.toLowerCase().includes('.pdf')) {
+                  cache.delete(req).catch(() => {});
+                }
+              });
             }).catch(() => {});
-          });
-        }).catch(() => {});
-      }
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then((regs) => {
-          regs.forEach((r) => r.update().catch(() => {}));
-        }).catch(() => {});
-      }
+          }).catch(() => {});
+        });
+      }).catch(() => {});
     }
-    getQuranPdfDocument()
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => r.update().catch(() => {}));
+      }).catch(() => {});
+    }
+  }, []);
+
+  const activePartNumber = resolveQuranPdfPage(currentPage).part.partNumber;
+
+  useEffect(() => {
+    let mounted = true;
+    const { part } = resolveQuranPdfPage(currentPage);
+
+    getQuranPdfDocumentForPart(part)
       .then(() => {
         if (mounted) {
           setDocReady(true);
@@ -282,10 +294,11 @@ export const QuranApiPageViewer: React.FC<QuranApiPageViewerProps> = ({
           setDocError('Could not load the 13-Line Tajweed Quran PDF.');
         }
       });
+
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [activePartNumber, currentPage, retryNonce]);
 
   // Pre-warm adjacent PDF page proxies for instant flips
   useEffect(() => {
@@ -458,6 +471,17 @@ export const QuranApiPageViewer: React.FC<QuranApiPageViewerProps> = ({
       {docError ? (
         <div className="quran-pdf-error-box">
           <p>{docError}</p>
+          <button
+            type="button"
+            className="quran-bottom-turn-btn"
+            style={{ marginTop: 12 }}
+            onClick={() => {
+              setDocError(null);
+              setRetryNonce((n) => n + 1);
+            }}
+          >
+            Retry
+          </button>
         </div>
       ) : !docReady ? (
         <div className="quran-pdf-loading-box">

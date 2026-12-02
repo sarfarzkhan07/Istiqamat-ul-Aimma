@@ -272,10 +272,44 @@ export const SUPPORTED_RECITERS: QuranReciterOption[] = [
 
 export const QURAN_COM_RECITERS = SUPPORTED_RECITERS;
 
+export interface QuranPdfPart {
+  partNumber: number;
+  startPage: number;
+  endPage: number;
+  url: string;
+}
+
 export const MIN_MUSHAF_PAGE = 1;
 export const MAX_MUSHAF_PAGE = 850;
 export const TOTAL_MUSHAF_PAGES = 850;
-export const QURAN_PDF_URL = '/quran/Arabic Quran with Beautiful Color Coded Tajweed Rules - 13 Lines.pdf';
+
+export const QURAN_PDF_PARTS: QuranPdfPart[] = [
+  { partNumber: 1, startPage: 1, endPage: 170, url: '/quran/tajweed_13line_part_1.pdf' },
+  { partNumber: 2, startPage: 171, endPage: 340, url: '/quran/tajweed_13line_part_2.pdf' },
+  { partNumber: 3, startPage: 341, endPage: 510, url: '/quran/tajweed_13line_part_3.pdf' },
+  { partNumber: 4, startPage: 511, endPage: 680, url: '/quran/tajweed_13line_part_4.pdf' },
+  { partNumber: 5, startPage: 681, endPage: 850, url: '/quran/tajweed_13line_part_5.pdf' },
+];
+
+export const QURAN_PDF_URL = QURAN_PDF_PARTS[0].url;
+
+export function resolveQuranPdfPage(pageNum: number): {
+  part: QuranPdfPart;
+  localPage: number;
+  globalPage: number;
+} {
+  const numeric = Number.isFinite(pageNum) ? Math.floor(pageNum) : MIN_MUSHAF_PAGE;
+  const globalPage = Math.max(MIN_MUSHAF_PAGE, Math.min(MAX_MUSHAF_PAGE, numeric));
+  const part =
+    QURAN_PDF_PARTS.find((p) => globalPage >= p.startPage && globalPage <= p.endPage) ||
+    QURAN_PDF_PARTS[QURAN_PDF_PARTS.length - 1];
+
+  return {
+    part,
+    localPage: globalPage - part.startPage + 1,
+    globalPage,
+  };
+}
 
 export const QURAN_SPECIAL_SECTIONS = [
   { id: 'fatiha', label: 'Al-Fatiha', arabicLabel: 'الفاتحة', page: 4 },

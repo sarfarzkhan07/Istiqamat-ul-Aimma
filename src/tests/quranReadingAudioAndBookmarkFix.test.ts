@@ -1,6 +1,15 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import fs from 'fs';
+import path from 'path';
 import { useQuranStore } from '../stores/useQuranStore';
-import { MAX_MUSHAF_PAGE, getSurahByPage, getJuzByPage } from '../data/quranData';
+import {
+  MIN_MUSHAF_PAGE,
+  MAX_MUSHAF_PAGE,
+  QURAN_PDF_PARTS,
+  resolveQuranPdfPage,
+  getSurahByPage,
+  getJuzByPage,
+} from '../data/quranData';
 
 describe('Noble Quran Reading - Audio Hide & Goto Page Bookmark Responsive Verification', () => {
   beforeEach(() => {
@@ -187,6 +196,57 @@ describe('Noble Quran Reading - Audio Hide & Goto Page Bookmark Responsive Verif
       expect(state.activeAudioSurah).toBe(112);
       expect(state.activeAudioAyah).toBe(1);
       expect(state.mode).toBe('read');
+    });
+  });
+
+  describe('5. Split 13-Line Tajweed Quran PDF Integrity (Zero Git LFS Pointers)', () => {
+    it('QURAN_PDF_PARTS contiguously covers pages 1 to 850 without gaps or overlaps', () => {
+      expect(QURAN_PDF_PARTS.length).toBe(5);
+      expect(QURAN_PDF_PARTS[0].startPage).toBe(MIN_MUSHAF_PAGE);
+      expect(QURAN_PDF_PARTS[QURAN_PDF_PARTS.length - 1].endPage).toBe(MAX_MUSHAF_PAGE);
+
+      for (let i = 0; i < QURAN_PDF_PARTS.length; i++) {
+        const part = QURAN_PDF_PARTS[i];
+        expect(part.partNumber).toBe(i + 1);
+        expect(part.endPage).toBeGreaterThanOrEqual(part.startPage);
+        if (i > 0) {
+          expect(part.startPage).toBe(QURAN_PDF_PARTS[i - 1].endPage + 1);
+        }
+      }
+    });
+
+    it('resolveQuranPdfPage maps global pages accurately across all part boundaries', () => {
+      expect(resolveQuranPdfPage(1)).toMatchObject({ globalPage: 1, localPage: 1, part: { partNumber: 1 } });
+      expect(resolveQuranPdfPage(170)).toMatchObject({ globalPage: 170, localPage: 170, part: { partNumber: 1 } });
+      expect(resolveQuranPdfPage(171)).toMatchObject({ globalPage: 171, localPage: 1, part: { partNumber: 2 } });
+      expect(resolveQuranPdfPage(340)).toMatchObject({ globalPage: 340, localPage: 170, part: { partNumber: 2 } });
+      expect(resolveQuranPdfPage(341)).toMatchObject({ globalPage: 341, localPage: 1, part: { partNumber: 3 } });
+      expect(resolveQuranPdfPage(510)).toMatchObject({ globalPage: 510, localPage: 170, part: { partNumber: 3 } });
+      expect(resolveQuranPdfPage(511)).toMatchObject({ globalPage: 511, localPage: 1, part: { partNumber: 4 } });
+      expect(resolveQuranPdfPage(613)).toMatchObject({ globalPage: 613, localPage: 103, part: { partNumber: 4 } });
+      expect(resolveQuranPdfPage(680)).toMatchObject({ globalPage: 680, localPage: 170, part: { partNumber: 4 } });
+      expect(resolveQuranPdfPage(681)).toMatchObject({ globalPage: 681, localPage: 1, part: { partNumber: 5 } });
+      expect(resolveQuranPdfPage(850)).toMatchObject({ globalPage: 850, localPage: 170, part: { partNumber: 5 } });
+    });
+
+    it('all split Quran PDF files exist as real binary PDFs (<25 MB each, not LFS pointers)', () => {
+      const publicDir = path.resolve(process.cwd(), 'public');
+      for (const part of QURAN_PDF_PARTS) {
+        const fullPath = path.join(publicDir, part.url);
+        expect(fs.existsSync(fullPath), `${fullPath} must exist`).toBe(true);
+        const stat = fs.statSync(fullPath);
+        expect(stat.size).toBeGreaterThan(1024 * 1024);
+        expect(stat.size).toBeLessThan(25 * 1024 * 1024);
+
+        const fd = fs.openSync(fullPath, 'r');
+        const header = Buffer.alloc(5);
+        fs.readSync(fd, header, 0, 5, 0);
+        fs.closeSync(fd);
+        expect(header.toString('utf8')).toBe('%PDF-');
+      }
+
+      const gitattributes = fs.readFileSync(path.resolve(process.cwd(), '.gitattributes'), 'utf8');
+      expect(gitattributes).toContain('public/quran/*.pdf !filter !diff !merge');
     });
   });
 });

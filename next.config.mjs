@@ -73,7 +73,7 @@ const nextConfig = {
         ],
       },
       {
-        source: '/(pdf|bukhari|muslim|abudawud|tirmizi|fatawa|bahar|kanzuliman_english|matali_al_masarrat|fatawa_alamgiri|library)/(.*)',
+        source: '/(pdf|quran|bukhari|muslim|abudawud|tirmizi|fatawa|bahar|kanzuliman_english|matali_al_masarrat|fatawa_alamgiri|library)/(.*)',
         headers: [
           {
             key: 'Cache-Control',
