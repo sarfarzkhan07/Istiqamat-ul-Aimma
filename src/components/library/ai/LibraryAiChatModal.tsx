@@ -1507,7 +1507,7 @@ export const LibraryAiChatModal: React.FC<LibraryAiChatModalProps> = ({ isOpen, 
                                 >
                                   <BookOpen size={13} style={{ flexShrink: 0 }} />
                                   <span>
-                                    {src.bookTitle} {src.volume ? `— Jild ${src.volume}` : ''} — Printed Page {printedNum}
+                                    {src.bookTitle} {src.volume ? `- Jild ${src.volume}` : ''} - Printed Page {printedNum}
                                   </span>
                                 </span>
                                 <span

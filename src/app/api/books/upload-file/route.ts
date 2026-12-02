@@ -1,17 +1,36 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Client, Storage, ID } from 'node-appwrite';
 import { InputFile } from 'node-appwrite/file';
+import { createSessionClient, SESSION_COOKIE_NAME, isMasterAdminUser } from '@/lib/appwrite-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const endpoint = process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || 'https://cloud.appwrite.io/v1';
+const endpoint = process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || 'https://fra.cloud.appwrite.io/v1';
 const projectId = process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || '6ac4dc11002b87819755';
 const apiKey = process.env.APPWRITE_API_KEY || '';
 const BUCKET_ID = process.env.NEXT_PUBLIC_APPWRITE_BUCKET_ID || '6ac4dcc1000cf2754514';
 
 export async function POST(req: NextRequest) {
   try {
+    const secret = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+    if (!secret) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+    }
+
+    const { account } = createSessionClient(secret);
+    const currentUser = await account.get().catch(() => null);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Invalid session' }, { status: 401 });
+    }
+
+    if (!isMasterAdminUser(currentUser)) {
+      return NextResponse.json(
+        { error: 'Only Master Admin can upload book files.' },
+        { status: 403 }
+      );
+    }
+
     const contentType = req.headers.get('content-type') || '';
 
     let fileName = '';

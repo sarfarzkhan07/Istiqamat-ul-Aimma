@@ -9,23 +9,12 @@ import {
 } from '../../data/kanzulImanData';
 import { KanzulImanService } from '../../services/kanzulImanService';
 import { SURAHS_LIST, JUZ_LIST } from '../../data/quranData';
-import { useQuranStore } from '../../stores/useQuranStore';
-import {
-  ZoomIn,
-  ZoomOut,
-  RotateCcw,
-  Bookmark,
-  BookOpen,
-  Headphones,
-} from 'lucide-react';
 
 interface KanzulImanPageViewerProps {
   initialPage?: number;
-  activeMode?: 'read' | 'listen' | 'english';
-  onModeChange?: (mode: 'read' | 'listen' | 'english') => void;
 }
 
-// Generate the array of all 1,198 Kanz-ul-Iman Mushaf pages (1 to 1198)
+// Generate the array of all 1,126+ Kanz-ul-Iman Mushaf pages
 const ALL_PAGES = Array.from(
   { length: KANZUL_IMAN_MAX_PAGE - KANZUL_IMAN_MIN_PAGE + 1 },
   (_, i) => KANZUL_IMAN_MIN_PAGE + i
@@ -33,32 +22,15 @@ const ALL_PAGES = Array.from(
 
 export const KanzulImanPageViewerComponent: React.FC<KanzulImanPageViewerProps> = ({
   initialPage = KANZUL_IMAN_MIN_PAGE,
-  activeMode: _activeMode = 'read',
-  onModeChange,
 }) => {
   const [currentPage, setCurrentPage] = useState<number>(initialPage);
-  const [directPageInput, setDirectPageInput] = useState<string>(initialPage.toString());
-  const [zoomLevel, setZoomLevel] = useState<number>(1.0);
 
   const activePageRef = useRef<number>(currentPage);
   const isProgrammaticScrollRef = useRef<boolean>(false);
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { bookmarks, toggleBookmark } = useQuranStore();
-
   const currentSurahNum = getKanzulImanSurahByPage(currentPage);
   const currentJuzNum = getKanzulImanJuzByPage(currentPage);
-  const currentSurahMeta = SURAHS_LIST[currentSurahNum - 1] || SURAHS_LIST[0];
-  const currentJuzMeta = JUZ_LIST[currentJuzNum - 1] || JUZ_LIST[0];
-
-  const isPageBookmarked = bookmarks.some(
-    (b) => b.type === 'page' && b.pageNumber === currentPage
-  );
-
-  // Sync direct input box with current page
-  useEffect(() => {
-    setDirectPageInput(currentPage.toString());
-  }, [currentPage]);
 
   // Smooth or instant scroll to target Mushaf page
   const scrollToPage = useCallback((page: number, behavior: ScrollBehavior = 'auto') => {
@@ -74,7 +46,7 @@ export const KanzulImanPageViewerComponent: React.FC<KanzulImanPageViewerProps> 
     const performScroll = () => {
       const el = document.getElementById(`kanzul-mushaf-page-${clamped}`);
       if (el) {
-        const yOffset = -130;
+        const yOffset = -78;
         const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset;
         window.scrollTo({ top: Math.max(0, y), behavior });
       }
@@ -151,147 +123,20 @@ export const KanzulImanPageViewerComponent: React.FC<KanzulImanPageViewerProps> 
     }
   };
 
-  // Direct Page Number Search / Jump Form
-  const handleDirectPageSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const pNum = parseInt(directPageInput, 10);
-    if (!isNaN(pNum) && pNum >= KANZUL_IMAN_MIN_PAGE && pNum <= KANZUL_IMAN_MAX_PAGE) {
-      scrollToPage(pNum, 'auto');
-    }
-  };
-
-  const handleToggleBookmark = () => {
-    toggleBookmark({
-      type: 'page',
-      pageNumber: currentPage,
-      surahNumber: currentSurahMeta.number,
-      surahName: `Kanzul Iman - ${currentSurahMeta.name}`,
-      surahArabicName: currentSurahMeta.arabicName,
-      juzNumber: currentJuzMeta.number,
-      juzName: currentJuzMeta.name,
-      juzArabicName: currentJuzMeta.arabicName,
-    });
-  };
-
   return (
     <div className="kanzul-reading-wrapper" style={{ width: '100%', maxWidth: 960, margin: '0 auto' }}>
-      {/* Sticky Top Control Toolbar: [Reading / English / Audio] + [Surah] [Para] [Page] + Zoom */}
-      <div
-        className="card"
-        style={{
-          position: 'sticky',
-          top: 'var(--header-height, 68px)',
-          zIndex: 45,
-          padding: '8px 14px',
-          marginBottom: 'var(--space-4)',
-          backgroundColor: 'rgba(15, 23, 42, 0.98)',
-          border: '1px solid rgba(245, 158, 11, 0.3)',
-          backdropFilter: 'blur(16px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '8px 12px',
-          boxShadow: '0 8px 24px -4px rgba(0, 0, 0, 0.45)',
-        }}
-      >
-        {/* Left Section: 1. Reading, 2. English Reading, 3. Audio */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={() => (onModeChange ? onModeChange('read') : undefined)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 7,
-              padding: '7px 14px',
-              borderRadius: 'var(--radius-md)',
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              backgroundColor: 'var(--brand-gold)',
-              color: '#1a1204',
-              boxShadow: '0 2px 10px rgba(245, 158, 11, 0.25)',
-              transition: 'all var(--transition-fast)',
-              whiteSpace: 'nowrap',
-            }}
-            title="Kanzul Iman Reading"
-          >
-            <BookOpen size={16} />
-            <span>Kanzul Iman Reading</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => (onModeChange ? onModeChange('english') : undefined)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 7,
-              padding: '7px 14px',
-              borderRadius: 'var(--radius-md)',
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              backgroundColor: 'rgba(30, 41, 59, 0.85)',
-              color: '#FFFFFF',
-              transition: 'all var(--transition-fast)',
-              whiteSpace: 'nowrap',
-            }}
-            title="Kanzul Iman English Reading"
-          >
-            <BookOpen size={16} />
-            <span>Kanzul Iman English Reading</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => (onModeChange ? onModeChange('listen') : undefined)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 7,
-              padding: '7px 14px',
-              borderRadius: 'var(--radius-md)',
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              backgroundColor: 'rgba(30, 41, 59, 0.85)',
-              color: '#FFFFFF',
-              transition: 'all var(--transition-fast)',
-              whiteSpace: 'nowrap',
-            }}
-            title="Kanzul Iman Audio"
-          >
-            <Headphones size={16} />
-            <span>Kanzul Iman Audio</span>
-          </button>
-        </div>
-
-        {/* Right / Center: Clean Selectors [Surah] [Para] [Page] */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+      {/* Compact 2-Column Surah + Para Selector Matching Quran Page */}
+      <div className="quran-sticky-selector-wrapper" style={{ marginBottom: 10 }}>
+        <div className="quran-compact-nav-grid quran-two-col-bar">
           {/* 1. Surah Select */}
-          <div style={{ minWidth: 150, flex: '1 1 180px' }}>
+          <div className="selector-control-slot">
+            <label htmlFor="kanzul-surah-select" className="sr-only">Select Surah</label>
             <select
               id="kanzul-surah-select"
               value={currentSurahNum}
               onChange={handleSurahSelect}
               className="selector-select-input"
               aria-label="Select Surah"
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
-                border: '1px solid var(--border-default)',
-                fontSize: '0.88rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
             >
               {SURAHS_LIST.map((s) => {
                 const cleanArabicName = s.arabicName
@@ -300,7 +145,7 @@ export const KanzulImanPageViewerComponent: React.FC<KanzulImanPageViewerProps> 
                 const arabicFormatted = `سورۃ ${cleanArabicName}`;
                 return (
                   <option key={s.number} value={s.number}>
-                    {arabicFormatted} — Surah {s.name}
+                    {arabicFormatted} - Surah {s.name}
                   </option>
                 );
               })}
@@ -308,125 +153,22 @@ export const KanzulImanPageViewerComponent: React.FC<KanzulImanPageViewerProps> 
           </div>
 
           {/* 2. Para / Juz Select */}
-          <div style={{ minWidth: 140, flex: '1 1 160px' }}>
+          <div className="selector-control-slot">
+            <label htmlFor="kanzul-para-select" className="sr-only">Select Para</label>
             <select
               id="kanzul-para-select"
               value={currentJuzNum}
               onChange={handleParaSelect}
               className="selector-select-input"
               aria-label="Select Para"
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
-                border: '1px solid var(--border-default)',
-                fontSize: '0.88rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
             >
               {JUZ_LIST.map((j) => (
                 <option key={j.number} value={j.number}>
-                  {j.number}    {j.arabicName} — {j.name}
+                  Para {j.number} - {j.arabicName} ({j.name})
                 </option>
               ))}
             </select>
           </div>
-
-          {/* 3. Direct Page Search / Jump */}
-          <form
-            onSubmit={handleDirectPageSubmit}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              backgroundColor: 'var(--bg-surface)',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border-default)',
-              padding: '2px 6px',
-            }}
-          >
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Page</span>
-
-            <input
-              type="number"
-              min={KANZUL_IMAN_MIN_PAGE}
-              max={KANZUL_IMAN_MAX_PAGE}
-              value={directPageInput}
-              onChange={(e) => setDirectPageInput(e.target.value)}
-              aria-label="Page Number"
-              style={{
-                width: '54px',
-                textAlign: 'center',
-                padding: '4px 2px',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--border-subtle)',
-                backgroundColor: 'var(--bg-surface-elevated)',
-                color: 'var(--brand-gold)',
-                fontWeight: 'bold',
-                fontSize: '0.88rem',
-                fontFamily: 'var(--font-mono)',
-              }}
-            />
-
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-              / {KANZUL_IMAN_MAX_PAGE}
-            </span>
-
-            <button
-              type="submit"
-              className="btn btn-xs btn-primary"
-              style={{ padding: '4px 8px', fontSize: '0.75rem', fontWeight: 'bold' }}
-            >
-              Go
-            </button>
-          </form>
-        </div>
-
-        {/* Right: Clean Zoom & Bookmark Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <button
-            type="button"
-            className="btn btn-xs btn-ghost"
-            onClick={() => setZoomLevel((z) => Math.max(0.7, +(z - 0.1).toFixed(2)))}
-            title="Zoom Out"
-            style={{ padding: '6px' }}
-          >
-            <ZoomOut size={15} />
-          </button>
-          <span
-            style={{
-              fontSize: '0.75rem',
-              fontFamily: 'var(--font-mono)',
-              color: 'var(--text-secondary)',
-              minWidth: '36px',
-              textAlign: 'center',
-            }}
-          >
-            {Math.round(zoomLevel * 100)}%
-          </span>
-          <button
-            type="button"
-            className="btn btn-xs btn-ghost"
-            onClick={() => setZoomLevel((z) => Math.min(1.8, +(z + 0.1).toFixed(2)))}
-            title="Zoom In"
-            style={{ padding: '6px' }}
-          >
-            <ZoomIn size={15} />
-          </button>
-          {zoomLevel !== 1.0 && (
-            <button
-              type="button"
-              className="btn btn-xs btn-ghost"
-              onClick={() => setZoomLevel(1.0)}
-              title="Reset Zoom"
-              style={{ padding: '6px' }}
-            >
-              <RotateCcw size={14} />
-            </button>
-          )}
         </div>
       </div>
 
@@ -437,7 +179,7 @@ export const KanzulImanPageViewerComponent: React.FC<KanzulImanPageViewerProps> 
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: '24px',
+          gap: '20px',
           width: '100%',
           paddingBottom: 'var(--space-16)',
         }}
@@ -457,7 +199,7 @@ export const KanzulImanPageViewerComponent: React.FC<KanzulImanPageViewerProps> 
               data-page={pageNum}
               className="kanzul-mushaf-page-card"
               style={{
-                maxWidth: `${Math.round(820 * zoomLevel)}px`,
+                maxWidth: '820px',
                 width: '100%',
                 minHeight: '480px',
                 backgroundColor: 'var(--bg-surface)',
@@ -469,7 +211,7 @@ export const KanzulImanPageViewerComponent: React.FC<KanzulImanPageViewerProps> 
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                scrollMarginTop: '130px',
+                scrollMarginTop: '88px',
                 scrollSnapAlign: 'start',
                 transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
               }}

@@ -3,15 +3,18 @@ import { getLocalDateKey } from './dateUtils.js';
 /**
  * Islamic Qaza-e-Umri Backlog Calculator
  * ==============================================================================
- * In Islamic Jurisprudence (Hanafi & Shafi'i Fiqh), Salah obligation (Takleef /
- * Bulugh) begins at the onset of puberty. If physical signs do not appear, the
- * juristic standard age of puberty is 15 years (or 12 years as early puberty /
- * Tamyeez).
+ * In Islamic Jurisprudence (Hanafi Fiqh), Salah obligation (Takleef / Bulugh)
+ * begins at the onset of puberty. By standard juristic rule (when physical
+ * signs do not appear earlier), minimum/standard Bulugh is 8 years for females
+ * and 15 years for males.
  *
  * Computes the elapsed days and owed prayers (Fajr, Zuhr, Asr, Maghrib, Isha,
  * Witr) from the date of Bulugh to today, using LOCAL calendar days only.
  * ==============================================================================
  */
+
+export const FEMALE_BULUGH_AGE = 8;
+export const MALE_BULUGH_AGE = 15;
 
 export interface QazaCalculationResult {
   birthdate: string;

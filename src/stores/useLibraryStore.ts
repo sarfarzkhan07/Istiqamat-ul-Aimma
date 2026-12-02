@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import {
   ISLAMIC_BOOKS,
   LIBRARY_CATEGORIES,
+  PINNED_LIBRARY_BOOK_IDS,
+  sortLibraryBooksWithPinned,
 } from '../data/libraryData';
 import {
   IslamicBook,
@@ -16,7 +18,10 @@ import {
   loadAllReadingProgress,
   getReadingProgressKey,
 } from '../services/readingProgressService';
-import { fetchPostedBooksFromAppwrite } from '../services/appwriteBookService';
+import {
+  fetchPostedBooksSyncFromAppwrite,
+  deleteBookFromAppwrite,
+} from '../services/appwriteBookService';
 
 export type ReaderFontSize = 'sm' | 'base' | 'lg' | 'xl';
 
@@ -63,6 +68,7 @@ interface LibraryState {
   addBook: (book: IslamicBook) => void;
   deleteBook: (bookId: string) => void;
   syncWithAppwrite: () => Promise<void>;
+  resetLibrarySession: () => void;
 }
 
 const STORAGE_BOOKMARKS_KEY = 'islamic_prayer_library_bookmarks_v1';
@@ -70,14 +76,74 @@ const STORAGE_PROGRESS_KEY = 'islamic_prayer_library_progress_v1';
 const STORAGE_FONT_SIZE_KEY = 'islamic_prayer_library_font_size';
 const STORAGE_POSTED_BOOKS_KEY = 'islamic_prayer_posted_books_v1';
 
-function getStoredPostedBooks(): IslamicBook[] {
+// Built-in virtual reader IDs that may appear in bookmarks/progress without being in `books`
+const BUILTIN_VIRTUAL_BOOK_IDS = new Set([
+  'holy-quran',
+  'kanzul-iman',
+  'sahih-al-bukhari',
+  'bukhari',
+]);
+
+function purgeStalePostedBooksStorage(): void {
   try {
-    if (typeof window === 'undefined') return [];
-    const raw = localStorage.getItem(STORAGE_POSTED_BOOKS_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(STORAGE_POSTED_BOOKS_KEY);
+    }
+  } catch {}
+}
+
+function removeDeletedBookArtifacts(
+  deletedIds: Set<string>,
+  validBookIds: Set<string>,
+  state: LibraryState
+) {
+  let bookmarksChanged = false;
+  const cleanedBookmarks = state.bookmarks.filter((bm) => {
+    const keep =
+      !deletedIds.has(bm.bookId) &&
+      (validBookIds.has(bm.bookId) || BUILTIN_VIRTUAL_BOOK_IDS.has(bm.bookId));
+    if (!keep) bookmarksChanged = true;
+    return keep;
+  });
+
+  if (bookmarksChanged) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(STORAGE_BOOKMARKS_KEY, JSON.stringify(cleanedBookmarks));
+      }
+    } catch {}
   }
+
+  const nextReadingProgress = { ...state.readingProgress };
+  let progressChanged = false;
+  for (const id of deletedIds) {
+    if (id in nextReadingProgress) {
+      delete nextReadingProgress[id];
+      progressChanged = true;
+    }
+    ReadingProgressService.clearProgress(id);
+  }
+  if (progressChanged) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(STORAGE_PROGRESS_KEY, JSON.stringify(nextReadingProgress));
+      }
+    } catch {}
+  }
+
+  const nextVolProgress = { ...state.volumeReadingProgress };
+  for (const key of Object.keys(nextVolProgress)) {
+    const entry = nextVolProgress[key];
+    if (entry && deletedIds.has(entry.bookId)) {
+      delete nextVolProgress[key];
+    }
+  }
+
+  return {
+    bookmarks: cleanedBookmarks,
+    readingProgress: nextReadingProgress,
+    volumeReadingProgress: nextVolProgress,
+  };
 }
 
 function getStoredBookmarks(): LibraryBookmark[] {
@@ -112,10 +178,8 @@ function getStoredFontSize(): ReaderFontSize {
 
 export const useLibraryStore = create<LibraryState>((set, get) => ({
   books: (() => {
-    const userBooks = getStoredPostedBooks();
-    const existingIds = new Set(userBooks.map((b) => b.id));
-    const nonDuplicatedDefaults = ISLAMIC_BOOKS.filter((b) => !existingIds.has(b.id));
-    return [...userBooks, ...nonDuplicatedDefaults];
+    purgeStalePostedBooksStorage();
+    return sortLibraryBooksWithPinned([...ISLAMIC_BOOKS], PINNED_LIBRARY_BOOK_IDS);
   })(),
   categories: LIBRARY_CATEGORIES,
   selectedCategory: 'all',
@@ -249,7 +313,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   getFilteredBooks: () => {
     const { books, searchQuery, selectedCategory, selectedLanguage } = get();
     const q = searchQuery.trim().toLowerCase();
-    return books.filter((book) => {
+    const filtered = books.filter((book) => {
       if (selectedCategory !== 'all' && book.category !== selectedCategory) {
         return false;
       }
@@ -285,6 +349,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         matchTags
       );
     });
+    return sortLibraryBooksWithPinned(filtered, PINNED_LIBRARY_BOOK_IDS);
   },
 
   addBook: (newBook: IslamicBook) => {
@@ -294,38 +359,77 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       ? currentBooks.map((b) => (b.id === newBook.id ? newBook : b))
       : [newBook, ...currentBooks];
 
-    try {
-      const userBooks = updatedBooks.filter((b) => b.isUserUploaded);
-      localStorage.setItem(STORAGE_POSTED_BOOKS_KEY, JSON.stringify(userBooks));
-    } catch (e) {
-      console.error('Failed to store posted book in localStorage:', e);
-    }
-
-    set({ books: updatedBooks });
+    set({ books: sortLibraryBooksWithPinned(updatedBooks, PINNED_LIBRARY_BOOK_IDS) });
   },
 
   deleteBook: (bookId: string) => {
-    const updatedBooks = get().books.filter((b) => b.id !== bookId);
-    try {
-      const userBooks = updatedBooks.filter((b) => b.isUserUploaded);
-      localStorage.setItem(STORAGE_POSTED_BOOKS_KEY, JSON.stringify(userBooks));
-    } catch (e) {
-      console.error('Failed to update stored books after delete:', e);
+    const state = get();
+    const target = state.books.find((b) => b.id === bookId);
+    const updatedBooks = state.books.filter((b) => b.id !== bookId);
+    purgeStalePostedBooksStorage();
+
+    const validIds = new Set(updatedBooks.map((b) => b.id));
+    const cleaned = removeDeletedBookArtifacts(new Set([bookId]), validIds, state);
+
+    set({
+      books: updatedBooks,
+      activeBookId: state.activeBookId === bookId ? null : state.activeBookId,
+      ...cleaned,
+    });
+
+    if (target?.isUserUploaded) {
+      deleteBookFromAppwrite(target.appwriteDocId || target.id).catch(() => {});
     }
-    set({ books: updatedBooks });
   },
 
   syncWithAppwrite: async () => {
     try {
-      const appwriteBooks = await fetchPostedBooksFromAppwrite();
-      if (appwriteBooks && appwriteBooks.length > 0) {
-        const current = get().books;
-        const appwriteIds = new Set(appwriteBooks.map((b) => b.id));
-        const merged = [...appwriteBooks, ...current.filter((b) => !appwriteIds.has(b.id))];
-        set({ books: merged });
+      const { ok, books: appwriteBooks, pinnedBookIds } = await fetchPostedBooksSyncFromAppwrite();
+      if (!ok) return;
+
+      purgeStalePostedBooksStorage();
+      const state = get();
+      const appwriteIds = new Set(appwriteBooks.map((b) => b.id));
+      const effectivePinned = pinnedBookIds && pinnedBookIds.length > 0 ? pinnedBookIds : PINNED_LIBRARY_BOOK_IDS;
+
+      // Authoritative merge: backend-pinned books (Kanzul Iman) remain first silently
+      const merged = sortLibraryBooksWithPinned(
+        [
+          ...appwriteBooks,
+          ...ISLAMIC_BOOKS.filter((b) => !appwriteIds.has(b.id)),
+        ],
+        effectivePinned
+      );
+      const validIds = new Set(merged.map((b) => b.id));
+
+      const deletedIds = new Set<string>();
+      for (const existing of state.books) {
+        if (existing.isUserUploaded && !appwriteIds.has(existing.id)) {
+          deletedIds.add(existing.id);
+        }
       }
+
+      const cleaned = removeDeletedBookArtifacts(deletedIds, validIds, state);
+
+      set({
+        books: merged,
+        activeBookId:
+          state.activeBookId && !validIds.has(state.activeBookId) && !BUILTIN_VIRTUAL_BOOK_IDS.has(state.activeBookId)
+            ? null
+            : state.activeBookId,
+        ...cleaned,
+      });
     } catch (err) {
       console.warn('Appwrite sync note:', err);
     }
+  },
+
+  resetLibrarySession: () => {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(STORAGE_POSTED_BOOKS_KEY);
+      }
+    } catch {}
+    set({ books: sortLibraryBooksWithPinned([...ISLAMIC_BOOKS], PINNED_LIBRARY_BOOK_IDS), activeBookId: null });
   },
 }));

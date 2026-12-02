@@ -2,10 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Card } from '../common/Card.js';
 import { Button } from '../common/Button.js';
 import { ProgressBar } from '../common/ProgressBar.js';
-import { useTrackerStore } from '../../stores/useTrackerStore.js';
+import {
+  useTrackerStore,
+} from '../../stores/useTrackerStore.js';
 import { useSettingsStore } from '../../stores/useSettingsStore.js';
 import { useAuthStore } from '../../stores/useAuthStore.js';
 import { calculateQazaBacklogFromBirthdate } from '../../utils/qazaCalculator.js';
+import { getLocalDateKey } from '../../utils/dateUtils.js';
 import { requireAuth } from '../../utils/requireAuth.js';
 import {
   Plus,
@@ -15,7 +18,6 @@ import {
   Save,
   X,
   Calendar,
-  Sparkles,
 } from 'lucide-react';
 
 interface QazaTrackerSectionProps {
@@ -25,17 +27,35 @@ interface QazaTrackerSectionProps {
 type QazaPrayerKey = 'fajr' | 'zuhr' | 'asr' | 'maghrib' | 'isha' | 'witr';
 
 export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded = false }) => {
-  const { qazaSummary, incrementQaza, repayQaza, setQazaCounts } = useTrackerStore();
+  const {
+    recordsByDate,
+    qazaLogs,
+    qazaCompletionsByDate,
+    qazaSummary,
+    incrementQaza,
+    repayQaza,
+    setQazaCounts,
+    markQazaAsAda,
+  } = useTrackerStore();
   const { madhhab } = useSettingsStore();
-  const { isAuthenticated, birthdate, balighAge, openBirthdateModal } = useAuthStore();
+  const {
+    isAuthenticated,
+    isLoading: authLoading,
+    birthdate,
+    balighAge,
+    openBirthdateModal,
+    openLoginModal,
+    openRegisterModal,
+  } = useAuthStore();
   const isHanafi = madhhab === 'hanafi';
+  const todayStr = getLocalDateKey();
 
-  // If birthdate missing, force the birthdate modal on open
+  // If authenticated user truly has no birthdate in DB, prompt BirthdateModal
   useEffect(() => {
-    if (isAuthenticated && !birthdate) {
+    if (!authLoading && isAuthenticated && !birthdate) {
       openBirthdateModal();
     }
-  }, [isAuthenticated, birthdate, openBirthdateModal]);
+  }, [authLoading, isAuthenticated, birthdate, openBirthdateModal]);
 
   const backlogCalc = birthdate ? calculateQazaBacklogFromBirthdate(birthdate, balighAge) : null;
 
@@ -74,7 +94,7 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
 
   const totalCompleted = qazaSummary.totalCompleted || 0;
   const lifetimeTotal = totalRemaining + totalCompleted;
-  // With a clean (all-zero) store there is nothing owed and nothing repaid —
+  // With a clean (all-zero) store there is nothing owed and nothing repaid -
   // report 0%, not 100%, so a fresh install does not look "fully complete".
   const overallProgress =
     lifetimeTotal > 0 ? Math.min(100, (totalCompleted / lifetimeTotal) * 100) : 0;
@@ -119,9 +139,66 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* Birthdate & Baligh Qaza Calculation Banner */}
-      {!birthdate ? (
+      {!isAuthenticated ? (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '12px 18px',
+            borderRadius: 14,
+            backgroundColor: 'rgba(212, 175, 55, 0.12)',
+            border: '1px solid rgba(212, 175, 55, 0.35)',
+            flexWrap: 'wrap',
+            gap: 10,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Calendar size={18} style={{ color: '#D4AF37', flexShrink: 0 }} />
+            <div>
+              <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                Login or Register to Calculate Qaza Namaz
+              </div>
+              <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                Sign in or create an account with your birthdate and gender to calculate obligatory prayers since Baligh (Female: 8 yrs / Male: 15 yrs).
+              </div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => openLoginModal('Please login or register to calculate and save your Qaza backlog from Date of Birth.')}
+              className="btn btn-sm"
+              style={{
+                backgroundColor: '#D4AF37',
+                color: '#0A1712',
+                fontWeight: 700,
+                padding: '6px 14px',
+                borderRadius: 8,
+                border: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => openRegisterModal()}
+              className="btn btn-outline btn-sm"
+              style={{
+                fontWeight: 700,
+                padding: '6px 14px',
+                borderRadius: 8,
+                cursor: 'pointer',
+              }}
+            >
+              Register
+            </button>
+          </div>
+        </div>
+      ) : !birthdate ? (
         <div
           style={{
             display: 'flex',
@@ -142,13 +219,13 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
                 Calculate Qaza Backlog from Date of Birth
               </div>
               <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                Provide your birthdate to automatically compute elapsed obligatory prayers since Bulugh (age 12 or 15).
+                Provide your birthdate and gender to calculate elapsed obligatory prayers since Bulugh (Female: 8 yrs / Male: 15 yrs).
               </div>
             </div>
           </div>
           <button
             type="button"
-            onClick={openBirthdateModal}
+            onClick={() => requireAuth(() => openBirthdateModal(), 'Please login or register before entering your Date of Birth.')}
             className="btn btn-sm"
             style={{
               backgroundColor: '#D4AF37',
@@ -179,15 +256,23 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Sparkles size={14} style={{ color: '#D4AF37' }} />
+            <Calendar size={14} style={{ color: '#D4AF37' }} />
             <span>
-              Calculated from DOB: <strong>{birthdate}</strong> (Bulugh: <strong>{balighAge} yrs</strong>) •{' '}
-              <strong style={{ color: '#D4AF37' }}>{backlogCalc?.elapsedDays.toLocaleString() || 0}</strong> days backlog
+              DOB: <strong>{birthdate}</strong> (Bulugh:{' '}
+              <strong>
+                {balighAge === 8 || balighAge === 9
+                  ? 'Female • 8 yrs'
+                  : balighAge === 15
+                    ? 'Male • 15 yrs'
+                    : `${balighAge} yrs`}
+              </strong>
+              ) •{' '}
+              <strong style={{ color: '#D4AF37' }}>{backlogCalc?.elapsedDays.toLocaleString() || 0}</strong> days total
             </span>
           </div>
           <button
             type="button"
-            onClick={openBirthdateModal}
+            onClick={() => requireAuth(() => openBirthdateModal(), 'Please login to update your Date of Birth.')}
             className="btn btn-outline btn-sm"
             style={{ padding: '3px 10px', fontSize: '0.72rem', height: 26 }}
           >
@@ -297,7 +382,7 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
       </Card>
 
       {/* 2. Compact Single-Line Prayer Cards */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {prayers.map((item) => {
           const isEditing = editingKey === item.key;
 

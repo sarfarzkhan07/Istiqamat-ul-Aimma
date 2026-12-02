@@ -20,6 +20,7 @@ export const LibrarySearchBar: React.FC = () => {
 
   return (
     <div
+      className="library-search-bar"
       style={{
         display: 'flex',
         alignItems: 'center',

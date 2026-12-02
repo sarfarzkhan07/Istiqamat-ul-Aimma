@@ -15,7 +15,7 @@ if (typeof globalThis.localStorage === 'undefined') {
   };
 }
 
-describe('Noble Quran — Auto Scroll Prevention, Auto Resume Last Reading & Page Number Sync', () => {
+describe('Noble Quran - Auto Scroll Prevention, Auto Resume Last Reading & Page Number Sync', () => {
   beforeEach(() => {
     if (typeof globalThis.localStorage !== 'undefined') {
       globalThis.localStorage.clear();

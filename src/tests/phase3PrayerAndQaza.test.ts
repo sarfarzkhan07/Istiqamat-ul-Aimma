@@ -40,7 +40,7 @@ describe('Phase 3: Prayer Times, Madhab Selector, User Birthdate & Qaza Tracker'
     expect(selectorContent).not.toContain("'hanbali'");
   });
 
-  it('3. Verifies 5 Fard prayers in row layout: Prayer name — Start time — Until time', () => {
+  it('3. Verifies 5 Fard prayers in row layout: Prayer name - Start time - Until time', () => {
     const ptPagePath = path.join(rootDir, 'src/views/PrayerTimes/PrayerTimesPage.tsx');
     const ptContent = fs.readFileSync(ptPagePath, 'utf-8');
     expect(ptContent).toContain("Today's Five Fard Prayers");
@@ -81,11 +81,12 @@ describe('Phase 3: Prayer Times, Madhab Selector, User Birthdate & Qaza Tracker'
     expect(result.summary.witr).toBe(result.elapsedDays);
   });
 
-  it('6. Verifies Kanzul Iman reading buttons have explicit white text', () => {
+  it('6. Verifies Library and Kanzul Iman detail buttons have explicit white text', () => {
     const libraryPath = path.join(rootDir, 'src/views/Library/LibraryPage.tsx');
     const libraryContent = fs.readFileSync(libraryPath, 'utf-8');
     expect(libraryContent).toContain('color: \'#FFFFFF\'');
-    expect(libraryContent).toContain('<span style={{ color: \'#FFFFFF\' }}>📖 Kanzul Iman Reading</span>');
+    expect(libraryContent).toContain('<span style={{ color: \'#FFFFFF\' }}>Ask Library AI</span>');
+    expect(libraryContent).not.toContain('FEATURED RESOURCE');
 
     const detailPath = path.join(rootDir, 'src/views/Library/BookDetailPage.tsx');
     const detailContent = fs.readFileSync(detailPath, 'utf-8');

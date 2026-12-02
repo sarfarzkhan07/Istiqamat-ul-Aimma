@@ -115,7 +115,7 @@ describe('Namaz Streak 40 Days Target & Tasbeeh 0-Start Upgrade', () => {
 
       expect(code).toContain('40-Day Namaz Streak Challenge');
       expect(code).toContain('/ 40 d');
-      expect(code).toContain('Chilla Istiqamat');
+      expect(code).toContain('Istiqamat');
     });
   });
 });

@@ -110,9 +110,9 @@ describe('Fatawa-e-Alamgiri (Al-Fatawa al-Hindiyyah): 10-Volume Complete Library
     const code = fs.readFileSync(readerFilePath, 'utf8');
 
     // 1. Back button exact text and navigation
-    expect(code).toContain("navigate('/library/fatawa-e-alamgiri')");
-    expect(code).toContain('<span>Back</span>');
-    expect(code).toContain('aria-label="Back"');
+    expect(code).toContain('<BackArrowButton');
+    expect(code).toContain('to="/library/fatawa-e-alamgiri"');
+    expect(code).toContain('label="Back"');
 
     // 2. Sticky toolbar positioning (not fixed left 0)
     expect(code).toContain('className="card alamgiri-top-toolbar"');

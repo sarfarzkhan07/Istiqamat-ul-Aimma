@@ -3,25 +3,9 @@ export interface IslamicNameItem {
   number: number;
   arabic: string;
   transliteration: string;
-  romanUrdu: string;
   urdu: string;
-  english: string;
-  explanation: string;
-  reference: string;
-  audioUrl?: string;
-  startTime?: number;
-  endTime?: number;
+  reference?: string;
   category?: 'allah' | 'prophet';
-}
-
-
-export type NamesFilter = 'all' | 'favorites';
-
-export interface NamesAudioState {
-  currentPlayingId: string | null;
-  isPlaying: boolean;
-  isLoading: boolean;
-  error: string | null;
 }
 
 /**
@@ -37,4 +21,3 @@ export function normalizeArabicText(text: string): string {
     .trim()
     .toLowerCase();
 }
-

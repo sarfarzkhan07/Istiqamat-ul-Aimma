@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -17,7 +16,7 @@ import {
   BookOpen,
   Copy,
   Check,
-  Sparkles,
+  Crown,
   Bookmark,
   Sun,
   Layers,
@@ -56,6 +55,9 @@ export const AzkarPage: React.FC = () => {
 
   const handleCopyDua = (item: DuaItem) => {
     let textToCopy = `${item.title}\n\n${item.arabic}\n\n[${item.reference}]`;
+    if (item.transliteration) {
+      textToCopy += `\n\nRoman Urdu / Transliteration:\n${item.transliteration}`;
+    }
     if (item.urduTranslation) {
       textToCopy += `\n\nاردو ترجمہ:\n${item.urduTranslation}`;
     }
@@ -71,18 +73,67 @@ export const AzkarPage: React.FC = () => {
     }
   };
 
-  // Font size mapping for comfortable reading
-  const getArabicStyle = () => {
-    switch (fontSizeLevel) {
-      case 'standard':
-        return { fontSize: '1.5rem', lineHeight: '2.5rem' };
-      case 'large':
-        return { fontSize: '1.85rem', lineHeight: '2.95rem' };
-      case 'xlarge':
-        return { fontSize: '2.2rem', lineHeight: '3.4rem' };
-      default:
-        return { fontSize: '1.85rem', lineHeight: '2.95rem' };
-    }
+  // Helper to render authentic Naskh text with compact floral separators (❁)
+  const renderArabicWithFloralMarkers = (text: string) => {
+    if (!text.includes('❁')) return text;
+    const parts = text.split('❁');
+    return parts.map((rawPart, pIndex) => {
+      // Strip redundant spacing around ❁ so wordSpacing doesn't stretch gaps asymmetrically
+      const withoutLeading = pIndex > 0 ? rawPart.replace(/^[ \t]+/, '') : rawPart;
+      const cleanPart = pIndex < parts.length - 1 ? withoutLeading.replace(/[ \t]+$/, '') : withoutLeading;
+      return (
+        <React.Fragment key={pIndex}>
+          {pIndex > 0 && ' '}
+          {cleanPart}
+          {pIndex < parts.length - 1 && (
+            <>
+              {'\u2060'}
+              <span
+                className="floral-separator"
+                style={{
+                  color: 'var(--brand-gold, #d97706)',
+                  display: 'inline-block',
+                  marginInlineStart: '0.18em',
+                  marginInlineEnd: '0.02em',
+                  fontSize: '0.68em',
+                  lineHeight: 1,
+                  verticalAlign: 'middle',
+                  opacity: 0.88,
+                  textShadow: '0 0 2px rgba(245, 158, 11, 0.25)',
+                }}
+              >
+                ❁
+              </span>
+            </>
+          )}
+        </React.Fragment>
+      );
+    });
+  };
+
+  // Shared responsive Arabic reading styles with balanced word spacing and compact line height
+  const getArabicStyle = (): React.CSSProperties => {
+    const scale =
+      fontSizeLevel === 'standard'
+        ? { fontSize: 'clamp(1.22rem, 2.2vw, 1.38rem)', lineHeight: 1.82 }
+        : fontSizeLevel === 'xlarge'
+        ? { fontSize: 'clamp(1.6rem, 3.1vw, 1.92rem)', lineHeight: 1.92 }
+        : { fontSize: 'clamp(1.4rem, 2.65vw, 1.62rem)', lineHeight: 1.88 };
+
+    return {
+      ...scale,
+      color: 'var(--text-primary)',
+      textAlign: 'right',
+      direction: 'rtl',
+      margin: 0,
+      wordSpacing: '0.06em',
+      letterSpacing: 'normal',
+      fontFamily:
+        "var(--font-arabic, 'Amiri Quran', 'Amiri', 'KFGQPC Uthmanic Script HAFS', 'Scheherazade New', 'Traditional Arabic', serif)",
+      fontFeatureSettings: "'cv01' on, 'ss01' on, 'dlig' on",
+      overflowWrap: 'break-word',
+      wordBreak: 'normal',
+    };
   };
 
   // Filter items based on search and favorites
@@ -119,71 +170,45 @@ export const AzkarPage: React.FC = () => {
   const totalVisibleCount = (showDuroodTaj ? 1 : 0) + (showSection1 ? 1 : 0) + filteredQuraniDuas.length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      {/* Page Header */}
-      <PageHeader
-        title="Dua & Azkar (الأدعية والأذكار)"
-        arabicTitle="الأدعية المأثورة والصلاة على النبي"
-        subtitle="Complete authentic collection of Durood-e-Taj, Masnoon supplications, and Quranic Rabbana Duas with full translations and recitation audio."
-      />
-
-      {/* Control Bar: Categories, Search, Font Size */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+      {/* Compact Control Bar: Categories, Search, Font Size */}
       <Card
         style={{
-          padding: 'var(--space-4)',
+          padding: '12px',
           background: 'var(--bg-surface-elevated)',
           border: '1px solid var(--border-subtle)',
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-4)',
-          }}
-        >
-          {/* Section Selector Pills */}
-          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+        <div className="azkar-controls-stack">
+          {/* Uniform Section Selector Buttons */}
+          <div className="azkar-section-tabs">
             {DUA_SECTIONS.map((sec) => {
               const isActive = selectedSection === sec.id && !showOnlyFavorites;
               return (
                 <button
                   key={sec.id}
-                  className={`btn btn-sm ${isActive ? 'btn-primary' : 'btn-outline'}`}
+                  type="button"
+                  className={`azkar-tab-btn${isActive ? ' is-active' : ''}`}
                   onClick={() => {
                     setShowOnlyFavorites(false);
                     setSelectedSection(sec.id);
                   }}
-                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
                 >
-                  {sec.id === 'all' && <Layers size={14} />}
-                  {sec.id === 'durood-e-taj' && <Sparkles size={14} />}
-                  {sec.id === 'namaz-ke-baad' && <Sun size={14} />}
-                  {sec.id === 'qurani-duain' && <BookOpen size={14} />}
-                  <span>{sec.title}</span>
-                  <span
-                    style={{
-                      fontSize: '0.7rem',
-                      padding: '1px 6px',
-                      borderRadius: 10,
-                      backgroundColor: isActive ? 'rgba(255, 255, 255, 0.25)' : 'rgba(16, 185, 129, 0.12)',
-                      color: isActive ? '#fff' : 'var(--brand-primary)',
-                      fontWeight: 'var(--weight-bold)',
-                    }}
-                  >
-                    {sec.count}
-                  </span>
+                  {sec.id === 'all' && <Layers size={14} style={{ flexShrink: 0 }} />}
+                  {sec.id === 'durood-e-taj' && <Crown size={14} style={{ flexShrink: 0 }} />}
+                  {sec.id === 'namaz-ke-baad' && <Sun size={14} style={{ flexShrink: 0 }} />}
+                  {sec.id === 'qurani-duain' && <BookOpen size={14} style={{ flexShrink: 0 }} />}
+                  <span className="azkar-tab-label">{sec.title}</span>
+                  <span className="azkar-tab-count">{sec.count}</span>
                 </button>
               );
             })}
           </div>
 
           {/* Search and Font Size Adjustment */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap', flex: 1, justifyContent: 'flex-end' }}>
+          <div className="azkar-tools-row">
             {/* Search Box */}
-            <div style={{ position: 'relative', minWidth: 220, maxWidth: 300, flex: 1 }}>
+            <div className="azkar-search-wrap">
               <Search
                 size={15}
                 style={{
@@ -214,6 +239,7 @@ export const AzkarPage: React.FC = () => {
                 padding: '3px 4px',
                 borderRadius: 'var(--radius-md)',
                 border: '1px solid var(--border-default)',
+                flexShrink: 0,
               }}
               title="Adjust Arabic Reading Size"
             >
@@ -221,6 +247,7 @@ export const AzkarPage: React.FC = () => {
               {(['standard', 'large', 'xlarge'] as const).map((lvl) => (
                 <button
                   key={lvl}
+                  type="button"
                   className={`btn btn-xs ${fontSizeLevel === lvl ? 'btn-emerald' : 'btn-ghost'}`}
                   style={{ fontSize: '0.72rem', padding: '2px 6px' }}
                   onClick={() => setFontSizeLevel(lvl)}
@@ -236,7 +263,7 @@ export const AzkarPage: React.FC = () => {
       {/* Empty State */}
       {totalVisibleCount === 0 && (
         <Card style={{ textAlign: 'center', padding: 'var(--space-10)' }}>
-          <Sparkles size={36} style={{ color: 'var(--brand-gold)', margin: '0 auto 12px' }} />
+          <Search size={36} style={{ color: 'var(--brand-gold)', margin: '0 auto 12px' }} />
           <h3 className="heading-3">No Items Found</h3>
           <p className="text-secondary text-sm" style={{ marginTop: 4 }}>
             {showOnlyFavorites
@@ -265,99 +292,50 @@ export const AzkarPage: React.FC = () => {
       {/* ========================================================================= */}
       {showDuroodTaj && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-          <div className="flex-between" style={{ alignItems: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-              <span
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  backgroundColor: 'var(--brand-gold, #f59e0b)',
-                  display: 'inline-block',
-                }}
-              />
-              <h2 className="heading-3" style={{ margin: 0 }}>
-                Durood-e-Taj Shareef (درود تاج شریف)
-              </h2>
-            </div>
-            <Badge variant="gold">Salawat on the Prophet ﷺ</Badge>
-          </div>
-
           <Card
             highlighted
             style={{
-              padding: 'clamp(18px, 4vw, 28px)',
+              padding: 'clamp(12px, 2.5vw, 20px)',
               background: 'linear-gradient(135deg, var(--bg-card), rgba(20, 184, 166, 0.05))',
               borderLeft: '4px solid var(--brand-primary, #10b981)',
               borderTop: '1px solid rgba(20, 184, 166, 0.35)',
               position: 'relative',
               display: 'flex',
               flexDirection: 'column',
-              gap: 'var(--space-5)',
+              gap: 'var(--space-3)',
             }}
           >
-            {/* 1. TOP BAR: Title & Action Buttons */}
-            <div
-              className="flex-between"
-              style={{
-                alignItems: 'flex-start',
-                flexWrap: 'wrap',
-                gap: 'var(--space-3)',
-              }}
-            >
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span
-                    style={{
-                      fontSize: '0.74rem',
-                      color: 'var(--brand-gold, #f59e0b)',
-                      fontWeight: 'var(--weight-bold)',
-                      letterSpacing: '0.06em',
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    Salawat & Blessings • درود پاک
-                  </span>
-                </div>
-                <h3 className="heading-2" style={{ margin: '3px 0 0', color: 'var(--text-primary)' }}>
-                  {DUROOD_E_TAJ_ITEM.title}
-                </h3>
-              </div>
-
-              {/* Action Buttons */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                <button
-                  className="btn btn-sm btn-outline"
-                  onClick={() => handleCopyDua(DUROOD_E_TAJ_ITEM)}
-                  title="Copy Durood-e-Taj Text & Translation"
-                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+            {/* 1. TOP BAR: Title */}
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span
+                  style={{
+                    fontSize: '0.74rem',
+                    color: 'var(--brand-gold, #f59e0b)',
+                    fontWeight: 'var(--weight-bold)',
+                    letterSpacing: '0.06em',
+                    textTransform: 'uppercase',
+                  }}
                 >
-                  {copiedId === DUROOD_E_TAJ_ITEM.id ? (
-                    <>
-                      <Check size={14} style={{ color: 'var(--brand-primary)' }} />
-                      <span style={{ color: 'var(--brand-primary)' }}>Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={14} />
-                      <span>Copy Full</span>
-                    </>
-                  )}
-                </button>
+                  Salawat & Blessings
+                </span>
               </div>
+              <h3 className="heading-2" style={{ margin: '3px 0 0', color: 'var(--text-primary)' }}>
+                {DUROOD_E_TAJ_ITEM.title}
+              </h3>
             </div>
 
-            {/* 2. ARABIC TEXT (Divided into 4 readable sections with comfortable line-height & natural spacing) */}
+            {/* 2. ARABIC TEXT (Divided into 4 readable sections with comfortable line-height & compact spacing) */}
             <div
               style={{
                 backgroundColor: 'var(--bg-surface)',
                 borderRadius: 'var(--radius-lg)',
-                padding: 'clamp(18px, 4vw, 28px)',
+                padding: 'clamp(12px, 2.5vw, 18px)',
                 border: '1px solid var(--border-subtle)',
                 boxShadow: 'inset 0 1px 3px rgba(0, 0, 0, 0.05)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 'var(--space-5)',
+                gap: 'var(--space-3)',
               }}
             >
               {(DUROOD_E_TAJ_ITEM.arabicParagraphs || [DUROOD_E_TAJ_ITEM.arabic]).map((para, idx) => (
@@ -366,7 +344,7 @@ export const AzkarPage: React.FC = () => {
                   style={{
                     paddingBottom:
                       idx < (DUROOD_E_TAJ_ITEM.arabicParagraphs?.length || 1) - 1
-                        ? 'var(--space-5)'
+                        ? 'var(--space-3)'
                         : 0,
                     borderBottom:
                       idx < (DUROOD_E_TAJ_ITEM.arabicParagraphs?.length || 1) - 1
@@ -375,56 +353,72 @@ export const AzkarPage: React.FC = () => {
                   }}
                 >
                   <p
-                    className="quran-text"
-                    style={{
-                      fontSize:
-                        fontSizeLevel === 'standard'
-                          ? '1.45rem'
-                          : fontSizeLevel === 'large'
-                          ? '1.75rem'
-                          : '2.1rem',
-                      lineHeight:
-                        fontSizeLevel === 'standard'
-                          ? '2.75rem'
-                          : fontSizeLevel === 'large'
-                          ? '3.25rem'
-                          : '3.85rem',
-                      color: 'var(--text-primary)',
-                      textAlign: 'right',
-                      direction: 'rtl',
-                      margin: 0,
-                      wordSpacing: '0.22em',
-                      letterSpacing: '0.01em',
-                      fontFamily: "'Amiri', 'Traditional Arabic', 'Scheherazade New', 'Scheherazade', serif",
-                      overflowWrap: 'break-word',
-                      wordBreak: 'normal',
-                    }}
+                    className="quran-text font-arabic"
+                    style={getArabicStyle()}
                     dir="rtl"
                   >
-                    {para}
+                    {renderArabicWithFloralMarkers(para)}
                   </p>
                 </div>
               ))}
             </div>
 
-            {/* 3. URDU TRANSLATION (Pure Urdu translation in Urdu script without Arabic repetition) */}
+            {/* 3. ROMAN URDU / TRANSLITERATION */}
+            {(DUROOD_E_TAJ_ITEM.transliterationParagraphs || (DUROOD_E_TAJ_ITEM.transliteration ? [DUROOD_E_TAJ_ITEM.transliteration] : null)) && (
+              <div
+                style={{
+                  backgroundColor: 'var(--bg-surface, rgba(59, 130, 246, 0.05))',
+                  borderRadius: 'var(--radius-md)',
+                  padding: 'clamp(12px, 2.5vw, 18px)',
+                  borderLeft: '4px solid #3b82f6',
+                  border: '1px solid var(--border-subtle, rgba(59, 130, 246, 0.2))',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 'var(--space-3)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--brand-primary, #2563eb)' }}>
+                    Roman Urdu / Transliteration (رومن اردو تلفظ)
+                  </span>
+                </div>
+                {(DUROOD_E_TAJ_ITEM.transliterationParagraphs || [DUROOD_E_TAJ_ITEM.transliteration!]).map(
+                  (tPara, tIdx) => (
+                    <p
+                      key={tIdx}
+                      style={{
+                        fontSize: '0.94rem',
+                        lineHeight: '1.7rem',
+                        color: 'var(--text-primary)',
+                        margin: 0,
+                        fontStyle: 'normal',
+                      }}
+                    >
+                      {tPara}
+                    </p>
+                  )
+                )}
+              </div>
+            )}
+
+            {/* 4. URDU TRANSLATION (Pure Urdu translation in Urdu script without Arabic repetition) */}
             {DUROOD_E_TAJ_ITEM.urduTranslation && (
               <div
                 style={{
-                  backgroundColor: 'rgba(20, 184, 166, 0.04)',
+                  backgroundColor: 'var(--bg-surface, rgba(20, 184, 166, 0.05))',
                   borderRadius: 'var(--radius-md)',
-                  padding: 'clamp(16px, 3.5vw, 24px)',
-                  borderRight: '3px solid #14b8a6',
-                  border: '1px solid rgba(20, 184, 166, 0.2)',
+                  padding: 'clamp(12px, 2.5vw, 18px)',
+                  borderRight: '4px solid #0d9488',
+                  border: '1px solid var(--border-subtle, rgba(20, 184, 166, 0.2))',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 'var(--space-4)',
+                  gap: 'var(--space-3)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
                   <span
                     className="font-urdu"
-                    style={{ fontSize: '0.95rem', fontWeight: 700, color: '#14b8a6', direction: 'rtl' }}
+                    style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--brand-primary, #0d9488)', direction: 'rtl' }}
                   >
                     اردو ترجمہ (Urdu Translation)
                   </span>
@@ -435,9 +429,9 @@ export const AzkarPage: React.FC = () => {
                       key={uIdx}
                       className="font-urdu"
                       style={{
-                        fontSize: '1.06rem',
-                        lineHeight: '2.2rem',
-                        color: '#e2e8f0',
+                        fontSize: '1.08rem',
+                        lineHeight: '2rem',
+                        color: 'var(--text-primary)',
                         textAlign: 'right',
                         direction: 'rtl',
                         margin: 0,
@@ -452,22 +446,22 @@ export const AzkarPage: React.FC = () => {
               </div>
             )}
 
-            {/* 4. ENGLISH TRANSLATION (Pure English translation) */}
+            {/* 5. ENGLISH TRANSLATION (Pure English translation) */}
             {DUROOD_E_TAJ_ITEM.englishTranslation && (
               <div
                 style={{
-                  backgroundColor: 'rgba(245, 158, 11, 0.04)',
+                  backgroundColor: 'var(--bg-surface, rgba(245, 158, 11, 0.05))',
                   borderRadius: 'var(--radius-md)',
-                  padding: 'clamp(16px, 3.5vw, 24px)',
-                  borderLeft: '3px solid var(--brand-gold, #f59e0b)',
-                  border: '1px solid rgba(245, 158, 11, 0.2)',
+                  padding: 'clamp(12px, 2.5vw, 18px)',
+                  borderLeft: '4px solid var(--brand-gold, #f59e0b)',
+                  border: '1px solid var(--border-subtle, rgba(245, 158, 11, 0.2))',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 'var(--space-4)',
+                  gap: 'var(--space-3)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--brand-gold, #f59e0b)' }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--brand-gold, #d97706)' }}>
                     English Translation
                   </span>
                 </div>
@@ -477,8 +471,8 @@ export const AzkarPage: React.FC = () => {
                       key={eIdx}
                       style={{
                         fontSize: '0.94rem',
-                        lineHeight: '1.75rem',
-                        color: 'var(--text-secondary)',
+                        lineHeight: '1.7rem',
+                        color: 'var(--text-primary)',
                         margin: 0,
                       }}
                     >
@@ -489,11 +483,10 @@ export const AzkarPage: React.FC = () => {
               </div>
             )}
 
-            {/* 5. AUDIO PLAYER (Inside Durood-e-Taj Card at Bottom) */}
+            {/* 6. AUDIO PLAYER (Direct MP3 Recitation) */}
             <DuroodAudioPlayer
-              youtubeId={DUROOD_E_TAJ_ITEM.youtubeId || '0CAI4e_7WsE'}
-              youtubeUrl={DUROOD_E_TAJ_ITEM.youtubeUrl || 'https://youtu.be/0CAI4e_7WsE?si=r2oCBh9xqPHz6zHm'}
-              title="Durood-e-Taj Recitation (درود تاج شریف — صوتی تلاوت)"
+              audioUrl={DUROOD_E_TAJ_ITEM.audioUrl || '/audio/durood/durood_e_taj.mp3'}
+              title="Durood-e-Taj Audio Recitation (درود تاج شریف - صوتی تلاوت)"
             />
 
             {/* 6. BOTTOM REFERENCE STRIP */}
@@ -528,32 +521,14 @@ export const AzkarPage: React.FC = () => {
       )}
 
       {/* ========================================================================= */}
-      {/* SECTION 1 — NAMAZ KE BAAD KI DUA                                          */}
+      {/* SECTION 1 - NAMAZ KE BAAD KI DUA                                          */}
       {/* ========================================================================= */}
       {showSection1 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-          <div className="flex-between" style={{ alignItems: 'center', marginTop: showDuroodTaj ? 'var(--space-3)' : 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-              <span
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  backgroundColor: 'var(--brand-gold)',
-                  display: 'inline-block',
-                }}
-              />
-              <h2 className="heading-3" style={{ margin: 0 }}>
-                Section 1 — Namaz Ke Baad Ki Dua
-              </h2>
-            </div>
-            <Badge variant="gold">Masnoon Post-Prayer Dua</Badge>
-          </div>
-
           <Card
             highlighted
             style={{
-              padding: 'var(--space-6)',
+              padding: 'clamp(12px, 2.5vw, 20px)',
               background: 'linear-gradient(135deg, var(--bg-card), rgba(245, 158, 11, 0.05))',
               borderLeft: '4px solid var(--brand-gold)',
               borderTop: '1px solid rgba(245, 158, 11, 0.3)',
@@ -561,7 +536,7 @@ export const AzkarPage: React.FC = () => {
             }}
           >
             {/* Top Bar: Title & Actions */}
-            <div className="flex-between" style={{ alignItems: 'flex-start', marginBottom: 'var(--space-4)', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+            <div className="flex-between" style={{ alignItems: 'flex-start', marginBottom: 'var(--space-3)', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
               <div>
                 <span
                   style={{
@@ -601,30 +576,23 @@ export const AzkarPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Arabic Text (Preserved with harakaat, large & readable) */}
+            {/* Arabic Text (Preserved with harakaat, compact & readable) */}
             <div
               style={{
                 backgroundColor: 'var(--bg-surface)',
                 borderRadius: 'var(--radius-lg)',
-                padding: 'var(--space-6)',
+                padding: 'clamp(12px, 2.5vw, 18px)',
                 border: '1px solid var(--border-subtle)',
                 boxShadow: 'inset 0 1px 3px rgba(0, 0, 0, 0.05)',
-                margin: 'var(--space-2) 0 var(--space-4)',
+                margin: 'var(--space-2) 0 var(--space-3)',
               }}
             >
               <p
-                className="quran-text"
-                style={{
-                  ...getArabicStyle(),
-                  color: 'var(--text-primary)',
-                  textAlign: 'right',
-                  direction: 'rtl',
-                  margin: 0,
-                  wordSpacing: '0.15em',
-                }}
+                className="quran-text font-arabic"
+                style={getArabicStyle()}
                 dir="rtl"
               >
-                {NAMAZ_KE_BAAD_DUA.arabic}
+                {renderArabicWithFloralMarkers(NAMAZ_KE_BAAD_DUA.arabic)}
               </p>
             </div>
 
@@ -660,30 +628,25 @@ export const AzkarPage: React.FC = () => {
       )}
 
       {/* ========================================================================= */}
-      {/* SECTION 2 — 20 QURANI DUAIN                                               */}
+      {/* SECTION 2 - 20 QURANI DUAIN                                               */}
       {/* ========================================================================= */}
       {filteredQuraniDuas.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
           {/* Section Header */}
-          <div className="flex-between" style={{ alignItems: 'center', marginTop: showDuroodTaj || showSection1 ? 'var(--space-4)' : 0 }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <span
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: '50%',
-                    backgroundColor: 'var(--brand-primary)',
-                    display: 'inline-block',
-                  }}
-                />
-                <h2 className="heading-3" style={{ margin: 0 }}>
-                  Section 2 — 20 Qurani Duain
-                </h2>
-              </div>
-              <p className="text-secondary text-xs" style={{ marginTop: 2 }}>
-                Authentic Rabbana supplications preserved from the Holy Quran with Surah and Ayat references.
-              </p>
+          <div className="flex-between" style={{ alignItems: 'center', marginTop: showDuroodTaj || showSection1 ? 'var(--space-2)' : 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <span
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  backgroundColor: 'var(--brand-primary)',
+                  display: 'inline-block',
+                }}
+              />
+              <h2 className="heading-3" style={{ margin: 0 }}>
+                20 Qurani Duain
+              </h2>
             </div>
             <Badge variant="emerald">{filteredQuraniDuas.length} Qurani Duas</Badge>
           </div>
@@ -698,11 +661,11 @@ export const AzkarPage: React.FC = () => {
                 <Card
                   key={dua.id}
                   style={{
-                    padding: 'var(--space-6)',
+                    padding: 'clamp(12px, 2.5vw, 20px)',
                     borderLeft: '4px solid var(--brand-primary)',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 'var(--space-3)',
+                    gap: 'var(--space-2)',
                     transition: 'var(--transition-normal)',
                   }}
                 >
@@ -772,57 +735,23 @@ export const AzkarPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Arabic Text (Preserved with harakaat, large & readable) */}
+                  {/* Arabic Text (Preserved with harakaat, compact & readable) */}
                   <div
                     style={{
                       backgroundColor: 'var(--bg-surface)',
                       borderRadius: 'var(--radius-lg)',
-                      padding: 'var(--space-5) var(--space-6)',
+                      padding: 'clamp(12px, 2.5vw, 18px)',
                       border: '1px solid var(--border-subtle)',
-                      margin: 'var(--space-1) 0',
+                      margin: 'var(--space-1) 0 0',
                     }}
                   >
                     <p
-                      className="quran-text"
-                      style={{
-                        ...getArabicStyle(),
-                        color: 'var(--text-primary)',
-                        textAlign: 'right',
-                        direction: 'rtl',
-                        margin: 0,
-                        wordSpacing: '0.15em',
-                      }}
+                      className="quran-text font-arabic"
+                      style={getArabicStyle()}
                       dir="rtl"
                     >
-                      {dua.arabic}
+                      {renderArabicWithFloralMarkers(dua.arabic)}
                     </p>
-                  </div>
-
-                  {/* Card Footer: Reference */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      paddingTop: 'var(--space-2)',
-                      borderTop: '1px solid var(--border-subtle)',
-                      flexWrap: 'wrap',
-                      gap: 'var(--space-2)',
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: 'var(--text-xs)',
-                        color: 'var(--text-secondary)',
-                        fontWeight: 'var(--weight-medium)',
-                      }}
-                    >
-                      Quranic Reference: <strong style={{ color: 'var(--brand-primary)' }}>{dua.reference}</strong>
-                    </span>
-
-                    <span className="text-xs text-muted">
-                      Supplication #{dua.number} of 20
-                    </span>
                   </div>
                 </Card>
               );

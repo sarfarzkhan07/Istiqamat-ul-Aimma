@@ -15,9 +15,28 @@ import {
 import { useAuthStore } from '../stores/useAuthStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 import { useLocationStore } from '../stores/useLocationStore';
-import { getLocalDateKey } from '../utils/dateUtils';
+import { calculateQazaBacklogFromBirthdate } from '../utils/qazaCalculator';
+import { formatQazaDocId, isSeededQazaDoc } from '../utils/qazaProfile';
 
 async function dbCall(body: any): Promise<any> {
+  // In Node / Vitest environments without a live HTTP server, use appwriteDatabases directly
+  if (typeof window === 'undefined' || process?.env?.NODE_ENV === 'test') {
+    const { appwriteDatabases } = await import('../lib/appwrite');
+    const dbId = body.databaseId || DATABASE_ID;
+    if (body.op === 'get') {
+      return await appwriteDatabases.getDocument(dbId, body.collectionId, body.documentId);
+    }
+    if (body.op === 'list') {
+      return await appwriteDatabases.listDocuments(dbId, body.collectionId);
+    }
+    if (body.op === 'create') {
+      return await appwriteDatabases.createDocument(dbId, body.collectionId, body.documentId, body.data);
+    }
+    if (body.op === 'update') {
+      return await appwriteDatabases.updateDocument(dbId, body.collectionId, body.documentId, body.data);
+    }
+  }
+
   const res = await fetch('/api/appwrite-data', {
     method: 'POST',
     credentials: 'include',
@@ -65,14 +84,14 @@ export async function saveUserProfileToAppwrite(
 ): Promise<boolean> {
   const docId = user.$id;
 
-  const profilePayload = {
+  const profilePayload: Record<string, any> = {
     userId: user.$id,
     name: user.name || '',
     email: user.email,
-    bulughDate: extra?.bulughDate || '',
-    birthdate: extra?.birthdate || '',
-    gender: extra?.gender || '',
   };
+  if (extra?.bulughDate) profilePayload.bulughDate = extra.bulughDate;
+  if (extra?.birthdate) profilePayload.birthdate = extra.birthdate;
+  if (extra?.gender) profilePayload.gender = extra.gender;
 
   await upsertDocument(USER_PROFILES_COLLECTION_ID, docId, profilePayload, user.$id);
 
@@ -93,6 +112,61 @@ export async function saveUserProfileToAppwrite(
   await upsertDocument(USERS_COLLECTION_ID, docId, usersTablePayload, user.$id);
 
   return true;
+}
+
+export async function fetchUserProfileFromAppwrite(): Promise<{
+  birthdate?: string;
+  bulughDate?: string;
+  gender?: string;
+  balighAge?: number;
+} | null> {
+  const { user, isAuthenticated } = useAuthStore.getState();
+  if (!isAuthenticated || !user) return null;
+
+  try {
+    const doc = await dbCall({
+      op: 'get',
+      collectionId: USER_PROFILES_COLLECTION_ID,
+      documentId: user.$id,
+    });
+    if (!doc) return null;
+
+    const birthdate = typeof doc.birthdate === 'string' ? doc.birthdate.trim() : '';
+    const bulughDate = typeof doc.bulughDate === 'string' ? doc.bulughDate.trim() : '';
+    const gender = typeof doc.gender === 'string' ? doc.gender.trim().toLowerCase() : '';
+
+    let balighAge: number | undefined;
+    if (gender === 'female') balighAge = 8;
+    else if (gender === 'male') balighAge = 15;
+    else if (birthdate && bulughDate) {
+      const birthYear = parseInt(birthdate.slice(0, 4), 10);
+      const bulughYear = parseInt(bulughDate.slice(0, 4), 10);
+      if (Number.isFinite(birthYear) && Number.isFinite(bulughYear)) {
+        const diff = bulughYear - birthYear;
+        if (diff === 8 || diff === 9) balighAge = 8;
+        else if (diff === 15 || diff === 12) balighAge = diff;
+      }
+    }
+
+    if (birthdate && typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('user_birthdate_' + user.$id, birthdate);
+        if (balighAge) localStorage.setItem('user_baligh_age_' + user.$id, String(balighAge));
+      } catch {}
+    }
+
+    if (birthdate || balighAge) {
+      useAuthStore.setState((prev) => ({
+        birthdate: birthdate || prev.birthdate,
+        balighAge: balighAge || prev.balighAge,
+        isBirthdateModalOpen: birthdate ? false : prev.isBirthdateModalOpen,
+      }));
+    }
+
+    return { birthdate, bulughDate, gender, balighAge };
+  } catch {
+    return null;
+  }
 }
 
 export async function saveDailyPrayerToAppwrite(
@@ -117,6 +191,7 @@ export async function saveDailyPrayerToAppwrite(
     maghrib: records.maghrib || 'NONE',
     isha: records.isha || 'NONE',
     safarQazaFlags: JSON.stringify(safarQaza),
+    updatedAt: new Date().toISOString(),
   };
 
   return await upsertDocument(PRAYER_LOGS_COLLECTION_ID, docId, payload, user.$id);
@@ -126,7 +201,7 @@ export async function saveQazaSummaryToAppwrite(summary: QazaSummaryState): Prom
   const { user, isAuthenticated } = useAuthStore.getState();
   if (!isAuthenticated || !user) return false;
 
-  const docId = `qaza_${user.$id}`.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 36);
+  const docId = formatQazaDocId(user.$id);
 
   const payload = {
     userId: user.$id,
@@ -137,32 +212,11 @@ export async function saveQazaSummaryToAppwrite(summary: QazaSummaryState): Prom
     isha: Math.round(Number(summary.isha) || 0),
     witr: Math.round(Number(summary.witr) || 0),
     dailyTarget: Math.round(Number(summary.dailyTarget) || 1),
+    totalCompleted: Math.round(Number(summary.totalCompleted) || 0),
+    updatedAt: new Date().toISOString(),
   };
 
   return await upsertDocument(QAZA_COLLECTION_ID, docId, payload, user.$id);
-}
-
-/** The fabricated DEFAULT_QAZA that older builds wrote to the cloud. */
-const SEEDED_QAZA_SIGNATURE = {
-  fajr: 12,
-  zuhr: 8,
-  asr: 15,
-  maghrib: 4,
-  isha: 19,
-  witr: 19,
-  totalCompleted: 24,
-};
-
-function isSeededQazaDoc(doc: any): boolean {
-  return (
-    doc.fajr === SEEDED_QAZA_SIGNATURE.fajr &&
-    doc.zuhr === SEEDED_QAZA_SIGNATURE.zuhr &&
-    doc.asr === SEEDED_QAZA_SIGNATURE.asr &&
-    doc.maghrib === SEEDED_QAZA_SIGNATURE.maghrib &&
-    doc.isha === SEEDED_QAZA_SIGNATURE.isha &&
-    doc.witr === SEEDED_QAZA_SIGNATURE.witr &&
-    (doc.totalCompleted ?? 0) === SEEDED_QAZA_SIGNATURE.totalCompleted
-  );
 }
 
 export async function fetchUserTrackerFromAppwrite(): Promise<boolean> {
@@ -208,9 +262,39 @@ export async function fetchUserTrackerFromAppwrite(): Promise<boolean> {
         recordsByDate: { ...prev.recordsByDate, ...recordsByDate },
         safarQazaByDate: { ...prev.safarQazaByDate, ...safarQazaByDate },
       }));
+    } else {
+      useTrackerStore.setState({
+        recordsByDate: {},
+        safarQazaByDate: {},
+      });
     }
 
-    const qazaDocId = `qaza_${user.$id}`.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 36);
+    const qazaDocId = formatQazaDocId(user.$id);
+    const fallbackInitFromBirthdate = async () => {
+      const { birthdate: currentDob, balighAge: currentBalighAge } = useAuthStore.getState();
+      if (currentDob) {
+        const calc = calculateQazaBacklogFromBirthdate(currentDob, currentBalighAge || 15);
+        const initializedSummary: QazaSummaryState = {
+          ...calc.summary,
+          dailyTarget: 3,
+          totalCompleted: 0,
+        };
+        useTrackerStore.getState().setQazaCounts(initializedSummary);
+        await saveQazaSummaryToAppwrite(useTrackerStore.getState().qazaSummary).catch(() => {});
+        return;
+      }
+      useTrackerStore.getState().setQazaCounts({
+        fajr: 0,
+        zuhr: 0,
+        asr: 0,
+        maghrib: 0,
+        isha: 0,
+        witr: 0,
+        dailyTarget: 3,
+        totalCompleted: 0,
+      });
+    };
+
     try {
       const qazaDoc = await dbCall({
         op: 'get',
@@ -218,11 +302,9 @@ export async function fetchUserTrackerFromAppwrite(): Promise<boolean> {
         documentId: qazaDocId,
       });
 
-      // Only accept the server value if it is NOT the fabricated seed,
-      // otherwise the old defaults would be pushed back down on every load
-      // and undo the local migration.
+      // Accept server values without echoing a redundant write-back
       if (qazaDoc && !isSeededQazaDoc(qazaDoc)) {
-        useTrackerStore.getState().setQazaCounts({
+        useTrackerStore.getState().hydrateQazaSummaryFromServer({
           fajr: qazaDoc.fajr ?? 0,
           zuhr: qazaDoc.zuhr ?? 0,
           asr: qazaDoc.asr ?? 0,
@@ -232,8 +314,13 @@ export async function fetchUserTrackerFromAppwrite(): Promise<boolean> {
           dailyTarget: qazaDoc.dailyTarget ?? 3,
           totalCompleted: qazaDoc.totalCompleted ?? 0,
         });
+      } else {
+        await fallbackInitFromBirthdate();
       }
-    } catch {}
+    } catch {
+      // Document does not exist yet -> initialize from user's DOB if available, otherwise 0
+      await fallbackInitFromBirthdate();
+    }
 
     return true;
   } catch (err) {
@@ -256,7 +343,6 @@ export async function saveTasbeehToAppwrite(
     count: Math.max(0, Math.round(Number(count) || 0)),
     target: Math.max(0, Math.round(Number(target) || 0)),
     dhikrName,
-    updatedAt: new Date().toISOString(),
   };
 
   return await upsertDocument(TASBEEH_COLLECTION_ID, docId, payload, user.$id);
@@ -309,17 +395,15 @@ export async function saveUserBirthdateToAppwrite(
   balighAge: number = 15
 ): Promise<boolean> {
   try {
-    const birthDateObj = new Date(birthdate);
-    const bulughDateObj = new Date(birthDateObj);
-    bulughDateObj.setFullYear(bulughDateObj.getFullYear() + balighAge);
+    // DST-proof local calendar Bulugh calculation
+    const { bulughDate: bulughDateStr } = calculateQazaBacklogFromBirthdate(birthdate, balighAge);
 
-    // Local calendar date — a bulugh date must not shift by a day near midnight.
-    const bulughDateStr = getLocalDateKey(bulughDateObj);
+    const gender = balighAge === 8 ? 'female' : 'male';
 
     await upsertDocument(
       USER_PROFILES_COLLECTION_ID,
       userId,
-      { birthdate, bulughDate: bulughDateStr },
+      { userId, birthdate, bulughDate: bulughDateStr, gender },
       userId
     );
 

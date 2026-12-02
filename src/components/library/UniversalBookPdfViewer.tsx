@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
   Download,
   Maximize2,
   Minimize2,
@@ -11,6 +10,8 @@ import {
 } from 'lucide-react';
 import { IslamicBook } from '../../types/library.types';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { toAuthenticatedStorageUrl } from '../../services/appwriteBookService';
+import { BackArrowButton } from '../common/BackArrowButton';
 
 interface UniversalBookPdfViewerProps {
   book: IslamicBook;
@@ -21,7 +22,8 @@ export const UniversalBookPdfViewer: React.FC<UniversalBookPdfViewerProps> = ({ 
   const { isMasterAdmin } = useAuthStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const pdfUrl = book.pdfData || book.localPdfUrl;
+  const rawPdfUrl = book.pdfData || book.localPdfUrl;
+  const pdfUrl = book.pdfData ? book.pdfData : toAuthenticatedStorageUrl(rawPdfUrl);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -62,15 +64,7 @@ export const UniversalBookPdfViewer: React.FC<UniversalBookPdfViewerProps> = ({ 
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 240 }}>
-          <button
-            type="button"
-            className="btn btn-sm btn-ghost"
-            onClick={() => navigate(`/library/${book.id}`)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-          >
-            <ArrowLeft size={16} />
-            <span>Back to Details</span>
-          </button>
+          <BackArrowButton to={`/library/${book.id}`} label="Back" />
 
           <div>
             <h2

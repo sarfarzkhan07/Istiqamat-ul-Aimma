@@ -66,7 +66,7 @@ export const DigitalTasbihWidget: React.FC = () => {
   }, []);
 
   const handleIncrement = () => {
-    // Remove any upper limit — counter supports unlimited counts (store as number, no cap)
+    // Remove any upper limit - counter supports unlimited counts (store as number, no cap)
     const nextCount = count + 1;
     setCount(nextCount);
     latestCountRef.current = nextCount;
@@ -163,8 +163,8 @@ export const DigitalTasbihWidget: React.FC = () => {
             marginBottom: 16,
           }}
         >
-          <div style={{ fontSize: '0.75rem', color: '#B8860B', fontStyle: 'italic', marginBottom: 6 }}>
-            SubhanAllahi wa bihamdihi
+          <div style={{ fontSize: '1.1rem', color: 'var(--brand-gold, #000000ff)!', fontStyle: 'italic', marginBottom: 6 }}>
+Sallallahu alayhi wa aalihi wasallam
           </div>
           <div
             className="font-arabic"
@@ -174,17 +174,18 @@ export const DigitalTasbihWidget: React.FC = () => {
               lineHeight: 1.4,
               fontWeight: 600,
               marginBottom: 12,
+              textAlign:'center'
             }}
           >
-            سُبْحَانَ اللّٰهِ وَبِحَمْدِهِ
+صَلَّى ٱللّٰهُ عَلَيْهِ وَآلِهِ وَسَلَّمَ
           </div>
           <div
             style={{
               fontSize: count >= 100000 ? '1.6rem' : count >= 10000 ? '1.85rem' : count >= 1000 ? '2.1rem' : '2.4rem',
               fontWeight: 800,
               fontFamily: 'monospace, var(--font-sans)',
-              color: '#1E3A2F',
-              lineHeight: 1,
+              color: 'var(--text-primary)',
+              lineHeight: 1.5,
               wordBreak: 'break-all',
               transition: 'font-size 0.2s ease',
             }}
@@ -192,7 +193,7 @@ export const DigitalTasbihWidget: React.FC = () => {
             {count.toLocaleString()}
           </div>
           <div style={{ fontSize: '0.70rem', color: 'var(--text-muted)', fontWeight: 600, marginTop: 6, letterSpacing: 0.3 }}>
-            Unlimited Counter • لا محدود
+            Unlimited Counter
           </div>
         </div>
       </div>
@@ -203,24 +204,38 @@ export const DigitalTasbihWidget: React.FC = () => {
         onClick={handleIncrement}
         style={{
           width: '100%',
-          padding: '12px 18px',
-          borderRadius: 24,
-          backgroundColor: '#1E3A2F',
+          height: 44,
+          minHeight: 44,
+          padding: '0 18px',
+          borderRadius: 14,
+          backgroundColor: 'var(--brand-primary, #1E3A2F)',
           color: '#FFFFFF',
-          fontSize: '0.9rem',
+          fontSize: '0.86rem',
           fontWeight: 700,
           border: 'none',
           cursor: 'pointer',
-          boxShadow: '0 3px 10px rgba(30, 58, 47, 0.20)',
+          boxShadow: '0 4px 14px rgba(30, 58, 47, 0.25)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           gap: 6,
           letterSpacing: 0.3,
-          transition: 'transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s ease',
+          boxSizing: 'border-box',
+          whiteSpace: 'nowrap',
+          marginTop: 'auto',
+          transition: 'all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1)',
         }}
-        onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.98)')}
-        onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.backgroundColor = '#162C23';
+          e.currentTarget.style.boxShadow = '0 6px 18px rgba(30, 58, 47, 0.35)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.backgroundColor = 'var(--brand-primary, #1E3A2F)';
+          e.currentTarget.style.boxShadow = '0 4px 14px rgba(30, 58, 47, 0.25)';
+          e.currentTarget.style.transform = 'none';
+        }}
+        onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.97)')}
+        onMouseUp={(e) => (e.currentTarget.style.transform = 'none')}
       >
         <span>TAP TO COUNT (تسبیح)</span>
       </button>

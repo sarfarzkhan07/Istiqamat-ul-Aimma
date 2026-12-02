@@ -78,4 +78,40 @@ describe('Islamic Names Navigation & Integration (Asma-ul-Husna & Asma-e-Mustafa
     expect(routesContent).toContain('<Route path="/prophet-names" element={<Navigate to="/allah-names?tab=prophet" replace />} />');
     expect(routesContent).toContain('<Route path="/asma-e-mustafa" element={<Navigate to="/allah-names?tab=prophet" replace />} />');
   });
+
+  it('8. Displays 3 cards per row on mobile, 5 on desktop, removes Roman Urdu / English / Jalla Jalaluhu / popups / voice files for both categories', async () => {
+    const fs = await import('fs');
+    const path = await import('path');
+
+    const pageCode = fs.readFileSync(path.resolve(__dirname, '../views/Names/AsmaUlHusnaPage.tsx'), 'utf-8');
+    const cardCode = fs.readFileSync(path.resolve(__dirname, '../components/names/NameCard.tsx'), 'utf-8');
+    const cssCode = fs.readFileSync(path.resolve(__dirname, '../styles/components.css'), 'utf-8');
+
+    // Grid uses 5 columns on desktop, 4 on tablet, 3 on mobile
+    expect(pageCode).toContain('asma-names-grid');
+    expect(cssCode).toMatch(/\.asma-names-grid\s*\{[\s\S]*grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+    expect(cssCode).toMatch(/@media\s*\(max-width:\s*767px\)[\s\S]*\.asma-names-grid\s*\{[\s\S]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+
+    // No popup modal or click handler
+    expect(pageCode).not.toContain('NameDetailModal');
+    expect(cardCode).not.toContain('onClick');
+    expect(fs.existsSync(path.resolve(__dirname, '../components/names/NameDetailModal.tsx'))).toBe(false);
+
+    // No Roman Urdu, English meaning, or Jalla Jalaluhu suffix
+    expect(cardCode).not.toContain('romanUrdu');
+    expect(cardCode).not.toContain('item.english');
+    expect(cardCode).not.toContain('جَلَّ جَلَالُهُ');
+    for (const item of [...ASMA_UL_HUSNA, ...ASMA_E_MUSTAFA]) {
+      expect((item as any).romanUrdu).toBeUndefined();
+      expect((item as any).english).toBeUndefined();
+      expect((item as any).audioUrl).toBeUndefined();
+    }
+
+    // No voice/audio controls or files for Names
+    expect(pageCode).not.toContain('useNamesStore');
+    expect(cardCode).not.toContain('useNamesStore');
+    expect(fs.existsSync(path.resolve(__dirname, '../../public/audio/allah'))).toBe(false);
+    expect(fs.existsSync(path.resolve(__dirname, '../../public/audio/prophet'))).toBe(false);
+    expect(fs.existsSync(path.resolve(__dirname, '../../public/audio/asma_recitation.mp3'))).toBe(false);
+  });
 });

@@ -69,6 +69,7 @@ IslamicPrayer/
 ## Running the Project Locally
 
 ### 1. Frontend Setup
+
 ```bash
 # Navigate to the frontend directory
 cd frontend
@@ -84,6 +85,7 @@ npm run build
 ```
 
 ### 2. Backend Setup
+
 ```bash
 # Navigate to the backend directory
 cd backend
@@ -102,17 +104,17 @@ npm run build
 
 ## Planned Application Pages
 
-1. **Dashboard** (`/`) — Summary countdown, today's prayer tracker strip, companion quick-dock.
-2. **Prayer Times** (`/prayer-times`) — Full 12-prayer timetable (Fajr..Tahajjud), Sunni Madhhab selector (Hanafi, Shafi'i, Maliki, Hanbali).
-3. **Namaz Tracker** (`/tracker`) — Daily obligatory & voluntary prayer logger with Ada/Missed/Undo toggles.
-4. **Qaza Namaz** (`/qaza`) — Lifetime missed prayer manager, counters, and daily pace target calculator.
-5. **Prayer History** (`/history`) — 30-day consistency heatmap and streak statistics.
-6. **Notifications** (`/notifications`) — Adhan alert offsets, daily 11 PM Al-Mulk reminder, Friday Jumu'ah reminder.
-7. **Surah Al-Mulk** (`/surah-al-mulk`) — Distraction-free night audio player UI, reciters, sleep timer.
-8. **Quran** (`/quran`) — 114 Surahs directory, search, Tanzil Uthmani reading placeholder.
-9. **Azkar & Duas** (`/azkar`) — Categorized authentic supplications with Sahih references & digital Tasbeeh.
-10. **Qibla Finder** (`/qibla`) — Great-circle 242° compass ring & sensor calibration guide.
-11. **Islamic Calendar** (`/calendar`) — Monthly Hijri-Gregorian grid with moon-sighting adjustment.
-12. **Ramadan** (`/ramadan`) — Sehri & Iftar countdown cards, fasting tracker, 30-day Khatam planner.
-13. **Jumu'ah** (`/jumuah`) — Friday timetable, Surah Al-Kahf checklist, Sunnah acts checklist.
-14. **Settings** (`/settings`) — Location, Sunni Madhhab, calculation convention, 12h/24h format, theme switcher.
+1. **Dashboard** (`/`) - Summary countdown, today's prayer tracker strip, companion quick-dock.
+2. **Prayer Times** (`/prayer-times`) - Full 12-prayer timetable (Fajr..Tahajjud), Sunni Madhhab selector (Hanafi, Shafi'i, Maliki, Hanbali).
+3. **Namaz Tracker** (`/tracker`) - Daily obligatory & voluntary prayer logger with Ada/Missed/Undo toggles.
+4. **Qaza Namaz** (`/qaza`) - Lifetime missed prayer manager, counters, and daily pace target calculator.
+5. **Prayer History** (`/history`) - 30-day consistency heatmap and streak statistics.
+6. **Notifications** (`/notifications`) - Adhan alert offsets, daily 11 PM Al-Mulk reminder, Friday Jumu'ah reminder.
+7. **Surah Al-Mulk** (`/surah-al-mulk`) - Distraction-free night audio player UI, reciters, sleep timer.
+8. **Quran** (`/quran`) - 114 Surahs directory, search, Tanzil Uthmani reading placeholder.
+9. **Azkar & Duas** (`/azkar`) - Categorized authentic supplications with Sahih references & digital Tasbeeh.
+10. **Qibla Finder** (`/qibla`) - Great-circle 242° compass ring & sensor calibration guide.
+11. **Islamic Calendar** (`/calendar`) - Monthly Hijri-Gregorian grid with moon-sighting adjustment.
+12. **Ramadan** (`/ramadan`) - Sehri & Iftar countdown cards, fasting tracker, 30-day Khatam planner.
+13. **Jumu'ah** (`/jumuah`) - Friday timetable, Surah Al-Kahf checklist, Sunnah acts checklist.
+14. **Settings** (`/settings`) - Location, Sunni Madhhab, calculation convention, 12h/24h format, theme switcher.

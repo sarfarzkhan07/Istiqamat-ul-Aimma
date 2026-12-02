@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   BookOpen,
   Copy,
   Check,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
+  Star,
 } from 'lucide-react';
 import { Card } from '../common/Card';
 import { Button } from '../common/Button';
 import { Badge } from '../common/Badge';
+import { BackArrowButton } from '../common/BackArrowButton';
 import {
   SAHIH_BUKHARI_DAILY_HADITHS,
   getHadithByRef,
@@ -52,7 +52,7 @@ export const BukhariHadithReader: React.FC = () => {
   };
 
   const handleCopy = () => {
-    const textToCopy = `${currentHadith.arabicText}\n\nاردو ترجمہ (اعلیٰ حضرت امام احمد رضا خان علیہ الرحمہ):\n${currentHadith.urduTranslation}\n\nEnglish Translation:\n${currentHadith.englishTranslation}\n\nReference: ${currentHadith.reference} — Page ${currentHadith.pageNumber}`;
+    const textToCopy = `${currentHadith.arabicText}\n\nاردو ترجمہ (اعلیٰ حضرت امام احمد رضا خان علیہ الرحمہ):\n${currentHadith.urduTranslation}\n\nEnglish Translation:\n${currentHadith.englishTranslation}\n\nReference: ${currentHadith.reference} - Page ${currentHadith.pageNumber}`;
     navigator.clipboard.writeText(textToCopy);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -79,7 +79,8 @@ export const BukhariHadithReader: React.FC = () => {
           gap: 12,
         }}
       >
-        <button
+        <BackArrowButton
+          label="Back"
           onClick={() => {
             if (window.history.length > 1) {
               navigate(-1);
@@ -87,17 +88,7 @@ export const BukhariHadithReader: React.FC = () => {
               navigate('/allah-names');
             }
           }}
-          className="btn btn-sm btn-outline"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            fontWeight: 600,
-          }}
-        >
-          <ArrowLeft size={16} />
-          <span>Back</span>
-        </button>
+        />
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Badge variant="gold" style={{ fontSize: '0.80rem', fontWeight: 700 }}>
@@ -175,7 +166,7 @@ export const BukhariHadithReader: React.FC = () => {
               }}
             >
               {currentHadith.bookNameEnglish}
-              {currentHadith.chapterNameEnglish && ` — ${currentHadith.chapterNameEnglish}`}
+              {currentHadith.chapterNameEnglish && ` - ${currentHadith.chapterNameEnglish}`}
             </div>
 
             <div
@@ -189,7 +180,7 @@ export const BukhariHadithReader: React.FC = () => {
               }}
             >
               {currentHadith.bookNameArabic}
-              {currentHadith.chapterNameArabic && ` — ${currentHadith.chapterNameArabic}`}
+              {currentHadith.chapterNameArabic && ` - ${currentHadith.chapterNameArabic}`}
             </div>
           </div>
         </div>
@@ -243,7 +234,7 @@ export const BukhariHadithReader: React.FC = () => {
               color: 'var(--brand-gold)',
             }}
           >
-            <Sparkles size={13} fill="currentColor" />
+            <BookOpen size={13} />
             <span>اردو ترجمہ: {currentHadith.urduTranslator}</span>
           </div>
 
@@ -346,7 +337,7 @@ export const BukhariHadithReader: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => navigate('/allah-names')}
-              icon={<Sparkles size={14} />}
+              icon={<Star size={14} />}
             >
               99 Names of Allah
             </Button>

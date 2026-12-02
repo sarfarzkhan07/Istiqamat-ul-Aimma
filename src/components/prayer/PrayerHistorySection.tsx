@@ -1,5 +1,9 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { useTrackerStore, TrackerStatus } from '../../stores/useTrackerStore.js';
+import {
+  useTrackerStore,
+  TrackerStatus,
+  getQazaRepaymentsForDate,
+} from '../../stores/useTrackerStore.js';
 import { useLocationStore } from '../../stores/useLocationStore.js';
 import { useSettingsStore } from '../../stores/useSettingsStore.js';
 import { calculatePrayerTimes } from '../../core/prayerEngine/prayerEngine.js';
@@ -16,7 +20,6 @@ import {
   Check,
   RefreshCw,
   Clock,
-  Sparkles,
   BarChart3,
   Award,
   ShieldCheck,
@@ -83,6 +86,8 @@ const getSavedCalendarState = (): SavedCalendarState => {
 
 interface PrayerHistorySectionProps {
   embedded?: boolean;
+  selectedDate?: Date;
+  onSelectDate?: (date: Date) => void;
   viewYear?: number;
   viewMonth?: number;
   onViewMonthChange?: (year: number, month: number) => void;
@@ -90,31 +95,56 @@ interface PrayerHistorySectionProps {
 
 export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
   embedded = false,
+  selectedDate: propSelectedDate,
+  onSelectDate,
   viewYear: propViewYear,
   viewMonth: propViewMonth,
   onViewMonthChange,
 }) => {
   const savedCalendarState = useMemo(() => getSavedCalendarState(), []);
 
+  // Default to propSelectedDate or Today so Daily Prayer Chart always shows live Today/Tracker data
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
-    if (savedCalendarState.selectedDate) {
-      const parts = savedCalendarState.selectedDate.split('-').map(Number);
-      if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
-        return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
-      }
+    if (propSelectedDate) {
+      return new Date(
+        propSelectedDate.getFullYear(),
+        propSelectedDate.getMonth(),
+        propSelectedDate.getDate(),
+        12,
+        0,
+        0,
+      );
     }
     return new Date();
   });
 
   const [internalViewYear, setInternalViewYear] = useState<number>(() => {
-    if (typeof savedCalendarState.viewYear === 'number') return savedCalendarState.viewYear;
+    if (propSelectedDate) return propSelectedDate.getFullYear();
     return new Date().getFullYear();
   });
 
   const [internalViewMonth, setInternalViewMonth] = useState<number>(() => {
-    if (typeof savedCalendarState.viewMonth === 'number') return savedCalendarState.viewMonth;
+    if (propSelectedDate) return propSelectedDate.getMonth() + 1;
     return new Date().getMonth() + 1; // 1-12
   });
+
+  // Sync whenever PrayerTimesPage changes selectedDate (e.g. top date navigator or Namaz Tracker)
+  const propSelectedDateStr = propSelectedDate ? getLocalDateKey(propSelectedDate) : undefined;
+  useEffect(() => {
+    if (!propSelectedDate || !propSelectedDateStr) return;
+    if (propSelectedDateStr === getLocalDateKey(selectedDate)) return;
+    const synced = new Date(
+      propSelectedDate.getFullYear(),
+      propSelectedDate.getMonth(),
+      propSelectedDate.getDate(),
+      12,
+      0,
+      0,
+    );
+    setSelectedDate(synced);
+    setInternalViewYear(synced.getFullYear());
+    setInternalViewMonth(synced.getMonth() + 1);
+  }, [propSelectedDateStr]);
 
   const [isCalendarOpen, setIsCalendarOpen] = useState<boolean>(() => {
     if (typeof savedCalendarState.isCalendarOpen === 'boolean') return savedCalendarState.isCalendarOpen;
@@ -192,9 +222,13 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
   const {
     recordsByDate,
     safarQazaByDate,
+    qazaLogs,
+    qazaCompletionsByDate,
     setPrayerStatus,
     getPrayerStatus,
     isPrayerSafarQaza,
+    markQazaAsAda,
+    getQazaCompletionInfo,
     getDateSummary,
     getMonthSummary,
   } = useTrackerStore();
@@ -209,6 +243,11 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
     selectedDateStr === todayDateStr &&
     viewYear === nowRef.getFullYear() &&
     viewMonth === nowRef.getMonth() + 1;
+
+  const qazaPaidOnDate = useMemo(
+    () => getQazaRepaymentsForDate(qazaLogs, qazaCompletionsByDate, selectedDateStr),
+    [qazaLogs, qazaCompletionsByDate, selectedDateStr, recordsByDate],
+  );
 
   const handlePrevMonth = () => {
     if (viewMonth === 1) {
@@ -239,11 +278,13 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
     setInternalViewMonth(currMonth);
     onViewMonthChange?.(currYear, currMonth);
     setSelectedDate(todayNoon);
+    onSelectDate?.(todayNoon);
   };
 
   const handleSelectDay = (year: number, month: number, day: number) => {
     const newD = new Date(year, month - 1, day, 12, 0, 0);
     setSelectedDate(newD);
+    onSelectDate?.(newD);
     if (year !== viewYear || month !== viewMonth) {
       setViewYear(year);
       setViewMonth(month);
@@ -359,8 +400,8 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
 
   /**
    * Day-by-day graph data.
-   * Bucket precedence mirrors getDateSummary() exactly — safarQaza is its own
-   * bucket, never folded into Qaza — so the graph and the stat cards agree.
+   * Bucket precedence mirrors getDateSummary() exactly - safarQaza is its own
+   * bucket, never folded into Qaza - so the graph and the stat cards agree.
    */
   const monthlyGraphPoints = useMemo(() => {
     const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
@@ -413,7 +454,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
   }, [viewYear, viewMonth, recordsByDate, safarQazaByDate, selectedDateStr]);
 
   /**
-   * Monthly adherence — denominator is ELAPSED days of the month, so a perfect
+   * Monthly adherence - denominator is ELAPSED days of the month, so a perfect
    * month on the 5th reads 100% rather than 16%. Past months use the full month.
    */
   const monthlyCompletionRate = useMemo(() => {
@@ -443,11 +484,11 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: 16,
+        gap: 20,
         width: '100%',
         maxWidth: '100%',
         boxSizing: 'border-box',
-        overflowX: 'hidden',
+        overflow: 'visible',
       }}
     >
       {/* 1. Top Summary Stat Cards */}
@@ -457,19 +498,19 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
           width: '100%',
           maxWidth: '100%',
           boxSizing: 'border-box',
-          overflow: 'hidden',
+          overflow: 'visible',
           backgroundColor: 'var(--bg-card, #131E19)',
           borderRadius: 'var(--radius-xl, 16px)',
-          border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+          border: 'none',
           padding: '14px 16px',
-          boxShadow: '0 4px 18px rgba(0,0,0,0.08)',
+          boxShadow: 'var(--neu-shadow-raised)',
         }}
       >
         <div
           className="history-compact-stats-grid"
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+            gridTemplateColumns: 'repeat(3, 1fr)',
             gap: 10,
             width: '100%',
             maxWidth: '100%',
@@ -477,135 +518,108 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
           }}
         >
           {/* Card 1: Ada */}
-          <div className="history-small-stat-card" style={{ padding: '12px 10px', minWidth: 0, overflow: 'hidden' }}>
+          <div className="history-small-stat-card card-ada" style={{ padding: '12px 8px', minWidth: 0, overflow: 'hidden' }}>
             <div className="history-small-stat-icon-wrap" style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: 'rgba(16, 185, 129, 0.12)', color: '#10B981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <CheckCircle2 size={15} />
             </div>
-            <div className="history-small-stat-value" style={{ color: 'var(--brand-primary, #10B981)', fontSize: '1.35rem', fontWeight: 800 }}>
+            <div className="history-small-stat-value" style={{ color: 'var(--status-ada, #10B981)', fontSize: '1.35rem', fontWeight: 800 }}>
               {monthSummary.ada}
             </div>
-            <span className="history-small-stat-title" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+            <span className="history-small-stat-title" style={{ fontSize: '0.70rem', fontWeight: 700, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
               Ada On-Time
             </span>
           </div>
 
           {/* Card 2: Qaza Incurred */}
-          <div className="history-small-stat-card" style={{ padding: '12px 10px', minWidth: 0, overflow: 'hidden' }}>
+          <div className="history-small-stat-card card-qaza-incurred" style={{ padding: '12px 8px', minWidth: 0, overflow: 'hidden' }}>
             <div className="history-small-stat-icon-wrap" style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: 'rgba(239, 68, 68, 0.12)', color: '#EF4444', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <RotateCcw size={15} />
             </div>
             <div className="history-small-stat-value" style={{ color: 'var(--status-missed, #EF4444)', fontSize: '1.35rem', fontWeight: 800 }}>
               {monthSummary.missed + monthSummary.qaza}
             </div>
-            <span className="history-small-stat-title" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+            <span className="history-small-stat-title" style={{ fontSize: '0.70rem', fontWeight: 700, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
               Qaza Incurred
             </span>
           </div>
 
           {/* Card 3: Safar Qaza */}
-          <div className="history-small-stat-card" style={{ padding: '12px 10px', minWidth: 0, overflow: 'hidden' }}>
+          <div className="history-small-stat-card card-safar" style={{ padding: '12px 8px', minWidth: 0, overflow: 'hidden' }}>
             <div className="history-small-stat-icon-wrap" style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: 'rgba(2, 132, 199, 0.12)', color: '#0284C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Plane size={15} />
             </div>
             <div className="history-small-stat-value" style={{ color: '#0284C7', fontSize: '1.35rem', fontWeight: 800 }}>
               {monthSummary.safar + monthSummary.safarQaza}
             </div>
-            <span className="history-small-stat-title" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+            <span className="history-small-stat-title" style={{ fontSize: '0.70rem', fontWeight: 700, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
               Safar Qaza
             </span>
           </div>
 
-          {/* Card 4: Qaza Balance */}
-          <div className="history-small-stat-card" style={{ padding: '12px 10px', minWidth: 0, overflow: 'hidden' }}>
+          {/* Card 4: 40-Day Namaz Streak (1 card size on Row 2) */}
+          <div className="history-small-stat-card card-active-streak" style={{ padding: '12px 8px', minWidth: 0, overflow: 'hidden' }}>
+            <div className="history-small-stat-icon-wrap" style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: 'rgba(245, 158, 11, 0.14)', color: '#F59E0B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Flame size={15} />
+            </div>
+            <div className="history-small-stat-value" style={{ color: '#F59E0B', fontSize: '1.35rem', fontWeight: 800 }}>
+              {streakInfo.currentStreak} <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)' }}>/ 40 d</span>
+            </div>
+            <span className="history-small-stat-title" style={{ fontSize: '0.70rem', fontWeight: 700, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+              Active Streak
+            </span>
+          </div>
+
+          {/* Card 5: Qaza Balance (2 cards size on Row 2) */}
+          <div className="history-small-stat-card card-qaza-balance" style={{ padding: '12px 14px', minWidth: 0, overflow: 'hidden' }}>
             <div className="history-small-stat-icon-wrap" style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: 'rgba(212, 175, 55, 0.14)', color: '#D4AF37', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Award size={15} />
             </div>
             <div className="history-small-stat-value" style={{ color: 'var(--brand-gold, #D4AF37)', fontSize: '1.35rem', fontWeight: 800 }}>
               {monthSummary.qazaRemaining}
             </div>
-            <span className="history-small-stat-title" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+            <span className="history-small-stat-title" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
               Qaza Balance
-            </span>
-          </div>
-
-          {/* Card 5: 40-Day Namaz Streak */}
-          <div className="history-small-stat-card" style={{ padding: '12px 10px', minWidth: 0, overflow: 'hidden' }}>
-            <div className="history-small-stat-icon-wrap" style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: 'rgba(245, 158, 11, 0.14)', color: '#F59E0B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Flame size={15} />
-            </div>
-            <div className="history-small-stat-value" style={{ color: '#F59E0B', fontSize: '1.35rem', fontWeight: 800 }}>
-              {streakInfo.currentStreak} <span style={{ fontSize: '0.80rem', fontWeight: 600, color: 'var(--text-muted)' }}>/ 40 d</span>
-            </div>
-            <span className="history-small-stat-title" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-              Active Streak
             </span>
           </div>
         </div>
       </div>
 
-      {/* 2. 40-Day Namaz Streak Challenge Banner */}
-      <div
-        className="history-streak-card"
-        style={{
-          width: '100%',
-          maxWidth: '100%',
-          boxSizing: 'border-box',
-          overflow: 'hidden',
-          backgroundColor: 'var(--bg-card, #131E19)',
-          borderRadius: 'var(--radius-xl, 16px)',
-          border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
-          padding: '16px 20px',
-          boxShadow: '0 4px 18px rgba(0,0,0,0.08)',
-          background: 'linear-gradient(135deg, rgba(30, 58, 47, 0.42) 0%, rgba(19, 30, 25, 0.95) 100%)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
+      {/* 2. 40-Day Namaz Streak Challenge Banner - Signature Emerald Green Theme */}
+      <div className="history-streak-card">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div
               style={{
-                width: 38,
-                height: 38,
+                width: 40,
+                height: 40,
                 borderRadius: 12,
-                backgroundColor: 'rgba(245, 158, 11, 0.16)',
-                color: '#F59E0B',
+                backgroundColor: 'rgba(212, 175, 55, 0.22)',
+                color: 'var(--brand-gold, #F3C64F)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
+                boxShadow: 'var(--neu-shadow-raised-sm)',
               }}
             >
-              <Flame size={20} />
+              <Flame size={22} />
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <h4 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                <h4 className="history-streak-title">
                   40-Day Namaz Streak Challenge
                 </h4>
-                <span className="font-arabic" style={{ fontSize: '0.88rem', color: 'var(--brand-gold, #D4AF37)', fontWeight: 600 }}>
-                  (چلہ استقامت نماز)
+                <span className="font-arabic" style={{ fontSize: '0.92rem', color: 'var(--brand-gold, #D4AF37)', fontWeight: 700 }}>
+                  (چلہ استقامت نماز — Chilla Istiqamat)
                 </span>
               </div>
-              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 2 }}>
+              <div className="history-streak-subtitle">
                 Takbeer-e-Oola Milestone • Target: 40 Consecutive Days of Prayer Fulfillment
               </div>
             </div>
           </div>
 
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '6px 14px',
-              borderRadius: 9999,
-              backgroundColor: streakInfo.currentStreak >= 40 ? 'rgba(16, 185, 129, 0.16)' : 'rgba(245, 158, 11, 0.14)',
-              border: `1px solid ${streakInfo.currentStreak >= 40 ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 158, 11, 0.28)'}`,
-              color: streakInfo.currentStreak >= 40 ? '#10B981' : '#F59E0B',
-              fontSize: '0.82rem',
-              fontWeight: 700,
-            }}
-          >
-            <Sparkles size={13} />
+          <div className="history-streak-badge">
             <span>
               {streakInfo.currentStreak >= 40
                 ? '🎉 40-Day Milestone Completed!'
@@ -616,10 +630,10 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
 
         <div style={{ marginTop: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-            <span style={{ fontSize: '0.76rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+            <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)' }}>
               Current Streak Progress: <strong style={{ color: 'var(--brand-gold, #D4AF37)' }}>{streakInfo.currentStreak}</strong> / 40 Days
             </span>
-            <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#10B981' }}>
+            <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--status-ada, #10B981)' }}>
               {streakInfo.progressPercent}% Completed
             </span>
           </div>
@@ -629,7 +643,8 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
               position: 'relative',
               width: '100%',
               height: 10,
-              backgroundColor: 'rgba(255,255,255,0.07)',
+              backgroundColor: 'var(--bg-surface-elevated)',
+              boxShadow: 'inset 1px 1px 4px rgba(0, 0, 0, 0.2)',
               borderRadius: 6,
               overflow: 'hidden',
             }}
@@ -650,25 +665,18 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
               { day: 10, label: '10 Days', subtitle: 'First Decile' },
               { day: 20, label: '20 Days', subtitle: 'Halfway Mark' },
               { day: 30, label: '30 Days', subtitle: 'Third Decile' },
-              { day: 40, label: '40 Days', subtitle: 'Chilla Complete' },
+              { day: 40, label: '40 Days', subtitle: 'Complete' },
             ].map((m) => {
               const reached = streakInfo.currentStreak >= m.day;
               return (
                 <div
                   key={m.day}
-                  style={{
-                    padding: '6px 8px',
-                    borderRadius: 8,
-                    textAlign: 'center',
-                    backgroundColor: reached ? 'rgba(16, 185, 129, 0.12)' : 'rgba(255,255,255,0.03)',
-                    border: `1px solid ${reached ? 'rgba(16, 185, 129, 0.3)' : 'rgba(255,255,255,0.05)'}`,
-                    color: reached ? '#10B981' : 'var(--text-muted)',
-                  }}
+                  className={`history-streak-decile ${reached ? 'is-reached' : ''}`}
                 >
-                  <div style={{ fontSize: '0.75rem', fontWeight: 700 }}>
+                  <div style={{ fontSize: '0.76rem', fontWeight: 700 }}>
                     {reached ? '✓ ' : ''}{m.label}
                   </div>
-                  <div style={{ fontSize: '0.62rem', opacity: 0.8 }}>
+                  <div style={{ fontSize: '0.62rem', opacity: 0.85, marginTop: 2 }}>
                     {m.subtitle}
                   </div>
                 </div>
@@ -676,18 +684,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             })}
           </div>
 
-          <div
-            style={{
-              marginTop: 12,
-              padding: '8px 12px',
-              borderRadius: 8,
-              backgroundColor: 'rgba(212, 175, 55, 0.08)',
-              borderLeft: '3px solid var(--brand-gold, #D4AF37)',
-              fontSize: '0.73rem',
-              color: 'var(--text-secondary)',
-              lineHeight: 1.5,
-            }}
-          >
+          <div className="history-streak-hadith">
             <span style={{ fontWeight: 700, color: 'var(--brand-gold, #D4AF37)' }}>Hadith Sharif: </span>
             RasoolAllah ﷺ farmate hain: <em>"Jo shakhs 40 din tak ba-jamaat takbeer-e-oola ke sath namaz ada kare, uske liye do parwane likh diye jate hain: aag se najaat aur nifaq se bari hona."</em> (Jami' at-Tirmidhi 241)
           </div>
@@ -704,9 +701,9 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
           overflow: 'hidden',
           backgroundColor: 'var(--bg-card, #131E19)',
           borderRadius: 'var(--radius-xl, 16px)',
-          border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+          border: 'none',
           padding: '18px 20px',
-          boxShadow: '0 4px 18px rgba(0,0,0,0.08)',
+          boxShadow: 'var(--neu-shadow-raised)',
         }}
       >
         <div
@@ -741,7 +738,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                 Monthly Prayer Performance & Trend Graph
               </h4>
               <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                Day-by-day fulfillment trajectory for {MONTH_NAMES[viewMonth - 1]} {viewYear}
+               {MONTH_NAMES[viewMonth - 1]} {viewYear}
               </div>
             </div>
           </div>
@@ -993,7 +990,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
           width: '100%',
           maxWidth: '100%',
           boxSizing: 'border-box',
-          overflow: 'hidden',
+          overflow: 'visible',
         }}
       >
         <div
@@ -1002,7 +999,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             width: '100%',
             maxWidth: '100%',
             boxSizing: 'border-box',
-            overflow: 'hidden',
+            overflow: 'visible',
           }}
         >
           <div
@@ -1022,8 +1019,16 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
               <h3 className="history-daily-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, textAlign: 'left', wordBreak: 'break-word' }}>
                 Daily Prayer Chart
               </h3>
-              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                Selected Date: <strong style={{ color: 'var(--text-primary)' }}>{selectedDateStr}</strong>
+              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <span>
+                  Selected Date: <strong style={{ color: 'var(--text-primary)' }}>{selectedDateStr}</strong>
+                </span>
+                {selectedDateStr === todayDateStr && (
+                  <span className="badge badge-emerald" style={{ fontSize: '0.66rem', padding: '1px 6px' }}>
+                    Today
+                  </span>
+                )}
+                {/* <span>• Synced with Namaz Tracker</span> */}
               </div>
             </div>
 
@@ -1058,7 +1063,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
 
               <div
                 className="history-daily-completed-card"
-                title={`${dateSummary.ada} of 5 prayers completed as Ada`}
+                title={`${dateSummary.ada} of 5 prayers completed as Ada (${dateSummary.safar} Safar)`}
                 style={{ padding: '6px 12px', fontSize: '0.80rem', borderRadius: 8 }}
               >
                 <span style={{ color: 'var(--brand-primary)' }}>{dateSummary.ada}</span>
@@ -1066,6 +1071,37 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
               </div>
             </div>
           </div>
+
+          {qazaPaidOnDate.length > 0 && (
+            <div
+              className="history-qaza-repaid-strip"
+              style={{
+                padding: '9px 12px',
+                borderRadius: 10,
+                backgroundColor: 'rgba(16, 185, 129, 0.10)',
+                border: '1px solid rgba(16, 185, 129, 0.28)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 8,
+                fontSize: '0.76rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--brand-primary)', fontWeight: 700 }}>
+                <CheckCircle2 size={14} />
+                <span>
+                  Qaza Namaz Prayed on {selectedDateStr === todayDateStr ? 'Today' : selectedDateStr}:{' '}
+                  {qazaPaidOnDate
+                    .map((q) => `${q.prayer.charAt(0).toUpperCase() + q.prayer.slice(1)} ×${q.count}`)
+                    .join(' • ')}
+                </span>
+              </div>
+              <span style={{ fontSize: '0.70rem', color: 'var(--text-muted)' }}>
+                Connected across Tracker &amp; Qaza Manager - already prayed
+              </span>
+            </div>
+          )}
 
           {isCalendarOpen && (
             <div
@@ -1311,12 +1347,12 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
               width: '100%',
               maxWidth: '100%',
               boxSizing: 'border-box',
-              overflow: 'hidden',
+              overflow: 'visible',
             }}
           >
             <div className="history-summary-pill" style={{ padding: '6px 8px', overflow: 'hidden' }}>
-              <span className="label" style={{ color: 'var(--brand-primary, #10B981)', fontSize: '0.72rem' }}>Ada</span>
-              <span className="val" style={{ color: 'var(--brand-primary, #10B981)', fontSize: '1.1rem', fontWeight: 800 }}>{dateSummary.ada}</span>
+              <span className="label" style={{ color: 'var(--status-ada, #10B981)', fontSize: '0.72rem' }}>Ada</span>
+              <span className="val" style={{ color: 'var(--status-ada, #10B981)', fontSize: '1.1rem', fontWeight: 800 }}>{dateSummary.ada}</span>
             </div>
             <div className="history-summary-pill" style={{ padding: '6px 8px', overflow: 'hidden' }}>
               <span className="label" style={{ color: 'var(--status-missed, #ef4444)', fontSize: '0.72rem' }}>Qaza</span>
@@ -1333,21 +1369,23 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             style={{
               display: 'flex',
               flexDirection: 'column',
-              gap: 8,
+              gap: 10,
               width: '100%',
               maxWidth: '100%',
               boxSizing: 'border-box',
-              overflow: 'hidden',
+              overflow: 'visible',
             }}
           >
             {OBLIGATORY_PRAYERS_DEF.map((prayer) => {
               const status = getPrayerStatus(selectedDateStr, prayer.id);
               const isSq = isPrayerSafarQaza(selectedDateStr, prayer.id);
+              const qazaInfo = getQazaCompletionInfo(selectedDateStr, prayer.id);
               const isAda = status === 'ADA';
               const isMissed = status === 'MISSED';
               const isSafar = status === 'SAFAR' || status === 'EXCUSED';
               const isQaza = status === 'QAZA';
               const isMarked = status !== 'NONE';
+              const isQazaPaid = isAda && Boolean(qazaInfo);
 
               const cardClasses = clsx(
                 'history-prayer-card',
@@ -1388,13 +1426,54 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                         <Clock size={14} />
                       </div>
 
-                      <div style={{ minWidth: 0 }}>
+                      <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
                         <span className="history-prayer-name" style={{ fontSize: '0.94rem', fontWeight: 800, color: 'var(--text-primary)', wordBreak: 'break-word' }}>
                           {prayer.name}
                         </span>
-                        <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginLeft: 6, fontFamily: 'var(--font-arabic)' }}>
+                        <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontFamily: 'var(--font-arabic)' }}>
                           {prayer.arabic}
                         </span>
+                        {isQazaPaid && qazaInfo && (
+                          <span
+                            className="badge badge-emerald"
+                            style={{ fontSize: '0.66rem', padding: '1px 6px' }}
+                            title={`Qaza completed on ${qazaInfo.completedAtDate} - already prayed, do not repeat`}
+                          >
+                            ✓ Qaza Prayed{qazaInfo.completedAtDate === todayDateStr ? ' Today' : ` (${qazaInfo.completedAtDate})`}
+                          </span>
+                        )}
+                        {isAda && !isQazaPaid && (
+                          <span
+                            className="badge badge-emerald"
+                            style={{ fontSize: '0.66rem', padding: '1px 6px' }}
+                            title="Logged as Ada - do not repeat"
+                          >
+                            ✓ Ada Logged
+                          </span>
+                        )}
+                        {isSq && (
+                          <span className="badge badge-gold" style={{ fontSize: '0.66rem', padding: '1px 6px' }}>
+                            Safar Mein Qaza
+                          </span>
+                        )}
+                        {isMissed && !isSq && (
+                          <span className="badge badge-red" style={{ fontSize: '0.66rem', padding: '1px 6px' }}>
+                            Missed • Qaza Due
+                          </span>
+                        )}
+                        {isQaza && !isSq && (
+                          <span
+                            className="badge"
+                            style={{
+                              fontSize: '0.66rem',
+                              padding: '1px 6px',
+                              backgroundColor: 'var(--status-qaza, #F59E0B)',
+                              color: '#ffffff',
+                            }}
+                          >
+                            Qaza Due
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -1409,7 +1488,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                       }}
                     >
                       <button
-                        className={clsx('btn btn-sm', isAda ? 'btn-primary' : 'btn-outline')}
+                        className={clsx('btn btn-sm', isAda ? 'btn-ada' : 'btn-outline')}
                         style={{ padding: '4px 10px', height: '28px', fontSize: '0.78rem', borderRadius: '7px' }}
                         onClick={() => requireAuth(() => setPrayerStatus(selectedDateStr, prayer.id, isAda ? 'NONE' : 'ADA'))}
                         title="Mark as Ada"

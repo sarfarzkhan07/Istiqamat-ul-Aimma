@@ -2,47 +2,51 @@
 
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { AppLoadingScreen } from '../components/common/AppLoadingScreen';
 
 const DynamicApp = dynamic(() => import('../App'), {
   ssr: false,
-  loading: () => (
-    <div style={{
-      display: 'flex',
-      minHeight: '100vh',
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: '#0a0f18',
-      color: '#d4af37',
-      fontFamily: 'system-ui, -apple-system, sans-serif'
-    }}>
-      <div style={{ textAlign: 'center' }}>
-        <div style={{
-          width: '48px',
-          height: '48px',
-          border: '3px solid rgba(212, 175, 55, 0.2)',
-          borderTopColor: '#d4af37',
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite',
-          margin: '0 auto 16px auto'
-        }} />
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-        <p style={{ fontSize: '18px', fontWeight: '700', letterSpacing: '0.02em', color: '#1E3A2F' }}>Istiqamat ul Aimma</p>
-        <p style={{ fontSize: '12px', color: '#6C8276', marginTop: '4px' }}>Guided by the Four Imams, refined for a disciplined life</p>
-      </div>
-    </div>
-  ),
+  loading: () => <AppLoadingScreen />,
 });
 
+const MIN_SPLASH_MS = 1400;
+const FADE_OUT_MS = 320;
+
 export default function ClientApp() {
-  const [mounted, setMounted] = useState(false);
+  const [appReady, setAppReady] = useState(false);
+  const [minDelayPassed, setMinDelayPassed] = useState(false);
+  const [fadingOut, setFadingOut] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
 
   useEffect(() => {
-    setMounted(true);
+    setAppReady(true);
+    const timer = setTimeout(() => {
+      setMinDelayPassed(true);
+    }, MIN_SPLASH_MS);
+    return () => clearTimeout(timer);
   }, []);
 
-  if (!mounted) {
-    return null;
-  }
+  useEffect(() => {
+    if (appReady && minDelayPassed && showSplash) {
+      setFadingOut(true);
+      const fadeTimer = setTimeout(() => {
+        setShowSplash(false);
+      }, FADE_OUT_MS);
+      return () => clearTimeout(fadeTimer);
+    }
+  }, [appReady, minDelayPassed, showSplash]);
 
-  return <DynamicApp />;
+  return (
+    <>
+      {appReady && <DynamicApp />}
+      {showSplash && (
+        <div
+          className={`sanctuary-splash-overlay ${fadingOut ? 'is-fading-out' : ''}`}
+          aria-hidden={!showSplash}
+        >
+          <AppLoadingScreen />
+        </div>
+      )}
+    </>
+  );
 }

@@ -3,7 +3,7 @@
  *
  * Two responsibilities, kept together so they can never drift:
  *
- * 1. LOCAL CALENDAR KEYS — YYYY-MM-DD built from local getFullYear/getMonth/
+ * 1. LOCAL CALENDAR KEYS - YYYY-MM-DD built from local getFullYear/getMonth/
  *    getDate. NEVER use `new Date().toISOString().split('T')[0]` as a
  *    "which day is this" key. toISOString() is UTC: for any timezone with a
  *    non-zero offset the returned date is the wrong calendar day for part of
@@ -13,7 +13,7 @@
  *      Asia/Kolkata      (UTC+5:30) → 00:00–05:29 local reports YESTERDAY
  *      America/New_York  (UTC−5)    → 19:00–23:59 local reports TOMORROW
  *
- * 2. TIME FORMATTING — the prayer engine computes solar times as decimal
+ * 2. TIME FORMATTING - the prayer engine computes solar times as decimal
  *    hours (e.g. 5.0833 = 05:05) and needs them as Date objects and display
  *    strings.
  */
@@ -53,7 +53,7 @@ export const isFutureDateKey = (key: string): boolean => key > getLocalDateKey()
 /**
  * Whole days between two keys (b − a).
  * Both sides are local midnight, so the raw diff can be 23h or 25h across a
- * DST transition — Math.round absorbs that and still yields 1.
+ * DST transition - Math.round absorbs that and still yields 1.
  */
 export const daysBetweenKeys = (a: string, b: string): number => {
   const da = parseLocalDateKey(a).getTime();
@@ -68,7 +68,7 @@ export const daysBetweenKeys = (a: string, b: string): number => {
 /**
  * Coerce whatever a call site hands us into a usable local Date.
  * Accepts Date, "YYYY-MM-DD", any Date-parseable string, or epoch ms.
- * Falls back to now() rather than throwing — a malformed date should degrade,
+ * Falls back to now() rather than throwing - a malformed date should degrade,
  * never crash the dashboard.
  */
 const coerceBaseDate = (value: Date | string | number | undefined): Date => {
@@ -82,7 +82,7 @@ const coerceBaseDate = (value: Date | string | number | undefined): Date => {
   }
 
   if (typeof value === 'string') {
-    // "YYYY-MM-DD" must parse as LOCAL, not UTC — `new Date('2026-11-29')`
+    // "YYYY-MM-DD" must parse as LOCAL, not UTC - `new Date('2026-11-29')`
     // would be UTC midnight and shift the day for half the planet.
     const keyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
     if (keyMatch) {

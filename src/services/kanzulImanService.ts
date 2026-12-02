@@ -173,8 +173,8 @@ export const KanzulImanService = {
         versesCount: arabicEdition.numberOfAyahs,
         revelationType: arabicEdition.revelationType,
         ayahs: combinedAyahs,
-        translatorAttribution: 'امام احمد رضا خان بریلوی (اعلیٰ حضرت رحمۃ اللہ علیہ) — کنز الایمان',
-        englishAttribution: 'English Translation of Kanz-ul-Iman — Prof. Shah Farid-ul-Haque',
+        translatorAttribution: 'امام احمد رضا خان بریلوی (اعلیٰ حضرت رحمۃ اللہ علیہ) - کنز الایمان',
+        englishAttribution: 'English Translation of Kanz-ul-Iman - Prof. Shah Farid-ul-Haque',
       };
 
       // Save to caches
@@ -208,7 +208,7 @@ export const KanzulImanService = {
             juzNumber: v.juzNumber,
             pageNumber: v.pageNumber,
           })),
-          translatorAttribution: 'امام احمد رضا خان بریلوی (اعلیٰ حضرت رحمۃ اللہ علیہ) — کنز الایمان',
+          translatorAttribution: 'امام احمد رضا خان بریلوی (اعلیٰ حضرت رحمۃ اللہ علیہ) - کنز الایمان',
           englishAttribution: 'Prof. Shah Farid-ul-Haque (Kanz-ul-Iman English Rendering)',
         };
         return result;

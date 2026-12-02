@@ -1,6 +1,7 @@
 import React from 'react';
-import { TrackerStatus } from '../../stores/useTrackerStore.js';
-import { Check, RotateCcw, Clock, RefreshCw, Plane, X } from 'lucide-react';
+import { TrackerStatus, QazaCompletionRecord } from '../../stores/useTrackerStore.js';
+import { getLocalDateKey } from '../../utils/dateUtils.js';
+import { Check, CheckCircle2, RotateCcw, Clock, RefreshCw, Plane, X } from 'lucide-react';
 import clsx from 'clsx';
 import { requireAuth } from '../../utils/requireAuth';
 
@@ -13,6 +14,8 @@ export interface PrayerStatusToggleProps {
   onStatusChange: (prayerKey: string, status: TrackerStatus) => void;
   isSafarQaza?: boolean;
   onSafarQazaChange?: (prayerKey: string, isSafarQaza: boolean) => void;
+  qazaCompletionInfo?: QazaCompletionRecord;
+  onMarkQazaPrayed?: (prayerKey: string) => void;
   isVoluntary?: boolean;
 }
 
@@ -22,6 +25,9 @@ export const PrayerStatusToggle: React.FC<PrayerStatusToggleProps> = ({
   arabicName,
   status,
   onStatusChange,
+  isSafarQaza = false,
+  qazaCompletionInfo,
+  onMarkQazaPrayed,
   isVoluntary = false,
 }) => {
   const isAda = status === 'ADA';
@@ -29,12 +35,14 @@ export const PrayerStatusToggle: React.FC<PrayerStatusToggleProps> = ({
   const isSafar = status === 'SAFAR' || status === 'EXCUSED';
   const isQaza = status === 'QAZA';
   const isMarked = status !== 'NONE';
+  const isQazaPaid = isAda && Boolean(qazaCompletionInfo);
+  const todayStr = getLocalDateKey();
 
   const getStatusColor = () => {
-    if (isAda) return 'var(--brand-primary)';
-    if (isQaza) return 'var(--status-missed, #ef4444)';
-    if (isSafar) return 'var(--status-safar, #0ea5e9)';
-    if (isMissed) return 'var(--status-missed, #ef4444)';
+    if (isAda) return 'var(--status-ada, #10B981)';
+    if (isQaza) return 'var(--status-qaza, #F59E0B)';
+    if (isSafar) return 'var(--status-safar, #0284C7)';
+    if (isMissed) return 'var(--status-missed, #EF4444)';
     return 'var(--text-muted)';
   };
 
@@ -79,7 +87,7 @@ export const PrayerStatusToggle: React.FC<PrayerStatusToggleProps> = ({
         >
           {isAda ? (
             <Check size={18} />
-          ) : isQaza ? (
+          ) : isQaza || isMissed ? (
             <RefreshCw size={16} />
           ) : isSafar ? (
             <Plane size={17} />
@@ -93,6 +101,29 @@ export const PrayerStatusToggle: React.FC<PrayerStatusToggleProps> = ({
             <span style={{ fontWeight: 'var(--weight-bold)', fontSize: 'var(--text-base)' }}>
               {displayName}
             </span>
+            {arabicName && (
+              <span className="font-arabic" style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+                {arabicName}
+              </span>
+            )}
+            {isQazaPaid && qazaCompletionInfo && (
+              <span
+                className="badge badge-emerald"
+                style={{ fontSize: '0.68rem', padding: '1px 7px' }}
+                title={`Qaza completed on ${qazaCompletionInfo.completedAtDate} - already prayed, do not repeat`}
+              >
+                ✓ Qaza Prayed{qazaCompletionInfo.completedAtDate === todayStr ? ' Today' : ` (${qazaCompletionInfo.completedAtDate})`}
+              </span>
+            )}
+            {isAda && !isQazaPaid && (
+              <span
+                className="badge badge-emerald"
+                style={{ fontSize: '0.68rem', padding: '1px 7px' }}
+                title="Already logged as Ada - do not repeat"
+              >
+                ✓ Ada Logged
+              </span>
+            )}
             {isSafar && (
               <span
                 className="prayer-safar-indicator safar-status"
@@ -103,11 +134,29 @@ export const PrayerStatusToggle: React.FC<PrayerStatusToggleProps> = ({
             )}
             {isQaza && (
               <span
-                className="badge badge-red"
-                style={{ fontSize: '0.68rem', padding: '1px 6px' }}
-                title="Qaza"
+                className="badge"
+                style={{ fontSize: '0.68rem', padding: '1px 6px', backgroundColor: 'var(--status-qaza, #F59E0B)', color: '#ffffff' }}
+                title="Pending Qaza - click Qaza Prayed once completed"
               >
-                Qaza
+                Qaza Due
+              </span>
+            )}
+            {isMissed && !isSafarQaza && (
+              <span
+                className="badge"
+                style={{ fontSize: '0.68rem', padding: '1px 6px', backgroundColor: 'var(--status-missed, #EF4444)', color: '#ffffff' }}
+                title="Missed prayer - Qaza due"
+              >
+                Missed • Qaza Due
+              </span>
+            )}
+            {isSafarQaza && (isMissed || isQaza) && (
+              <span
+                className="badge badge-gold"
+                style={{ fontSize: '0.68rem', padding: '1px 6px' }}
+                title="Missed during Safar - Qaza due"
+              >
+                Safar Mein Qaza
               </span>
             )}
           </div>
@@ -117,7 +166,7 @@ export const PrayerStatusToggle: React.FC<PrayerStatusToggleProps> = ({
       {/* Interactive Status Controls Section */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', flexShrink: 0 }}>
         <button
-          className={clsx('btn btn-sm', isAda ? 'btn-primary' : 'btn-outline')}
+          className={clsx('btn btn-sm', isAda ? 'btn-ada' : 'btn-outline')}
           style={{ padding: '4px 10px', height: 'auto', fontSize: 'var(--text-xs)' }}
           onClick={() => handleAction(isAda ? 'NONE' : 'ADA')}
         >
@@ -134,7 +183,7 @@ export const PrayerStatusToggle: React.FC<PrayerStatusToggleProps> = ({
                 fontSize: 'var(--text-xs)',
               }}
               onClick={() => handleAction(isQaza ? 'NONE' : 'QAZA')}
-              title="Qaza Prayer"
+              title="Mark as Qaza Due"
             >
               <RefreshCw size={12} /> Qaza
             </button>

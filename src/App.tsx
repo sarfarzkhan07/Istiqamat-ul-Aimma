@@ -33,7 +33,7 @@ export const App: React.FC = () => {
   return (
     <BrowserRouter>
       <AppRoutes />
-      {/* Global adhan / reminder playback banner — rendered on every route */}
+      {/* Global adhan / reminder playback banner - rendered on every route */}
       <AzaanPlaybackOverlay />
     </BrowserRouter>
   );

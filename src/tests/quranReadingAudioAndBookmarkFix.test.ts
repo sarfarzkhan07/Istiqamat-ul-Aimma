@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { useQuranStore } from '../stores/useQuranStore';
 import { MAX_MUSHAF_PAGE, getSurahByPage, getJuzByPage } from '../data/quranData';
 
-describe('Noble Quran Reading — Audio Hide & Goto Page Bookmark Responsive Verification', () => {
+describe('Noble Quran Reading - Audio Hide & Goto Page Bookmark Responsive Verification', () => {
   beforeEach(() => {
     // Reset Quran store to initial clean reading state
     useQuranStore.setState({
@@ -170,9 +170,11 @@ describe('Noble Quran Reading — Audio Hide & Goto Page Bookmark Responsive Ver
   });
 
   describe('4. Ayat Recitation & Audio Control Separation', () => {
-    it('Auto Play default is OFF', () => {
+    it('Auto Play default is ON and can be toggled OFF', () => {
       const state = useQuranStore.getState();
-      expect(state.autoPlayNext).toBe(false);
+      expect(state.autoPlayNext).toBe(true);
+      state.setAutoPlayNext(false);
+      expect(useQuranStore.getState().autoPlayNext).toBe(false);
     });
 
     it('Ayat recitation advances cleanly via playAyah without changing read mode', () => {

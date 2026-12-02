@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, memo, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import * as pdfjsLib from 'pdfjs-dist';
 import {
-  ArrowLeft,
   ZoomIn,
   ZoomOut,
   RotateCcw,
@@ -23,6 +22,7 @@ import { FatawaAlamgiriPdfService } from '../../services/fatawaAlamgiriPdfServic
 import { ReadingProgressService } from '../../services/readingProgressService';
 import { useBookReadingProgress } from '../../hooks/useBookReadingProgress';
 import { DownloadBookButton } from './DownloadBookButton';
+import { BackArrowButton } from '../common/BackArrowButton';
 
 interface ZoomOption {
   id: string;
@@ -52,7 +52,6 @@ let sessionAlamgiriZoomLevel: number | null = null;
 let sessionAlamgiriFitWidth: boolean | null = null;
 
 export const FatawaAlamgiriReader: React.FC = () => {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Active volume parameter (1 to 10)
@@ -401,31 +400,11 @@ export const FatawaAlamgiriReader: React.FC = () => {
             flexShrink: 0,
           }}
         >
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => navigate('/library/fatawa-e-alamgiri')}
+          <BackArrowButton
+            to="/library/fatawa-e-alamgiri"
+            label="Back"
             title="Back to Fatawa-e-Alamgiri Jilds"
-            aria-label="Back"
-            style={{
-              padding: '6px 14px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              color: '#38bdf8',
-              backgroundColor: 'rgba(56, 189, 248, 0.12)',
-              border: '1px solid rgba(56, 189, 248, 0.35)',
-              borderRadius: 'var(--radius-md, 8px)',
-              height: '34px',
-              fontSize: '0.85rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              flexShrink: 0,
-            }}
-          >
-            <ArrowLeft size={16} />
-            <span>Back</span>
-          </button>
+          />
         </div>
 
         {/* Right Section: Compact Fehrist, [ Page No. / Search ], [ Zoom ] & Fullscreen Controls */}
@@ -797,7 +776,7 @@ export const FatawaAlamgiriReader: React.FC = () => {
                       fontFamily: 'var(--font-urdu), var(--font-arabic), serif',
                     }}
                   >
-                    فتاویٰ عالمگیری — {volMeta.displayTitle} ({volMeta.kitabs.length} کتب)
+                    فتاویٰ عالمگیری - {volMeta.displayTitle} ({volMeta.kitabs.length} کتب)
                   </h3>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                     {volMeta.summaryUrdu}
@@ -877,7 +856,7 @@ export const FatawaAlamgiriReader: React.FC = () => {
                     fontSize: '1.05rem',
                   }}
                 >
-                  کوئی کتاب یا باب نہیں ملا — براہِ کرم دوسرا لفظ تلاش کریں۔
+                  کوئی کتاب یا باب نہیں ملا - براہِ کرم دوسرا لفظ تلاش کریں۔
                 </div>
               ) : (
                 filteredKitabs.map((item: FatawaAlamgiriKitabItem) => (

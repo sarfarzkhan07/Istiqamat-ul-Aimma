@@ -3,6 +3,7 @@ const nextConfig = {
   reactStrictMode: true,
   compress: true,
   poweredByHeader: false,
+  devIndicators: false,
   
   images: {
     formats: ['image/avif', 'image/webp'],
@@ -72,7 +73,7 @@ const nextConfig = {
         ],
       },
       {
-        source: '/(audio|pdf|bukhari|muslim|abudawud|tirmizi|fatawa|bahar|kanzuliman_english|matali_al_masarrat|fatawa_alamgiri|library)/(.*)',
+        source: '/(pdf|bukhari|muslim|abudawud|tirmizi|fatawa|bahar|kanzuliman_english|matali_al_masarrat|fatawa_alamgiri|library)/(.*)',
         headers: [
           {
             key: 'Cache-Control',
@@ -81,11 +82,29 @@ const nextConfig = {
         ],
       },
       {
-        source: '/(pdf.worker.mjs|pdf.worker.min.mjs|sw.js)',
+        source: '/audio/(.*)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=3600, must-revalidate',
+          },
+        ],
+      },
+      {
+        source: '/(pdf.worker.mjs|pdf.worker.min.mjs)',
         headers: [
           {
             key: 'Cache-Control',
             value: 'public, max-age=86400, stale-while-revalidate=604800',
+          },
+        ],
+      },
+      {
+        source: '/sw.js',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-cache, no-store, must-revalidate',
           },
         ],
       },

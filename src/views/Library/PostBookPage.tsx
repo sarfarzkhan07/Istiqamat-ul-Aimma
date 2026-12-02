@@ -5,8 +5,7 @@ import {
   Upload,
   Image as ImageIcon,
   FileText,
-  Sparkles,
-  ArrowLeft,
+  Eye,
   CheckCircle2,
   AlertCircle,
   X,
@@ -23,6 +22,7 @@ import {
   uploadBookFileToAppwrite,
   saveBookToAppwrite,
 } from '../../services/appwriteBookService';
+import { BackArrowButton } from '../../components/common/BackArrowButton';
 
 const PRESET_COVER_COLORS = [
   { name: 'Emerald & Gold', cover: '#064e3b', accent: '#f59e0b' },
@@ -81,6 +81,7 @@ export const PostBookPage: React.FC = () => {
     try {
       const res = await saveBookToAppwrite(successBook);
       if (res && res.documentId) {
+        addBook({ ...successBook, appwriteDocId: res.documentId });
         setAppwriteSaveState({
           saved: true,
           documentId: res.documentId,
@@ -308,7 +309,12 @@ export const PostBookPage: React.FC = () => {
         error: appwriteErrDetail,
       });
 
-      addBook(newBook);
+      if (createdDocId) {
+        newBook.appwriteDocId = createdDocId;
+      }
+      if (isSaved) {
+        addBook(newBook);
+      }
       setSuccessBook(newBook);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Failed to post book. Please try again.');
@@ -362,15 +368,7 @@ export const PostBookPage: React.FC = () => {
               <User size={16} />
               <span>Sign In as Master Admin</span>
             </button>
-            <button
-              type="button"
-              onClick={() => navigate('/library')}
-              className="btn btn-outline"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 20px' }}
-            >
-              <ArrowLeft size={16} />
-              <span>Back to Library</span>
-            </button>
+            <BackArrowButton to="/library" label="Back to Library" />
           </div>
         </div>
       </div>
@@ -397,15 +395,7 @@ export const PostBookPage: React.FC = () => {
           flexWrap: 'wrap',
         }}
       >
-        <button
-          type="button"
-          className="btn btn-ghost"
-          onClick={() => navigate('/library')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 14px' }}
-        >
-          <ArrowLeft size={18} />
-          <span>Back to Islamic Library</span>
-        </button>
+        <BackArrowButton to="/library" label="Back to Library" />
 
         <div
           style={{
@@ -421,7 +411,7 @@ export const PostBookPage: React.FC = () => {
             fontWeight: 'bold',
           }}
         >
-          <Sparkles size={15} />
+          <BookOpen size={15} />
           <span>Islamic Book Publisher Hub</span>
         </div>
       </div>
@@ -1534,7 +1524,7 @@ export const PostBookPage: React.FC = () => {
                 gap: 6,
               }}
             >
-              <Sparkles size={16} />
+              <Eye size={16} />
               <span>Live Library Card Preview</span>
             </div>
 

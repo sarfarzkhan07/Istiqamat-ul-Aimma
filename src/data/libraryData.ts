@@ -16,7 +16,7 @@ export const LIBRARY_CATEGORIES: CategoryMeta[] = [
     arabicName: 'تراث الإمام أحمد رضا خان',
     urduName: 'تراث اعلیٰ حضرت',
     description: 'Monumental works, translations, Fatawa, and research of Imam Ahmad Raza Khan Barelvi (Rehmatullah Alaih).',
-    iconName: 'Sparkles',
+    iconName: 'BookMarked',
     badgeColor: 'gold',
   },
   {
@@ -129,7 +129,7 @@ export const ISLAMIC_BOOKS: IslamicBook[] = [
     subcategory: 'Noble Quran Translation',
     tradition: 'Hanafi / Ahl-e-Sunnat (Alahazrat Tradition)',
     primaryLanguage: 'Urdu',
-    languagesAvailable: ['Urdu', 'Arabic', 'English'],
+    languagesAvailable: ['Urdu', 'Arabic'],
     volumeCount: 1,
     era: '1330 AH / 1911 CE',
     isFeatured: true,
@@ -159,21 +159,30 @@ export const ISLAMIC_BOOKS: IslamicBook[] = [
   },
 ];
 
+export const PINNED_LIBRARY_BOOK_IDS = ['kanzul-iman'] as const;
+
+/**
+ * Orders books so backend-pinned entries (such as Kanzul Iman) appear first
+ * while preserving the existing order of all remaining books.
+ */
+export function sortLibraryBooksWithPinned<T extends { id?: string; bookId?: string; $id?: string }>(
+  books: T[],
+  pinnedIds: readonly string[] = PINNED_LIBRARY_BOOK_IDS
+): T[] {
+  if (!books || books.length <= 1) return [...(books || [])];
+
+  const priorityMap = new Map<string, number>();
+  pinnedIds.forEach((id, idx) => priorityMap.set(id, idx));
+
+  const resolvePriority = (item: T) => {
+    const key = item.id || item.bookId || item.$id || '';
+    return priorityMap.has(key) ? priorityMap.get(key)! : Number.MAX_SAFE_INTEGER;
+  };
+
+  return [...books].sort((a, b) => resolvePriority(a) - resolvePriority(b));
+}
+
 export function getBookById(id: string): IslamicBook | undefined {
-  if (id === 'kanzul-iman-english' || id === 'kanzuliman-english') {
-    const base = ISLAMIC_BOOKS.find((b) => b.id === 'kanzul-iman');
-    if (base) {
-      return {
-        ...base,
-        id: 'kanzul-iman-english',
-        title: 'Kanzul Iman — English Translation',
-        urduTitle: 'کنز الایمان (انگریزی ترجمہ)',
-        primaryLanguage: 'English',
-        volumeCount: 1,
-        coverImage: CLOUD_KANZUL_IMAN_ENGLISH_COVER_URL,
-      };
-    }
-  }
   return ISLAMIC_BOOKS.find((book) => book.id === id);
 }
 

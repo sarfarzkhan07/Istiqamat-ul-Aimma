@@ -145,7 +145,7 @@ describe('Daily Hadith Card & Dashboard Verification', () => {
 
     // Preserves other features
     expect(dashboardCode).toContain('<NextPrayerHero');
-    expect(dashboardCode).toContain('Qibla Finder');
+    expect(dashboardCode).toContain('Prayer Times');
     expect(dashboardCode).toContain('Noble Quran');
     expect(dashboardCode).toContain('Surah Al-Mulk');
     expect(dashboardCode).toContain('Azkar & Duas');
@@ -199,14 +199,14 @@ describe('Daily Hadith Card & Dashboard Verification', () => {
     });
   });
 
-  it('11. Verifies "Purity of the Heart (طہارتِ قلب اور باطن)" Hadith 52 exists with exact mapping', () => {
+  it('11. Verifies "Purity of the Heart" Hadith 52 exists with exact mapping', () => {
     const heartHadith = SAHIH_BUKHARI_DAILY_HADITHS.find(
       (h) => h.theme.includes('Purity of the Heart') || h.hadithNumber === 52
     );
 
     expect(heartHadith).toBeDefined();
     expect(heartHadith?.hadithNumber).toBe(52);
-    expect(heartHadith?.theme).toBe('Purity of the Heart (طہارتِ قلب اور باطن)');
+    expect(heartHadith?.theme).toBe('Purity of the Heart');
     expect(heartHadith?.pageNumber).toBe(13);
     expect(heartHadith?.libraryReadUrl).toBe('/library/sahih-al-bukhari/read?page=13&hadith=52');
     expect(heartHadith?.arabicText).toContain('أَلاَ وَهِيَ القَلْبُ');

@@ -448,8 +448,8 @@ export const KANZUL_IMAN_FEATURED_SURAHS: Record<number, KanzulImanVerse[]> = {
       verseKey: '67:3',
       arabicText: 'الَّذِي خَلَقَ سَبْعَ سَمَاوَاتٍ طِبَاقًا مَّا تَرَىٰ فِي خَلْقِ الرَّحْمَٰنِ مِن تَفَاوُتٍ فَارْجِعِ الْبَصَرَ هَلْ تَرَىٰ مِن فُطُورٍ',
       kanzulImanUrdu: 'جس نے سات آسمان اوپر تلے بنائے، تو رحمن کی کاریگری میں کوئی نقص نہ دیکھے گا، تو پھر نگاہ دوڑا کیا تجھے کوئی شگاف نظر آتا ہے',
-      kanzulImanEnglish: 'The One Who created seven heavens layered one above another; you will see no flaw in the creation of the Most Gracious; so turn your gaze again — do you see any fault?',
-      englishMeaning: 'The One Who created seven heavens layered one above another; you will see no flaw in the creation of the Most Gracious; so turn your gaze again — do you see any fault?',
+      kanzulImanEnglish: 'The One Who created seven heavens layered one above another; you will see no flaw in the creation of the Most Gracious; so turn your gaze again - do you see any fault?',
+      englishMeaning: 'The One Who created seven heavens layered one above another; you will see no flaw in the creation of the Most Gracious; so turn your gaze again - do you see any fault?',
     },
   ],
 };

@@ -21,7 +21,7 @@ Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
 });
 
-describe('Phase 2 — Tasbeeh Counter Upgrade', () => {
+describe('Phase 2 - Tasbeeh Counter Upgrade', () => {
   beforeEach(() => {
     localStorageMock.clear();
     vi.clearAllMocks();

@@ -1,5 +1,5 @@
 /**
- * ISLAMIC PRAYER — PRAYER AZAAN & 15-MINUTE ISLAMIC REMINDER SCHEDULER
+ * ISLAMIC PRAYER - PRAYER AZAAN & 15-MINUTE ISLAMIC REMINDER SCHEDULER
  * ==============================================================================
  * Production-ready, location-reactive, Sunni Madhhab-compliant automated scheduler
  * for full authentic Azaan audio and gentle 15-minute Islamic Namaz reminders.
@@ -21,8 +21,8 @@ export interface ScheduledEventInfo {
   status: 'PENDING' | 'TRIGGERED' | 'EXPIRED';
 }
 
-const AZAAN_AUDIO_SRC = '/audio/madina_azaan.mp3';
-const REMINDER_AUDIO_SRC = '/audio/namaz_reminder.mp3';
+const AZAAN_AUDIO_SRC = '/audio/madina_azaan.mp3?v=20261201';
+const REMINDER_AUDIO_SRC = '/audio/madina_azaan.mp3?v=20261201';
 
 class AzaanSchedulerService {
   private static instance: AzaanSchedulerService;
@@ -245,36 +245,7 @@ class AzaanSchedulerService {
         }
       }
 
-      // -------------------------------------------------------------
-      // 2. 15-MINUTE ISLAMIC REMINDER SCHEDULING
-      // -------------------------------------------------------------
-      if (prefs.reminder15MinEnabled ?? true) {
-        if (reminderTime > now && !this.triggeredEventIds.has(reminderEventId)) {
-          const delay = reminderTime.getTime() - now.getTime();
-          const timerId = (setFn as any)(() => {
-            this.trigger15MinReminder(prayerItem.name, prayerKey, reminderEventId);
-          }, delay);
-
-          this.activeTimers.push(timerId);
-          this.currentScheduledEvents.push({
-            id: reminderEventId,
-            prayerKey,
-            prayerName: prayerItem.name,
-            type: 'REMINDER_15MIN',
-            scheduledTime: reminderTime,
-            status: 'PENDING',
-          });
-        } else {
-          this.currentScheduledEvents.push({
-            id: reminderEventId,
-            prayerKey,
-            prayerName: prayerItem.name,
-            type: 'REMINDER_15MIN',
-            scheduledTime: reminderTime,
-            status: this.triggeredEventIds.has(reminderEventId) ? 'TRIGGERED' : 'EXPIRED',
-          });
-        }
-      }
+      // 15-minute reminder scheduling removed per user request
     }
   }
 
@@ -305,7 +276,7 @@ class AzaanSchedulerService {
 
     // 3. Dispatch OS / Browser Notification
     const title = `🕌 ${prayerName} Prayer Time`;
-    const body = `Namaz ka waqt ho gaya hai. (${prayerName} Prayer Time — Masjid an-Nabawi ﷺ Azaan)`;
+    const body = `Namaz ka waqt ho gaya hai. (${prayerName} Prayer Time - Azaan)`;
     this.sendNotification(title, body, `azaan-${prayerKey}`);
   }
 
@@ -335,8 +306,8 @@ class AzaanSchedulerService {
     }
 
     // 3. Dispatch OS / Browser Notification
-    const title = `🕌 ${prayerName} — 15-Min Reminder`;
-    const body = `Hayya 'alas-Salah, Hayya 'alal-Falah. (${prayerName} Prayer — 15 minutes after Azaan)`;
+    const title = `🕌 ${prayerName} - 15-Min Reminder`;
+    const body = `Hayya 'alas-Salah, Hayya 'alal-Falah. (${prayerName} Prayer - 15 minutes after Azaan)`;
     this.sendNotification(title, body, `reminder15-${prayerKey}`);
   }
 
@@ -379,7 +350,7 @@ class AzaanSchedulerService {
             useNotificationStore.getState().setAzaanAudioBlocked(false);
           })
           .catch((err) => {
-            // Autoplay blocked — the overlay shows "Tap to play"
+            // Autoplay blocked - the overlay shows "Tap to play"
             console.warn('[AzaanScheduler] Audio autoplay blocked by browser policy:', err?.message);
             useNotificationStore.getState().setAzaanAudioBlocked(true);
           });

@@ -4,7 +4,7 @@ import '../styles/main.css';
 
 export const metadata: Metadata = {
   title: 'Istiqamat ul Aimma | Guided by the Four Imams, refined for a disciplined life',
-  description: 'Istiqamat ul Aimma — Guided by the Four Imams, refined for a disciplined life. Complete authentic Islamic web application with high-precision prayer times, Quran recitation, multi-volume Hadith & Fiqh library, Qibla compass, and Islamic tools.',
+  description: 'Istiqamat ul Aimma - Guided by the Four Imams, refined for a disciplined life. Complete authentic Islamic web application with high-precision prayer times, Quran recitation, multi-volume Hadith & Fiqh library, Qibla compass, and Islamic tools.',
   keywords: [
     'Istiqamat ul Aimma',
     'Guided by the Four Imams',
@@ -61,6 +61,11 @@ export default function RootLayout({
     <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem('islamic_prayer_theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}`,
+          }}
+        />
       </head>
       <body suppressHydrationWarning>
         {children}

@@ -10,42 +10,43 @@ describe('Phase 4: Islamic Library UI Refinement (Symmetry, Grid, Spacing & Layo
     const cssContent = fs.readFileSync(cssPath, 'utf-8');
 
     expect(cssContent).toContain('.library-book-grid {');
-    // Desktop default: 3 columns with 24px gap
-    expect(cssContent).toMatch(/grid-template-columns:\s*repeat\(3,\s*1fr\)/);
-    expect(cssContent).toMatch(/gap:\s*24px/);
-    // Wide desktop: 4 columns
-    expect(cssContent).toMatch(/@media\s*\(min-width:\s*1440px\)[\s\S]*?grid-template-columns:\s*repeat\(4,\s*1fr\)/);
-    // Tablet: 2 columns with 16px gap
-    expect(cssContent).toMatch(/@media\s*\(max-width:\s*1024px\)[\s\S]*?grid-template-columns:\s*repeat\(2,\s*1fr\)/);
-    // Mobile: 1 column with 16px gap
-    expect(cssContent).toMatch(/@media\s*\(max-width:\s*640px\)[\s\S]*?grid-template-columns:\s*1fr/);
+    // Desktop default: 4 columns with compact 16px gap
+    expect(cssContent).toMatch(/grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
+    expect(cssContent).toMatch(/gap:\s*16px/);
+    // Wide desktop: 5 columns
+    expect(cssContent).toMatch(/@media\s*\(min-width:\s*1440px\)[\s\S]*?grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+    // Tablet: 3 columns with 12px gap
+    expect(cssContent).toMatch(/@media\s*\(max-width:\s*1024px\)[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+    // Mobile: 2 compact books per line
+    expect(cssContent).toMatch(/@media\s*\(max-width:\s*640px\)[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
     // Stretch items to ensure equal row height
     expect(cssContent).toContain('align-items: stretch;');
   });
 
-  it('2. Verifies BookCard has uniform height, aligned baselines, and text line-clamping', () => {
+  it('2. Verifies BookCard uses compact semantic layout classes with uniform baselines and silent pinning', () => {
     const cardPath = path.join(rootDir, 'src/components/library/BookCard.tsx');
     const cardContent = fs.readFileSync(cardPath, 'utf-8');
+    const cssPath = path.join(rootDir, 'src/styles/components.css');
+    const cssContent = fs.readFileSync(cssPath, 'utf-8');
 
     // Height 100% and space-between layout
     expect(cardContent).toContain("height: '100%'");
     expect(cardContent).toContain("justifyContent: 'space-between'");
 
-    // Fixed 96x132 cover image proportion to prevent layout shift
-    expect(cardContent).toContain('width: 96');
-    expect(cardContent).toContain('height: 132');
-    expect(cardContent).toContain('backgroundColor: \'var(--bg-surface-elevated)\'');
+    // Compact responsive classes
+    expect(cardContent).toContain('className="book-card-cover-wrap"');
+    expect(cardContent).toContain('className="book-card-title"');
+    expect(cardContent).toContain('className="font-urdu book-card-urdu"');
+    expect(cardContent).toContain('className="book-card-author"');
 
-    // Title line clamping (2 lines) and minHeight
-    expect(cardContent).toContain('WebkitLineClamp: 2');
-    expect(cardContent).toContain("minHeight: '2.7em'");
+    // No pinned / special book badge on BookCard
+    expect(cardContent).not.toContain('Pinned');
+    expect(cardContent).not.toContain('Special Book');
 
-    // Urdu title reserved baseline
-    expect(cardContent).toContain("minHeight: '1.6em'");
-
-    // Writer single-line truncation
-    expect(cardContent).toContain("textOverflow: 'ellipsis'");
-    expect(cardContent).toContain("whiteSpace: 'nowrap'");
+    // CSS enforces 2-line title clamp and writer ellipsis truncation
+    expect(cssContent).toContain('-webkit-line-clamp: 2;');
+    expect(cssContent).toContain('text-overflow: ellipsis;');
+    expect(cssContent).toContain('white-space: nowrap;');
   });
 
   it('3. Verifies LibrarySearchBar aligns to the 44px height and uniform spacing scale', () => {

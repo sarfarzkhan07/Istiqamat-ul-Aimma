@@ -30,7 +30,7 @@ export interface NotificationSettingsState {
 /* ============================================================================
    LIVE AZAAN PLAYBACK STATE
    Written by azaanScheduler, read by <AzaanPlaybackOverlay /> and the
-   Notifications page. Never persisted — audio dies with the tab.
+   Notifications page. Never persisted - audio dies with the tab.
    ========================================================================== */
 
 export type AzaanPlaybackKind = 'AZAAN' | 'REMINDER_15MIN';
@@ -43,7 +43,7 @@ export interface AzaanPlaybackState {
   prayerName: string | null;
   source: AzaanPlaybackSource | null;
   startedAt: number | null;
-  /** Browser blocked autoplay — the user must tap Play. */
+  /** Browser blocked autoplay - the user must tap Play. */
   audioBlocked: boolean;
 }
 
@@ -250,14 +250,14 @@ export const useNotificationStore = create<NotificationStoreState>((set, get) =>
       try {
         if ('serviceWorker' in navigator) {
           const reg = await navigator.serviceWorker.ready;
-          reg.showNotification('Islamic Prayer — Test Notification', {
+          reg.showNotification('Islamic Prayer - Test Notification', {
             body: 'Notifications are working! You will receive daily prayer and Surah reminders.',
             icon: '/favicon.svg',
             tag: 'test-notification',
           });
           return true;
         } else {
-          new Notification('Islamic Prayer — Test Notification', {
+          new Notification('Islamic Prayer - Test Notification', {
             body: 'Notifications are working! You will receive daily prayer and Surah reminders.',
             icon: '/favicon.svg',
           });

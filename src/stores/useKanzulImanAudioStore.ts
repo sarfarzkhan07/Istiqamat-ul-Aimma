@@ -1,5 +1,5 @@
 /**
- * Kanzul Iman Translation & Recitation Audio Store — Single Source of Truth Engine
+ * Kanzul Iman Translation & Recitation Audio Store - Single Source of Truth Engine
  * ==============================================================================
  * Guarantees authentic playback:
  * Urdu: Complete Authentic Kanz-ul-Iman (Ala Hazrat Imam Ahmad Raza Khan) from

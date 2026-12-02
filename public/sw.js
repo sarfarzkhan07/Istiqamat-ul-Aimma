@@ -1,7 +1,7 @@
-// Islamic Prayer Service Worker (Phase 5 — Web Push & PWA Offline Support)
+// Islamic Prayer Service Worker (Phase 5 - Web Push & PWA Offline Support)
 
-const CACHE_NAME = 'islamic-prayer-v5';
-const QURAN_IMAGE_CACHE = 'quran-mushaf-images-v1';
+const CACHE_NAME = 'islamic-prayer-v8';
+const QURAN_IMAGE_CACHE = 'quran-mushaf-images-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -11,8 +11,6 @@ self.addEventListener('install', (event) => {
         '/index.html',
         '/favicon.svg',
         '/manifest.json',
-        '/audio/madina_azaan.mp3',
-        '/audio/namaz_reminder.mp3',
       ]);
     })
   );
@@ -37,10 +35,15 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  // Fast Cache-First strategy for Quran Mushaf page images (Pages 2-611)
+  // Never intercept PDF files or HTTP Range requests (206 Partial Content) so pdf.js streaming works reliably
+  if (event.request.headers.has('range') || url.pathname.toLowerCase().endsWith('.pdf')) {
+    return;
+  }
+
+  // Fast Cache-First strategy for Quran Mushaf page images
   if (
     (url.hostname.includes('archive.org') && url.pathname.includes('QuranMajeed-15Lines-PakistaniPrint')) ||
-    url.pathname.startsWith('/quran/')
+    (url.pathname.startsWith('/quran/') && !url.pathname.toLowerCase().endsWith('.pdf'))
   ) {
     event.respondWith(
       caches.open(QURAN_IMAGE_CACHE).then(async (cache) => {

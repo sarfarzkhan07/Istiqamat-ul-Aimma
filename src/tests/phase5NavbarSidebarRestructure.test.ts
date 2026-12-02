@@ -58,7 +58,10 @@ describe('Phase 5: Navbar & Sidebar Restructure Verification', () => {
     // Standard sidebar labels mapped in getBreadcrumbTitle
     expect(headerContent).toContain("'Dashboard'");
     expect(headerContent).toContain("'Prayer Times'");
+    expect(headerContent).toContain("'Namaz Tracker'");
+    expect(headerContent).toContain("'Prayer History'");
     expect(headerContent).toContain("'Qaza Namaz'");
+    expect(headerContent).toContain("Jumu'ah Specials");
     expect(headerContent).toContain("'Holy Quran'");
     expect(headerContent).toContain("'Surah Al-Mulk'");
     expect(headerContent).toContain("'Surah Al-Kahf'");
@@ -93,8 +96,20 @@ describe('Phase 5: Navbar & Sidebar Restructure Verification', () => {
     expect(drawerContent).toContain('Dashboard');
     expect(drawerContent).toContain('Namaz');
     expect(drawerContent).toContain('Prayer Times');
-    expect(drawerContent).toContain("Jumu'ah Specials");
+    expect(drawerContent).toContain('Namaz Tracker');
+    expect(drawerContent).toContain('Prayer History');
     expect(drawerContent).toContain('Qaza Namaz');
+    expect(drawerContent).toContain("Jumu'ah Specials");
+
+    const dPrayer = drawerContent.indexOf("label: 'Prayer Times'");
+    const dTracker = drawerContent.indexOf("label: 'Namaz Tracker'");
+    const dHistory = drawerContent.indexOf("label: 'Prayer History'");
+    const dQaza = drawerContent.indexOf("label: 'Qaza Namaz'");
+    const dJumuah = drawerContent.indexOf("label: \"Jumu'ah Specials\"");
+    expect(dTracker).toBeGreaterThan(dPrayer);
+    expect(dHistory).toBeGreaterThan(dTracker);
+    expect(dQaza).toBeGreaterThan(dHistory);
+    expect(dJumuah).toBeGreaterThan(dQaza);
     expect(drawerContent).toContain('Holy Quran');
     expect(drawerContent).toContain('Special Surah');
     expect(drawerContent).toContain('Surah Al-Mulk');

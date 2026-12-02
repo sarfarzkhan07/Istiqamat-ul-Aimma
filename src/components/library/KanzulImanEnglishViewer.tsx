@@ -1034,7 +1034,7 @@ const KanzulImanEnglishPageCard: React.FC<KanzulImanEnglishPageCardProps> = memo
             <img
               ref={imgRef}
               src={imageUrl}
-              alt={`The Holy Qur'an — Kanzul Iman (English Translation) - ${bannerTitle}`}
+              alt={`The Holy Qur'an - Kanzul Iman (English Translation) - ${bannerTitle}`}
               loading={isNearbyInitial || isCurrent ? 'eager' : 'lazy'}
               decoding="async"
               fetchPriority={isCurrent ? 'high' : 'auto'}

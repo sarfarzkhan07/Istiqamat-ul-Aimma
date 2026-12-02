@@ -335,7 +335,7 @@ export const GlobalMiniKanzulImanPlayer: React.FC = () => {
               className="mini-player-arabic kanzul-arabic"
               dir="rtl"
               style={{
-                fontFamily: "'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', 'Traditional Arabic', serif",
+                fontFamily: "var(--font-arabic, 'IndoPak Quran', 'Amiri Quran', 'Amiri', 'Scheherazade New', serif)",
                 fontSize: '1.08rem',
                 lineHeight: 1.4,
                 whiteSpace: 'nowrap',

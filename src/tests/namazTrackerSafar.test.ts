@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useTrackerStore } from '../stores/useTrackerStore';
 
-describe('Namaz Tracker — Safar and Safar Mein Qaza Functionality', () => {
+describe('Namaz Tracker - Safar and Safar Mein Qaza Functionality', () => {
   const testDate = '2026-09-13';
 
   beforeEach(() => {

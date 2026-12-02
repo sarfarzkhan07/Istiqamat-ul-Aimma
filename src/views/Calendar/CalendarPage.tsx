@@ -135,7 +135,7 @@ export const CalendarPage: React.FC = () => {
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: 'var(--space-6)',
+        gap: 'var(--space-4)',
         maxWidth: 1200,
         margin: '0 auto',
         width: '100%',
@@ -143,33 +143,21 @@ export const CalendarPage: React.FC = () => {
         padding: '0 2px',
       }}
     >
-      {/* 1. Centered Islamic Calendar Title Card with Quick Close Action */}
+      {/* 1. Slim Top Strip with Quick Close Action */}
       <div
         style={{
           display: 'flex',
-          justifyContent: 'center',
+          justifyContent: 'space-between',
           alignItems: 'center',
           width: '100%',
-          position: 'relative',
         }}
       >
-        <div className="calendar-title-badge-card">
-          <Calendar size={22} style={{ color: 'var(--brand-gold)' }} />
-          <h1
-            style={{
-              margin: 0,
-              fontSize: 'clamp(1.35rem, 3.2vw, 1.8rem)',
-              fontWeight: 800,
-              color: 'var(--text-primary)',
-              letterSpacing: '-0.02em',
-              lineHeight: 1.2,
-            }}
-          >
-            Islamic Calendar
-          </h1>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--brand-gold)', fontSize: '0.88rem', fontWeight: 700 }}>
+          <Calendar size={16} />
+          <span>{hijriMonthLabel}</span>
         </div>
 
-        {/* Quick Close Button — Restores Previous Page or Sanctuary Dashboard */}
+        {/* Quick Close Button - Restores Previous Page or Sanctuary Dashboard */}
         <button
           type="button"
           onClick={() => {
@@ -185,10 +173,8 @@ export const CalendarPage: React.FC = () => {
           aria-label="Close Calendar"
           title="Close Calendar"
           style={{
-            position: 'absolute',
-            right: 0,
-            width: 38,
-            height: 38,
+            width: 34,
+            height: 34,
             borderRadius: '50%',
             backgroundColor: 'var(--bg-surface)',
             border: 'none',
@@ -201,12 +187,12 @@ export const CalendarPage: React.FC = () => {
             transition: 'all 0.15s ease',
           }}
         >
-          <X size={18} strokeWidth={2.4} />
+          <X size={16} strokeWidth={2.4} />
         </button>
       </div>
 
-      {/* Monthly Calendar Card — Fitted completely within card boundaries without edge clipping */}
-      <Card style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box', overflow: 'hidden', padding: 'clamp(14px, 2vw, 24px)' }}>
+      {/* Monthly Calendar Card - Fitted completely within card boundaries without edge clipping */}
+      <Card style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box', overflow: 'visible', padding: 'clamp(14px, 2vw, 24px)' }}>
         {/* Month Header, Selectors & Navigation Controls */}
         <div
           style={{
@@ -429,7 +415,7 @@ export const CalendarPage: React.FC = () => {
                     Select Date ({SHORT_MONTH_NAMES[currentMonth - 1]} {currentYear})
                   </div>
 
-                  {/* Single Weekday Header Row (Sun, Mon, Tue, Wed, Thu, Fri, Sat — only once!) */}
+                  {/* Single Weekday Header Row (Sun, Mon, Tue, Wed, Thu, Fri, Sat - only once!) */}
                   <div
                     style={{
                       display: 'grid',
@@ -707,7 +693,7 @@ export const CalendarPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Days of Week Header — Neumorphic card pills matching date grid columns with current day highlight */}
+        {/* Days of Week Header - Neumorphic card pills matching date grid columns with current day highlight */}
         <div
           style={{
             display: 'grid',
@@ -735,7 +721,7 @@ export const CalendarPage: React.FC = () => {
           })}
         </div>
 
-        {/* Calendar Grid — Uses minmax(0, 1fr) so grid never expands past card boundaries */}
+        {/* Calendar Grid - Uses minmax(0, 1fr) so grid never expands past card boundaries */}
         <div
           style={{
             display: 'grid',
@@ -756,7 +742,7 @@ export const CalendarPage: React.FC = () => {
             />
           ))}
 
-          {/* Calendar Day Boxes — Numbers and text distinctly separated with prominent Today highlight */}
+          {/* Calendar Day Boxes - Numbers and text distinctly separated with prominent Today highlight */}
           {calendarGrid.days.map((day) => {
             const isToday = day.gregorianDate === todayStr;
             const isSelected = selectedDateStr === day.gregorianDate;

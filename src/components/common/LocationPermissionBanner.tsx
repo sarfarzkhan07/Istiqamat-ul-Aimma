@@ -33,11 +33,12 @@ export const LocationPermissionBanner: React.FC<LocationPermissionBannerProps> =
         flexWrap: 'wrap',
         gap: 'var(--space-3)',
         padding: '12px 20px',
-        backgroundColor: 'rgba(30, 58, 47, 0.06)',
+        backgroundColor: 'var(--bg-card)',
         borderRadius: 16,
-        border: '1px solid rgba(30, 58, 47, 0.12)',
+        border: '1px solid var(--border-default)',
         position: 'relative',
         animation: 'fadeIn 0.3s ease',
+        boxShadow: 'var(--neu-shadow-raised-sm)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: '1 1 320px' }}>
@@ -46,8 +47,8 @@ export const LocationPermissionBanner: React.FC<LocationPermissionBannerProps> =
             width: 38,
             height: 38,
             borderRadius: '50%',
-            backgroundColor: 'rgba(30, 58, 47, 0.12)',
-            color: '#1E3A2F',
+            backgroundColor: 'rgba(16, 185, 129, 0.12)',
+            color: 'var(--brand-primary, #10B981)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

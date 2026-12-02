@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
+import { BackArrowButton } from '../../components/common/BackArrowButton';
 import { useNotificationStore } from '../../stores/useNotificationStore.js';
 import { usePrayerTimes } from '../../hooks/usePrayerTimes.js';
 import { azaanScheduler, ScheduledEventInfo } from '../../core/azaan/azaanScheduler.js';
@@ -14,7 +14,6 @@ import {
   Play,
   Square,
   Check,
-  Sparkles,
   Clock,
   Radio,
   Flame,
@@ -38,7 +37,6 @@ export const NotificationsPage: React.FC = () => {
 
   const [testSent, setTestSent] = useState(false);
   const [isPlayingAzaan, setIsPlayingAzaan] = useState(false);
-  const [isPlayingReminder, setIsPlayingReminder] = useState(false);
   const [simulationActive, setSimulationActive] = useState(false);
   const [simCountdown, setSimCountdown] = useState<number | null>(null);
   const [simMessage, setSimMessage] = useState<string | null>(null);
@@ -64,14 +62,6 @@ export const NotificationsPage: React.FC = () => {
 
   const handleAzaanVolume = (azaanVolume: number) => {
     updatePreferences({ azaanVolume });
-  };
-
-  const handleToggle15MinReminder = (reminder15MinEnabled: boolean) => {
-    updatePreferences({ reminder15MinEnabled });
-  };
-
-  const handleReminderVolume = (reminderVolume: number) => {
-    updatePreferences({ reminderVolume });
   };
 
   const handleToggleMulk = (enabled: boolean) => {
@@ -110,27 +100,14 @@ export const NotificationsPage: React.FC = () => {
       azaanScheduler.stopAudio();
       setIsPlayingAzaan(false);
     } else {
-      setIsPlayingReminder(false);
-      azaanScheduler.playAudio('/audio/madina_azaan.mp3', preferences.azaanVolume ?? 0.8);
+      azaanScheduler.playAudio('/audio/madina_azaan.mp3?v=20261201', preferences.azaanVolume ?? 0.8);
       setIsPlayingAzaan(true);
-    }
-  };
-
-  const togglePreviewReminder = () => {
-    if (isPlayingReminder) {
-      azaanScheduler.stopAudio();
-      setIsPlayingReminder(false);
-    } else {
-      setIsPlayingAzaan(false);
-      azaanScheduler.playAudio('/audio/namaz_reminder.mp3', preferences.reminderVolume ?? 0.7);
-      setIsPlayingReminder(true);
     }
   };
 
   const handleStopAudio = () => {
     azaanScheduler.stopAudio();
     setIsPlayingAzaan(false);
-    setIsPlayingReminder(false);
   };
 
   // Safe simulation triggers
@@ -158,54 +135,29 @@ export const NotificationsPage: React.FC = () => {
     }, 1000);
   };
 
-  const startReminderSimulation = (seconds = 5) => {
-    if (simulationActive) return;
-    setSimulationActive(true);
-    setSimCountdown(seconds);
-    setSimMessage(`Simulating ${selectedSimPrayer} +15 Min Reminder in ${seconds} seconds...`);
-
-    let remaining = seconds;
-    const interval = setInterval(() => {
-      remaining -= 1;
-      setSimCountdown(remaining);
-      if (remaining <= 0) {
-        clearInterval(interval);
-        setSimCountdown(null);
-        setSimMessage(`Triggering ${selectedSimPrayer} 15-Minute Reminder now!`);
-        azaanScheduler.trigger15MinReminder(selectedSimPrayer, selectedSimPrayer.toLowerCase());
-        setScheduledEvents(azaanScheduler.getScheduledEvents());
-        setTimeout(() => {
-          setSimulationActive(false);
-          setSimMessage(null);
-        }, 4000);
-      }
-    }, 1000);
-  };
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', maxWidth: 900 }}>
-      <PageHeader
-        title="Notifications & Azaan Alerts"
-        arabicTitle="التنبيهات والأذان والتذكير"
-        subtitle="Automatic authentic male Azaan audio, 15-minute Islamic Namaz reminders, and daily Sunnah alerts based on your auto location."
-        actions={
-          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-            {(isPlayingAzaan || isPlayingReminder) && (
-              <Button variant="outline" size="sm" onClick={handleStopAudio} icon={<Square size={14} />}>
-                Stop Audio
-              </Button>
-            )}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleTest}
-              icon={testSent ? <Check size={14} /> : <Bell size={14} />}
-            >
-              {testSent ? 'Test Dispatched!' : 'Quick Push Test'}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxWidth: 900 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <BackArrowButton to="/" title="Back to Dashboard" />
+          <h2 className="heading-3" style={{ margin: 0 }}>Azaan &amp; Namaz Reminders</h2>
+        </div>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+          {isPlayingAzaan && (
+            <Button variant="outline" size="sm" onClick={handleStopAudio} icon={<Square size={14} />}>
+              Stop Audio
             </Button>
-          </div>
-        }
-      />
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleTest}
+            icon={testSent ? <Check size={14} /> : <Bell size={14} />}
+          >
+            {testSent ? 'Test Dispatched!' : 'Quick Push Test'}
+          </Button>
+        </div>
+      </div>
 
       {/* Permission & Status Banner */}
       <Card
@@ -233,9 +185,9 @@ export const NotificationsPage: React.FC = () => {
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <h3 className="heading-3" style={{ margin: 0 }}>System Notifications & Web Push</h3>
+                <h3 className="heading-3" style={{ margin: 0 }}>System Notifications</h3>
                 {permission === 'granted' ? (
-                  <Badge variant="emerald">Permission Active</Badge>
+                  <Badge variant="emerald">Active</Badge>
                 ) : permission === 'denied' ? (
                   <Badge variant="red">Blocked in Browser</Badge>
                 ) : (
@@ -244,7 +196,7 @@ export const NotificationsPage: React.FC = () => {
               </div>
               <p className="text-xs text-muted" style={{ margin: '4px 0 0' }}>
                 {permission === 'granted'
-                  ? `Active for ${displayName || 'your current location'}. Scheduled Azaans and 15-minute reminders will alert on this device.`
+                  ? `Active for ${displayName || 'your current location'}. Scheduled Azaans.`
                   : permission === 'denied'
                   ? 'Notifications are blocked in your browser settings. Please allow notifications to hear Azaan.'
                   : 'Grant notification permission to enable real-time Azaan alerts on this device.'}
@@ -255,7 +207,7 @@ export const NotificationsPage: React.FC = () => {
           <div>
             {permission !== 'granted' ? (
               <Button variant="primary" size="sm" onClick={requestPermission}>
-                <Sparkles size={14} /> Enable Notifications
+                <Bell size={14} /> Enable Notifications
               </Button>
             ) : (
               <Button
@@ -274,9 +226,9 @@ export const NotificationsPage: React.FC = () => {
       <Card>
         <div className="flex-between">
           <div>
-            <h4 className="heading-3" style={{ margin: 0 }}>Master Notifications Toggle</h4>
+            <h4 className="heading-3" style={{ margin: 0 }}>Notifications Toggle</h4>
             <p className="text-xs text-muted" style={{ margin: '4px 0 0' }}>
-              Globally pause or resume all scheduled Azaans and Islamic reminders.
+Stops All scheduled Azaans and Islamic reminders.
             </p>
           </div>
           <label className="switch">
@@ -312,11 +264,11 @@ export const NotificationsPage: React.FC = () => {
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                  <h3 className="heading-3" style={{ margin: 0 }}>Full Madina / Masjid an-Nabawi ﷺ Azaan</h3>
+                  <h3 className="heading-3" style={{ margin: 0 }}>Prayer Time Azaan</h3>
                   <Badge variant="emerald">Live at Prayer Time</Badge>
                 </div>
                 <p className="text-xs text-muted" style={{ margin: '2px 0 0' }}>
-                  Plays the complete authentic Masjid an-Nabawi ﷺ (Madina Munawwarah) Azaan from beginning to end at exact prayer times.
+Azaan at exact prayer times.
                 </p>
               </div>
             </div>
@@ -373,96 +325,7 @@ export const NotificationsPage: React.FC = () => {
               onClick={togglePreviewAzaan}
               icon={isPlayingAzaan ? <Square size={14} /> : <Play size={14} />}
             >
-              {isPlayingAzaan ? 'Stop Azaan' : 'Audition Azaan Recording'}
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      {/* 2. 15-Minute Islamic Reminder Settings Card */}
-      <Card highlighted style={{ borderLeft: '4px solid var(--brand-gold)' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-          <div className="flex-between" style={{ flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-              <div
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: 'var(--radius-lg)',
-                  backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                  color: 'var(--brand-gold)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <Clock size={22} />
-              </div>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                  <h3 className="heading-3" style={{ margin: 0 }}>15-Minute Namaz Reminder</h3>
-                  <Badge variant="gold">+15 Min After Prayer</Badge>
-                </div>
-                <p className="text-xs text-muted" style={{ margin: '2px 0 0' }}>
-                  Authentic male Qari reminder playing ONLY: <em>"Hayya 'alas-Salah"</em> (2 times) &amp; <em>"Hayya 'alal-Falah"</em> (2 times). No full Azaan or extra speech.
-                </p>
-              </div>
-            </div>
-
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={preferences.reminder15MinEnabled ?? true}
-                disabled={!preferences.enabled}
-                onChange={(e) => handleToggle15MinReminder(e.target.checked)}
-              />
-              <span className="slider" />
-            </label>
-          </div>
-
-          {/* Volume and Audio Preview */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 'var(--space-4)',
-              padding: 'var(--space-3) var(--space-4)',
-              backgroundColor: 'var(--bg-surface-elevated)',
-              borderRadius: 'var(--radius-lg)',
-              border: '1px solid var(--border-subtle)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flex: 1, minWidth: 220 }}>
-              <Volume2 size={18} style={{ color: 'var(--brand-gold)', flexShrink: 0 }} />
-              <div style={{ flex: 1 }}>
-                <div className="flex-between" style={{ marginBottom: 4 }}>
-                  <span className="text-xs text-secondary font-medium">Reminder Volume</span>
-                  <span className="text-xs text-primary font-semibold">
-                    {Math.round((preferences.reminderVolume ?? 0.7) * 100)}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.05"
-                  value={preferences.reminderVolume ?? 0.7}
-                  onChange={(e) => handleReminderVolume(parseFloat(e.target.value))}
-                  style={{ width: '100%', accentColor: 'var(--brand-gold)', cursor: 'pointer' }}
-                />
-              </div>
-            </div>
-
-            <Button
-              variant={isPlayingReminder ? 'primary' : 'outline'}
-              size="sm"
-              onClick={togglePreviewReminder}
-              icon={isPlayingReminder ? <Square size={14} /> : <Play size={14} />}
-            >
-              {isPlayingReminder ? 'Stop Reminder' : "Audition Reminder (Hayya 'alas-Salah & Hayya 'alal-Falah)"}
+              {isPlayingAzaan ? 'Stop Azaan' : 'Play Azaan'}
             </Button>
           </div>
         </div>
@@ -473,10 +336,10 @@ export const NotificationsPage: React.FC = () => {
         <div className="flex-between" style={{ marginBottom: 'var(--space-3)' }}>
           <div>
             <h3 className="heading-3" style={{ margin: 0 }}>
-              Daily 5 Prayers — Active Schedule & Toggles
+              Daily 5 Prayers - Active Schedule &amp; Toggles
             </h3>
             <span className="text-xs text-muted">
-              Auto location prayer timetable ({displayName || 'Current Location'}). Individual toggles control both Azaan and +15m reminder.
+              Auto location prayer timetable ({displayName || 'Current Location'}). Individual toggles control Azaan alerts.
             </span>
           </div>
         </div>
@@ -487,12 +350,6 @@ export const NotificationsPage: React.FC = () => {
               const isEnabled = preferences.prayerReminders[p];
               const prayerItem = timetable?.prayers?.find((item) => item.key === p);
               const azaanTimeStr = prayerItem?.timeFormatted || '--:--';
-
-              let reminderTimeStr = '--:--';
-              if (prayerItem?.date) {
-                const rDate = new Date(prayerItem.date.getTime() + 15 * 60 * 1000);
-                reminderTimeStr = rDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-              }
 
               return (
                 <div
@@ -523,10 +380,9 @@ export const NotificationsPage: React.FC = () => {
                           {p}
                         </span>
                         <Badge variant="emerald">Azaan: {azaanTimeStr}</Badge>
-                        <Badge variant="gold">+15m Reminder: {reminderTimeStr}</Badge>
                       </div>
                       <div className="text-xs text-muted" style={{ marginTop: 2 }}>
-                        {isEnabled ? 'Azaan & 15-minute reminder active' : 'Prayer notifications paused'}
+                        {isEnabled ? 'Azaan notification active' : 'Prayer notifications paused'}
                       </div>
                     </div>
                   </div>
@@ -552,14 +408,14 @@ export const NotificationsPage: React.FC = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
           <div className="flex-between" style={{ flexWrap: 'wrap', gap: 'var(--space-2)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-              <Flame size={20} style={{ color: 'var(--brand-gold)' }} />
+             
               <h3 className="heading-3" style={{ margin: 0 }}>Interactive Prayer Simulator & QA Suite</h3>
             </div>
             <Badge variant="gold">Test Simulation Mode</Badge>
           </div>
 
           <p className="text-xs text-muted" style={{ margin: 0 }}>
-            Safely test Azaan audio, 15-minute reminders, and OS notifications without waiting for real prayer times.
+            Safely test Azaan audio and OS notifications without waiting for real prayer times.
           </p>
 
           {simMessage && (
@@ -609,17 +465,7 @@ export const NotificationsPage: React.FC = () => {
               Simulate Azaan in 10s
             </Button>
 
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={simulationActive}
-              onClick={() => startReminderSimulation(5)}
-              icon={<Clock size={14} />}
-            >
-              Simulate +15m Reminder in 5s
-            </Button>
-
-            {(isPlayingAzaan || isPlayingReminder || simulationActive) && (
+            {(isPlayingAzaan || simulationActive) && (
               <Button variant="outline" size="sm" onClick={handleStopAudio} icon={<Square size={14} />}>
                 Reset / Stop Audio
               </Button>
@@ -651,7 +497,7 @@ export const NotificationsPage: React.FC = () => {
               >
                 <div>
                   <div style={{ fontWeight: 'var(--weight-semibold)', fontSize: 'var(--text-xs)' }}>
-                    {evt.type === 'AZAAN' ? '🕌 Azaan' : '🔔 15m Reminder'} — {evt.prayerName}
+                    {evt.type === 'AZAAN' ? '🕌 Azaan' : '🔔 15m Reminder'} - {evt.prayerName}
                   </div>
                   <div className="text-xs text-muted">
                     {evt.scheduledTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
@@ -706,7 +552,7 @@ export const NotificationsPage: React.FC = () => {
                 <p className="text-secondary text-xs" style={{ margin: '6px 0 10px' }}>
                   Prompts: <em>"Have you read or listened to Surah Al-Mulk today?"</em> delivered at 11:00 PM in your local timezone.
                 </p>
-                <Badge variant="gold">Scheduled at 23:00 Local Time</Badge>
+                <Badge variant="gold">Scheduled at 11:00PM</Badge>
               </div>
             </div>
           </Card>
@@ -755,7 +601,7 @@ export const NotificationsPage: React.FC = () => {
                     value={preferences.jumuahTime || '13:30'}
                     onChange={(e) => handleJumuahTimeChange(e.target.value)}
                   />
-                  <Badge variant="emerald">1 Hour Prior Alert</Badge>
+                  <Badge variant="emerald">Alert</Badge>
                 </div>
               </div>
             </div>

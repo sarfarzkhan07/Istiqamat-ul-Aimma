@@ -14,7 +14,7 @@ export const DashboardPage: React.FC = () => {
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, paddingBottom: 24 }}>
+    <div className="dashboard-main-stack">
       {/* 1. Location Access Permission Banner */}
       <LocationPermissionBanner onOpenManualPicker={() => setIsLocationModalOpen(true)} />
 
@@ -28,84 +28,112 @@ export const DashboardPage: React.FC = () => {
       {/* 3. Authentic Hadith of the Day Card (Sahih al-Bukhari) */}
       <DailyHadithCard />
 
-      {/* 4. Bottom 3-Column Interactive Practice Grid — Uniform balanced cards across all devices */}
+      {/* 4. Bottom 3-Column Interactive Practice Grid - Uniform balanced cards across all devices */}
       <div className="dashboard-practice-grid">
         <DailyNamazTrackerWidget />
         <DigitalTasbihWidget />
         <SurahAlMulkWidget />
       </div>
 
-      {/* Quick Companion Shortcuts */}
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: 12,
-          padding: '12px 18px',
-          backgroundColor: 'var(--bg-surface)',
-          borderRadius: 14,
-          border: '1px solid var(--border-subtle)',
-          fontSize: '0.82rem',
-        }}
-      >
-        <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Quick Access:</span>
-        <Link to="/prayer-times" style={{ color: 'var(--brand-primary, #1E3A2F)', fontWeight: 500, textDecoration: 'none' }}>
-          Prayer Times
-        </Link>
-        <span style={{ color: 'var(--text-muted)' }}>•</span>
-        <Link to="/quran" style={{ color: '#1E3A2F', fontWeight: 500, textDecoration: 'none' }}>
-          Noble Quran
-        </Link>
-        <span style={{ color: 'var(--text-muted)' }}>•</span>
-        <Link to="/surah-al-mulk" style={{ color: '#1E3A2F', fontWeight: 500, textDecoration: 'none' }}>
-          Surah Al-Mulk
-        </Link>
-        <span style={{ color: 'var(--text-muted)' }}>•</span>
-        <Link to="/azkar" style={{ color: '#1E3A2F', fontWeight: 500, textDecoration: 'none' }}>
-          Azkar & Duas
-        </Link>
-        <span style={{ color: 'var(--text-muted)' }}>•</span>
-        <Link to="/qaza" style={{ color: '#1E3A2F', fontWeight: 500, textDecoration: 'none' }}>
-          Qaza-e-Umri Manager
-        </Link>
-      </div>
-
-      {/* 5. Sanctuary Dashboard Footer */}
+      {/* Quick Companion Shortcuts & Unified Footer */}
       <footer
         style={{
           display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          paddingTop: 16,
-          marginTop: 8,
-          borderTop: '1px solid var(--border-subtle)',
-          fontSize: '0.78rem',
-          color: 'var(--text-muted)',
+          flexDirection: 'column',
+          gap: 14,
+          padding: '16px 20px',
+          marginTop: 10,
+          backgroundColor: 'var(--bg-card)',
+          borderRadius: 'var(--radius-xl, 16px)',
+          border: '1px solid var(--border-subtle)',
+          boxShadow: 'var(--neu-shadow-raised-sm)',
+          fontSize: '0.8rem',
         }}
       >
-        <div>
-          <span style={{ fontWeight: 700, color: 'var(--text-secondary)' }}>Istiqamat ul Aimma</span>
-          {' — '}
-          <span>Guided by the Four Imams, refined for a disciplined life</span>
+        {/* Quick Access Capsule Pills */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <span
+            style={{
+              fontSize: '0.72rem',
+              fontWeight: 800,
+              textTransform: 'uppercase',
+              letterSpacing: '0.08em',
+              color: 'var(--text-muted)',
+              flexShrink: 0,
+            }}
+          >
+            Quick Access:
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {[
+              { label: 'Prayer Times', to: '/prayer-times' },
+              { label: 'Noble Quran', to: '/quran' },
+              { label: 'Surah Al-Mulk', to: '/surah-al-mulk' },
+              { label: 'Azkar & Duas', to: '/azkar' },
+              { label: 'Qaza-e-Umri Manager', to: '/qaza' },
+            ].map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                style={{
+                  padding: '4px 12px',
+                  borderRadius: 9999,
+                  backgroundColor: 'var(--bg-surface-elevated)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-secondary)',
+                  fontWeight: 600,
+                  fontSize: '0.76rem',
+                  textDecoration: 'none',
+                  transition: 'all 0.18s ease',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}>
-          <Link to="/settings" style={{ color: 'inherit', textDecoration: 'none' }}>
-            Privacy
-          </Link>
-          <span>•</span>
-          <Link to="/settings" style={{ color: 'inherit', textDecoration: 'none' }}>
-            Calculation Methods
-          </Link>
-          <span>•</span>
-          <Link to="/settings" style={{ color: 'inherit', textDecoration: 'none' }}>
-            Report an Issue
-          </Link>
-          <span>•</span>
-          <span style={{ color: '#1E3A2F', fontWeight: 600 }}>Fiqh: Hanafi / MWL Timings</span>
+        {/* Divider */}
+        <div style={{ height: 1, backgroundColor: 'var(--border-subtle)', width: '100%' }} />
+
+        {/* Footer Meta Row */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 10,
+            color: 'var(--text-muted)',
+            fontSize: '0.76rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <span style={{ fontWeight: 800, color: 'var(--brand-primary)', fontSize: '0.82rem' }}>
+              Istiqamat ul Aimma
+            </span>
+            <span style={{ opacity: 0.5 }}>-</span>
+            <span>Guided by the Four Imams, refined for a disciplined life</span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <Link to="/settings" style={{ color: 'inherit', textDecoration: 'none' }}>
+              Privacy
+            </Link>
+            <span style={{ opacity: 0.5 }}>•</span>
+            <Link to="/settings" style={{ color: 'inherit', textDecoration: 'none' }}>
+              Calculation Methods
+            </Link>
+            <span style={{ opacity: 0.5 }}>•</span>
+            <Link to="/settings" style={{ color: 'inherit', textDecoration: 'none' }}>
+              Report an Issue
+            </Link>
+            <span style={{ opacity: 0.5 }}>•</span>
+            <span style={{ color: 'var(--brand-primary)', fontWeight: 700 }}>
+              Fiqh: Hanafi / MWL Timings
+            </span>
+          </div>
         </div>
       </footer>
 

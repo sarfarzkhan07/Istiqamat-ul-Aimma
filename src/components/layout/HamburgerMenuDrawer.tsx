@@ -1,16 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
   Home,
   Clock,
+  CheckSquare,
+  BarChart3,
   BookOpen,
   Library,
   Heart,
   RotateCcw,
   Moon,
   Calendar,
-  Sparkles,
+  Star,
   Users,
   Settings,
   X,
@@ -30,7 +32,7 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
   const { theme, toggleTheme } = useThemeStore();
   const isDark = theme === 'dark';
 
-  // Dropdown states — Closed by default
+  // Dropdown states - Closed by default
   const [isNamazOpen, setIsNamazOpen] = useState(false);
   const [isSpecialSurahOpen, setIsSpecialSurahOpen] = useState(false);
 
@@ -47,51 +49,87 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
+  /* ── Smooth entrance & exit animation state ── */
+  const [isRendered, setIsRendered] = useState(isOpen);
+  const [isAnimated, setIsAnimated] = useState(false);
+
+  useEffect(() => {
+    let animFrame: number;
+    let timer: NodeJS.Timeout;
+
+    if (isOpen) {
+      setIsRendered(true);
+      animFrame = requestAnimationFrame(() => {
+        animFrame = requestAnimationFrame(() => {
+          setIsAnimated(true);
+        });
+      });
+    } else {
+      setIsAnimated(false);
+      timer = setTimeout(() => {
+        setIsRendered(false);
+      }, 290);
+    }
+
+    return () => {
+      cancelAnimationFrame(animFrame);
+      clearTimeout(timer);
+    };
+  }, [isOpen]);
+
   const panelRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const firstRender = useRef(true);
+  const currentRouteRef = useRef(`${location.pathname}${location.search}`);
+  currentRouteRef.current = `${location.pathname}${location.search}`;
 
-  /* ── close on route change (skip the initial mount) ── */
+  /* ── close immediately on route change ── */
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;
       return;
     }
+    setIsAnimated(false);
+    setIsRendered(false);
     onCloseRef.current();
   }, [location.pathname, location.search]);
 
-  /* ── body scroll lock (iOS-safe, restores exact scroll position) ── */
+  /* ── body scroll lock ── */
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isRendered) return;
     const scrollY = window.scrollY;
-    const body = document.body;
-    const prev = {
-      position: body.style.position,
-      top: body.style.top,
-      width: body.style.width,
-      overflow: body.style.overflow,
-    };
-    body.style.position = 'fixed';
-    body.style.top = `-${scrollY}px`;
-    body.style.width = '100%';
-    body.style.overflow = 'hidden';
-    return () => {
-      body.style.position = prev.position;
-      body.style.top = prev.top;
-      body.style.width = prev.width;
-      body.style.overflow = prev.overflow;
-      window.scrollTo(0, scrollY);
-    };
-  }, [isOpen]);
+    // Preserve scrollbar width to avoid layout shift
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.width = '100%';
+    document.body.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
 
-  /* ── focus in on open, restore on close ── */
+    return () => {
+      const top = document.body.style.top;
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.width = '';
+      document.body.style.overflow = '';
+      document.body.style.paddingRight = '';
+      if (top) {
+        window.scrollTo(0, parseInt(top || '0', 10) * -1);
+      }
+    };
+  }, [isRendered]);
+
+  /* ── Auto-focus close button ── */
   useEffect(() => {
     if (!isOpen) return;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    const t = window.setTimeout(() => closeBtnRef.current?.focus(), 60);
+    const t = window.setTimeout(() => closeBtnRef.current?.focus(), 80);
     return () => {
       window.clearTimeout(t);
-      previouslyFocused?.focus?.();
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
     };
   }, [isOpen]);
 
@@ -130,8 +168,10 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
   /* ── Nav data ── */
   const namazNavItems = [
     { path: '/prayer-times', label: 'Prayer Times', icon: Clock },
-    { path: '/jumuah', label: "Jumu'ah Specials", icon: Users },
+    { path: '/tracker', label: 'Namaz Tracker', icon: CheckSquare },
+    { path: '/history', label: 'Prayer History', icon: BarChart3 },
     { path: '/qaza', label: 'Qaza Namaz', icon: RotateCcw },
+    { path: '/jumuah', label: "Jumu'ah Specials", icon: Users },
   ];
 
   const specialSurahNavItems = [
@@ -143,7 +183,7 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
     {
       path: '/allah-names',
       label: 'Asma-ul-Husna',
-      icon: Sparkles,
+      icon: Star,
       badge: '99 Names',
       badgeType: 'gold' as const,
     },
@@ -164,13 +204,16 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
     brandTextIslamic: 'var(--text-primary)',
     brandTextProject: 'var(--brand-gold)',
     brandSubtitle: 'var(--text-muted)',
-    dropdownSubBorder: 'var(--border-subtle)',
+    dropdownSubBorder: 'var(--border-subtle, rgba(30, 58, 47, 0.12))',
   };
 
   const isNamazSubItemActive = (subPath: string) => {
     const currentPath = location.pathname;
     const tab = new URLSearchParams(location.search).get('tab');
 
+    if (subPath === '/qaza') {
+      return currentPath === '/qaza' || (currentPath === '/prayer-times' && tab === 'qaza');
+    }
     if (subPath === '/tracker') {
       return currentPath === '/tracker' || (currentPath === '/prayer-times' && tab === 'tracker');
     }
@@ -185,28 +228,116 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
 
   const isNamazActive =
     namazNavItems.some((item) => location.pathname === item.path) ||
-    location.pathname === '/prayer-times';
+    location.pathname === '/prayer-times' ||
+    location.pathname === '/tracker' ||
+    location.pathname === '/history' ||
+    location.pathname === '/qaza';
 
   const isSpecialSurahActive =
     location.pathname === '/surah-al-mulk' ||
     location.pathname === '/surah-al-kahf' ||
     (location.pathname === '/quran' && location.search.includes('surah=18'));
 
-  if (!mounted || !isOpen) return null;
+  const getItemStyle = (isActive: boolean) => ({
+    display: 'flex',
+    alignItems: 'center',
+    gap: 12,
+    // Slightly tighter vertical padding for better text alignment
+    padding: '8px 16px',
+    borderRadius: 9999,
+    fontSize: '0.88rem',
+    fontWeight: isActive ? 700 : 500,
+    backgroundColor: isActive ? '#1E3A2F' : 'var(--bg-surface)',
+    color: isActive ? '#FFFFFF' : 'var(--text-secondary)',
+    border: isActive
+      ? '1.5px solid var(--brand-gold, #C5A059)'
+      : '1.5px solid var(--border-subtle, rgba(30, 58, 47, 0.08))',
+    boxShadow: isActive
+      ? 'var(--neu-shadow-raised-sm), 0 0 14px rgba(245, 158, 11, 0.22)'
+      : 'var(--neu-shadow-raised-sm)',
+    textDecoration: 'none',
+    transition: 'all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)',
+    fontFamily: helveticaFont,
+    width: '100%',
+    boxSizing: 'border-box' as const,
+  });
+
+  const getDropdownTriggerStyle = (isOpen: boolean, isActive: boolean) => ({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    gap: 12,
+    // Match item padding exactly so text aligns with other items
+    padding: '8px 16px',
+    borderRadius: 9999,
+    fontSize: '0.88rem',
+    fontWeight: isActive || isOpen ? 700 : 500,
+    backgroundColor: isActive && !isOpen
+      ? '#1E3A2F'
+      : isOpen
+        ? 'var(--bg-surface-elevated)'
+        : 'var(--bg-surface)',
+    color: isActive && !isOpen
+      ? '#FFFFFF'
+      : isOpen
+        ? 'var(--brand-primary)'
+        : 'var(--text-secondary)',
+    border: isActive && !isOpen
+      ? '1.5px solid var(--brand-gold, #C5A059)'
+      : isOpen
+        ? '1.5px solid rgba(197, 160, 89, 0.4)'
+        : '1.5px solid var(--border-subtle, rgba(30, 58, 47, 0.08))',
+    boxShadow: isActive && !isOpen
+      ? 'var(--neu-shadow-raised-sm), 0 0 14px rgba(245, 158, 11, 0.22)'
+      : 'var(--neu-shadow-raised-sm)',
+    cursor: 'pointer',
+    width: '100%',
+    textAlign: 'left' as const,
+    transition: 'all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)',
+    fontFamily: helveticaFont,
+    boxSizing: 'border-box' as const,
+    // Override browser UA button centering
+    WebkitAppearance: 'none' as const,
+    appearance: 'none' as const,
+  });
+
+  const getSubItemStyle = (isActive: boolean) => ({
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    // Slightly less padding than top-level, still consistent vertical rhythm
+    padding: '7px 14px',
+    borderRadius: 9999,
+    fontSize: '0.82rem',
+    fontWeight: isActive ? 700 : 500,
+    backgroundColor: isActive ? '#1E3A2F' : 'var(--bg-surface)',
+    color: isActive ? '#FFFFFF' : 'var(--text-secondary)',
+    border: isActive
+      ? '1.5px solid var(--brand-gold, #C5A059)'
+      : '1px solid var(--border-subtle, rgba(30, 58, 47, 0.08))',
+    boxShadow: isActive
+      ? 'var(--neu-shadow-raised-sm), 0 0 12px rgba(245, 158, 11, 0.2)'
+      : 'var(--neu-shadow-raised-sm)',
+    textDecoration: 'none',
+    transition: 'all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)',
+    fontFamily: helveticaFont,
+    boxSizing: 'border-box' as const,
+  });
+
+  if (!mounted || !isRendered) return null;
 
   return createPortal(
     <div
       className="fixed inset-0 flex"
-      style={{ zIndex: 9999 }}
+      style={{
+        zIndex: 9999,
+        pointerEvents: isAnimated ? 'auto' : 'none',
+      }}
       role="dialog"
       aria-modal="true"
       aria-label="Navigation Menu"
     >
-      {/* ─── SCRIM ─────────────────────────────────────────────
-          zIndex 0  → BELOW the panel (was 9999 = above it)
-          tinted    → was 'transparent' (that's the frosted smear)
-          blur 4px  → was 12px (too strong for full-screen)
-      ────────────────────────────────────────────────────────── */}
+      {/* ─── SCRIM ───────────────────────────────────────────── */}
       <div
         className="hm-drawer-scrim"
         onClick={onClose}
@@ -216,25 +347,27 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
           inset: 0,
           zIndex: 0,
           backgroundColor: isDark ? 'rgba(0, 0, 0, 0.62)' : 'rgba(15, 23, 42, 0.45)',
-          backdropFilter: 'blur(4px)',
-          WebkitBackdropFilter: 'blur(4px)',
+          backdropFilter: isAnimated ? 'blur(4px)' : 'blur(0px)',
+          WebkitBackdropFilter: isAnimated ? 'blur(4px)' : 'blur(0px)',
+          opacity: isAnimated ? 1 : 0,
+          transition: 'opacity 280ms cubic-bezier(0.16, 1, 0.3, 1), backdrop-filter 280ms ease, -webkit-backdrop-filter 280ms ease',
+          pointerEvents: isAnimated ? 'auto' : 'none',
+          willChange: 'opacity, backdrop-filter',
         }}
       />
 
-      {/* ─── PANEL ─────────────────────────────────────────────
-          zIndex 1 → above the scrim. No backdrop-filter.
-      ────────────────────────────────────────────────────────── */}
+      {/* ─── PANEL ───────────────────────────────────────────── */}
       <div
         ref={panelRef}
-        className="hm-drawer-panel w-[285px] sm:w-[300px] max-w-[85vw] h-full flex flex-col overflow-hidden animate-in slide-in-from-left duration-200"
+        className="hm-drawer-panel w-[290px] sm:w-[310px] max-w-[85vw] h-full flex flex-col overflow-hidden"
         style={{
           position: 'relative',
           zIndex: 1,
           backgroundColor: colors.bg,
-          borderRight: 'none',
+          borderRight: '1px solid var(--border-subtle, rgba(30, 58, 47, 0.08))',
           boxShadow: isDark
-            ? '6px 0 24px rgba(0, 0, 0, 0.50)'
-            : '6px 0 20px rgba(30, 58, 47, 0.12)',
+            ? (isAnimated ? '6px 0 28px rgba(0, 0, 0, 0.50)' : 'none')
+            : (isAnimated ? '6px 0 22px rgba(30, 58, 47, 0.14)' : 'none'),
           color: colors.itemInactiveText,
           fontFamily: helveticaFont,
           WebkitFontSmoothing: 'antialiased',
@@ -243,13 +376,17 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
           backdropFilter: 'none',
           WebkitBackdropFilter: 'none',
           isolation: 'isolate',
+          transform: isAnimated ? 'translateX(0)' : 'translateX(-100%)',
+          opacity: isAnimated ? 1 : 0.3,
+          transition: 'transform 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 260ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 280ms ease',
+          willChange: 'transform, opacity',
         }}
       >
         {/* Drawer Header */}
         <div
           className="px-4 py-3.5 flex items-center justify-between flex-shrink-0"
           style={{
-            borderBottom: '1px solid var(--border-subtle)',
+            borderBottom: '1px solid var(--border-subtle, rgba(30, 58, 47, 0.08))',
             backgroundColor: 'transparent',
           }}
         >
@@ -269,7 +406,7 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
             style={{
               backgroundColor: 'var(--bg-surface-elevated)',
               color: 'var(--text-secondary)',
-              border: 'none',
+              border: '1px solid var(--border-subtle, rgba(30, 58, 47, 0.08))',
               boxShadow: 'var(--neu-shadow-raised-sm)',
               cursor: 'pointer',
             }}
@@ -280,39 +417,41 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
         </div>
 
         {/* Scrollable Navigation Sections */}
-        <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+        <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-4">
           {/* Section 1: Daily Practice */}
           <div className="nav-section">
             <div
-              className="px-2 pb-1.5 text-[10px] font-extrabold tracking-wider uppercase"
-              style={{ color: colors.sectionTitle, fontFamily: helveticaFont }}
+              style={{
+                fontSize: '0.68rem',
+                fontWeight: 800,
+                letterSpacing: '0.12em',
+                textTransform: 'uppercase',
+                color: colors.sectionTitle,
+                paddingLeft: 12,
+                marginBottom: 8,
+                fontFamily: helveticaFont,
+              }}
             >
               Daily Practice
             </div>
-            <div className="space-y-1">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {/* Dashboard */}
               <NavLink
                 to="/"
                 end
-                className="flex items-center gap-2.5 px-3 py-2 rounded-full transition-all text-decoration-none"
-                style={({ isActive }) => ({
-                  fontFamily: helveticaFont,
-                  backgroundColor: isActive ? colors.itemActiveBg : 'transparent',
-                  color: isActive ? colors.itemActiveText : colors.itemInactiveText,
-                  fontWeight: isActive ? 700 : 500,
-                  boxShadow: isActive ? 'var(--neu-shadow-raised-sm)' : 'none',
-                })}
+                style={({ isActive }) => getItemStyle(isActive)}
               >
                 {({ isActive }) => (
                   <>
                     <Home
-                      size={16}
+                      size={18}
                       strokeWidth={isActive ? 2.4 : 2.0}
                       style={{
-                        color: isActive ? colors.itemActiveIcon : colors.itemInactiveIcon,
+                        color: isActive ? 'var(--brand-gold, #C5A059)' : 'var(--text-secondary)',
+                        flexShrink: 0,
                       }}
                     />
-                    <span className="text-xs font-semibold truncate flex-1">Dashboard</span>
+                    <span className="truncate flex-1">Dashboard</span>
                   </>
                 )}
               </NavLink>
@@ -322,85 +461,64 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
                 <button
                   type="button"
                   onClick={() => setIsNamazOpen((prev) => !prev)}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-full transition-all text-left"
-                  style={{
-                    fontFamily: helveticaFont,
-                    backgroundColor:
-                      isNamazActive && !isNamazOpen
-                        ? colors.itemActiveBg
-                        : isNamazOpen
-                        ? isDark
-                          ? 'rgba(255, 255, 255, 0.06)'
-                          : 'rgba(30, 58, 47, 0.06)'
-                        : 'transparent',
-                    color:
-                      isNamazActive && !isNamazOpen
-                        ? colors.itemActiveText
-                        : colors.itemInactiveText,
-                    fontWeight: isNamazActive || isNamazOpen ? 700 : 500,
-                    boxShadow:
-                      isNamazActive && !isNamazOpen ? 'var(--neu-shadow-raised-sm)' : 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                  }}
+                  style={getDropdownTriggerStyle(isNamazOpen, isNamazActive)}
                 >
                   <Clock
-                    size={16}
+                    size={18}
                     strokeWidth={isNamazActive || isNamazOpen ? 2.4 : 2.0}
                     style={{
-                      color:
-                        isNamazActive && !isNamazOpen
-                          ? colors.itemActiveIcon
-                          : colors.itemInactiveIcon,
+                      color: isNamazActive && !isNamazOpen ? 'var(--brand-gold, #C5A059)' : 'var(--text-secondary)',
+                      flexShrink: 0,
                     }}
                   />
-                  <span className="text-xs font-semibold truncate flex-1">Namaz</span>
+                  <span className="truncate flex-1">Namaz</span>
                   {isNamazOpen ? (
                     <ChevronUp
-                      size={14}
+                      size={15}
                       strokeWidth={2.4}
-                      style={{ color: colors.itemInactiveIcon }}
+                      style={{ color: colors.itemInactiveIcon, flexShrink: 0 }}
                     />
                   ) : (
                     <ChevronDown
-                      size={14}
+                      size={15}
                       strokeWidth={2.4}
-                      style={{ color: colors.itemInactiveIcon }}
+                      style={{ color: colors.itemInactiveIcon, flexShrink: 0 }}
                     />
                   )}
                 </button>
 
                 {isNamazOpen && (
                   <div
-                    className="ml-4 pl-3 my-1 space-y-1"
-                    style={{ borderLeft: `2px solid ${colors.dropdownSubBorder}` }}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 4,
+                      marginTop: 6,
+                      marginBottom: 6,
+                      paddingLeft: 12,
+                      marginLeft: 18,
+                      borderLeft: `2px solid ${colors.dropdownSubBorder}`,
+                    }}
                   >
                     {namazNavItems.map((subItem) => {
                       const SubIcon = subItem.icon;
                       const isActive = isNamazSubItemActive(subItem.path);
                       return (
-                        <NavLink
+                        <Link
                           key={subItem.path}
                           to={subItem.path}
-                          className="flex items-center gap-2 px-2.5 py-1.5 rounded-full transition-all text-decoration-none"
-                          style={{
-                            fontFamily: helveticaFont,
-                            backgroundColor: isActive ? colors.itemActiveBg : 'transparent',
-                            color: isActive ? colors.itemActiveText : colors.itemInactiveText,
-                            fontWeight: isActive ? 700 : 500,
-                            boxShadow: isActive ? 'var(--neu-shadow-raised-sm)' : 'none',
-                            fontSize: '0.78rem',
-                          }}
+                          style={getSubItemStyle(isActive)}
                         >
                           <SubIcon
-                            size={14}
+                            size={15}
                             strokeWidth={isActive ? 2.4 : 2.0}
                             style={{
-                              color: isActive ? colors.itemActiveIcon : colors.itemInactiveIcon,
+                              color: isActive ? 'var(--brand-gold, #C5A059)' : 'var(--text-secondary)',
+                              flexShrink: 0,
                             }}
                           />
                           <span className="truncate">{subItem.label}</span>
-                        </NavLink>
+                        </Link>
                       );
                     })}
                   </div>
@@ -410,25 +528,19 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
               {/* Holy Quran */}
               <NavLink
                 to="/quran"
-                className="flex items-center gap-2.5 px-3 py-2 rounded-full transition-all text-decoration-none"
-                style={({ isActive }) => ({
-                  fontFamily: helveticaFont,
-                  backgroundColor: isActive ? colors.itemActiveBg : 'transparent',
-                  color: isActive ? colors.itemActiveText : colors.itemInactiveText,
-                  fontWeight: isActive ? 700 : 500,
-                  boxShadow: isActive ? 'var(--neu-shadow-raised-sm)' : 'none',
-                })}
+                style={({ isActive }) => getItemStyle(isActive)}
               >
                 {({ isActive }) => (
                   <>
                     <BookOpen
-                      size={16}
+                      size={18}
                       strokeWidth={isActive ? 2.4 : 2.0}
                       style={{
-                        color: isActive ? colors.itemActiveIcon : colors.itemInactiveIcon,
+                        color: isActive ? 'var(--brand-gold, #C5A059)' : 'var(--text-secondary)',
+                        flexShrink: 0,
                       }}
                     />
-                    <span className="text-xs font-semibold truncate flex-1">Holy Quran</span>
+                    <span className="truncate flex-1">Holy Quran</span>
                   </>
                 )}
               </NavLink>
@@ -438,60 +550,44 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
                 <button
                   type="button"
                   onClick={() => setIsSpecialSurahOpen((prev) => !prev)}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-full transition-all text-left"
-                  style={{
-                    fontFamily: helveticaFont,
-                    backgroundColor:
-                      isSpecialSurahActive && !isSpecialSurahOpen
-                        ? colors.itemActiveBg
-                        : isSpecialSurahOpen
-                        ? isDark
-                          ? 'rgba(255, 255, 255, 0.06)'
-                          : 'rgba(30, 58, 47, 0.06)'
-                        : 'transparent',
-                    color:
-                      isSpecialSurahActive && !isSpecialSurahOpen
-                        ? colors.itemActiveText
-                        : colors.itemInactiveText,
-                    fontWeight: isSpecialSurahActive || isSpecialSurahOpen ? 700 : 500,
-                    boxShadow:
-                      isSpecialSurahActive && !isSpecialSurahOpen
-                        ? 'var(--neu-shadow-raised-sm)'
-                        : 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                  }}
+                  style={getDropdownTriggerStyle(isSpecialSurahOpen, isSpecialSurahActive)}
                 >
                   <Moon
-                    size={16}
+                    size={18}
                     strokeWidth={isSpecialSurahActive || isSpecialSurahOpen ? 2.4 : 2.0}
                     style={{
-                      color:
-                        isSpecialSurahActive && !isSpecialSurahOpen
-                          ? colors.itemActiveIcon
-                          : colors.itemInactiveIcon,
+                      color: isSpecialSurahActive && !isSpecialSurahOpen ? 'var(--brand-gold, #C5A059)' : 'var(--text-secondary)',
+                      flexShrink: 0,
                     }}
                   />
-                  <span className="text-xs font-semibold truncate flex-1">Special Surah</span>
+                  <span className="truncate flex-1">Special Surah</span>
                   {isSpecialSurahOpen ? (
                     <ChevronUp
-                      size={14}
+                      size={15}
                       strokeWidth={2.4}
-                      style={{ color: colors.itemInactiveIcon }}
+                      style={{ color: colors.itemInactiveIcon, flexShrink: 0 }}
                     />
                   ) : (
                     <ChevronDown
-                      size={14}
+                      size={15}
                       strokeWidth={2.4}
-                      style={{ color: colors.itemInactiveIcon }}
+                      style={{ color: colors.itemInactiveIcon, flexShrink: 0 }}
                     />
                   )}
                 </button>
 
                 {isSpecialSurahOpen && (
                   <div
-                    className="ml-4 pl-3 my-1 space-y-1"
-                    style={{ borderLeft: `2px solid ${colors.dropdownSubBorder}` }}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 4,
+                      marginTop: 6,
+                      marginBottom: 6,
+                      paddingLeft: 12,
+                      marginLeft: 18,
+                      borderLeft: `2px solid ${colors.dropdownSubBorder}`,
+                    }}
                   >
                     {specialSurahNavItems.map((subItem) => {
                       const SubIcon = subItem.icon;
@@ -499,25 +595,16 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
                         <NavLink
                           key={subItem.path}
                           to={subItem.path}
-                          className="flex items-center gap-2 px-2.5 py-1.5 rounded-full transition-all text-decoration-none"
-                          style={({ isActive }) => ({
-                            fontFamily: helveticaFont,
-                            backgroundColor: isActive ? colors.itemActiveBg : 'transparent',
-                            color: isActive ? colors.itemActiveText : colors.itemInactiveText,
-                            fontWeight: isActive ? 700 : 500,
-                            boxShadow: isActive ? 'var(--neu-shadow-raised-sm)' : 'none',
-                            fontSize: '0.78rem',
-                          })}
+                          style={({ isActive }) => getSubItemStyle(isActive)}
                         >
                           {({ isActive }) => (
                             <>
                               <SubIcon
-                                size={14}
+                                size={15}
                                 strokeWidth={isActive ? 2.4 : 2.0}
                                 style={{
-                                  color: isActive
-                                    ? colors.itemActiveIcon
-                                    : colors.itemInactiveIcon,
+                                  color: isActive ? 'var(--brand-gold, #C5A059)' : 'var(--text-secondary)',
+                                  flexShrink: 0,
                                 }}
                               />
                               <span className="truncate flex-1">{subItem.label}</span>
@@ -525,8 +612,8 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
                                 <span
                                   style={{
                                     fontSize: '0.60rem',
-                                    padding: '1px 5px',
-                                    borderRadius: 8,
+                                    padding: '1px 6px',
+                                    borderRadius: 10,
                                     fontWeight: 700,
                                     backgroundColor: isDark
                                       ? 'rgba(74, 222, 128, 0.2)'
@@ -549,25 +636,19 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
               {/* Islamic Library */}
               <NavLink
                 to="/library"
-                className="flex items-center gap-2.5 px-3 py-2 rounded-full transition-all text-decoration-none"
-                style={({ isActive }) => ({
-                  fontFamily: helveticaFont,
-                  backgroundColor: isActive ? colors.itemActiveBg : 'transparent',
-                  color: isActive ? colors.itemActiveText : colors.itemInactiveText,
-                  fontWeight: isActive ? 700 : 500,
-                  boxShadow: isActive ? 'var(--neu-shadow-raised-sm)' : 'none',
-                })}
+                style={({ isActive }) => getItemStyle(isActive)}
               >
                 {({ isActive }) => (
                   <>
                     <Library
-                      size={16}
+                      size={18}
                       strokeWidth={isActive ? 2.4 : 2.0}
                       style={{
-                        color: isActive ? colors.itemActiveIcon : colors.itemInactiveIcon,
+                        color: isActive ? 'var(--brand-gold, #C5A059)' : 'var(--text-secondary)',
+                        flexShrink: 0,
                       }}
                     />
-                    <span className="text-xs font-semibold truncate flex-1">Islamic Library</span>
+                    <span className="truncate flex-1">Islamic Library</span>
                   </>
                 )}
               </NavLink>
@@ -575,40 +656,42 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
               {/* Azkar & Duas */}
               <NavLink
                 to="/azkar"
-                className="flex items-center gap-2.5 px-3 py-2 rounded-full transition-all text-decoration-none"
-                style={({ isActive }) => ({
-                  fontFamily: helveticaFont,
-                  backgroundColor: isActive ? colors.itemActiveBg : 'transparent',
-                  color: isActive ? colors.itemActiveText : colors.itemInactiveText,
-                  fontWeight: isActive ? 700 : 500,
-                  boxShadow: isActive ? 'var(--neu-shadow-raised-sm)' : 'none',
-                })}
+                style={({ isActive }) => getItemStyle(isActive)}
               >
                 {({ isActive }) => (
                   <>
                     <Heart
-                      size={16}
+                      size={18}
                       strokeWidth={isActive ? 2.4 : 2.0}
                       style={{
-                        color: isActive ? colors.itemActiveIcon : colors.itemInactiveIcon,
+                        color: isActive ? 'var(--brand-gold, #C5A059)' : 'var(--text-secondary)',
+                        flexShrink: 0,
                       }}
                     />
-                    <span className="text-xs font-semibold truncate flex-1">Azkar & Duas</span>
+                    <span className="truncate flex-1">Azkar & Duas</span>
                   </>
                 )}
               </NavLink>
             </div>
           </div>
 
-          {/* Section 2: Companion & Features */}
+          {/* Section 2: Features */}
           <div className="nav-section">
             <div
-              className="px-2 pb-1.5 text-[10px] font-extrabold tracking-wider uppercase"
-              style={{ color: colors.sectionTitle, fontFamily: helveticaFont }}
+              style={{
+                fontSize: '0.68rem',
+                fontWeight: 800,
+                letterSpacing: '0.12em',
+                textTransform: 'uppercase',
+                color: colors.sectionTitle,
+                paddingLeft: 12,
+                marginBottom: 8,
+                fontFamily: helveticaFont,
+              }}
             >
               Features
             </div>
-            <div className="space-y-1">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {companionNav.map((item) => {
                 const Icon = item.icon;
                 const isActive =
@@ -622,29 +705,26 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
                   <NavLink
                     key={item.path}
                     to={item.path}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-full transition-all text-decoration-none"
-                    style={{
-                      fontFamily: helveticaFont,
-                      backgroundColor: isActive ? colors.itemActiveBg : 'transparent',
-                      color: isActive ? colors.itemActiveText : colors.itemInactiveText,
-                      fontWeight: isActive ? 700 : 500,
-                      boxShadow: isActive ? 'var(--neu-shadow-raised-sm)' : 'none',
-                    }}
+                    style={getItemStyle(isActive)}
                   >
                     <Icon
-                      size={16}
+                      size={18}
                       strokeWidth={isActive ? 2.4 : 2.0}
                       style={{
-                        color: isActive ? colors.itemActiveIcon : colors.itemInactiveIcon,
+                        color: isActive ? 'var(--brand-gold, #C5A059)' : 'var(--text-secondary)',
+                        flexShrink: 0,
                       }}
                     />
-                    <span className="text-xs font-semibold truncate flex-1">
+                    <span className="truncate flex-1">
                       {item.label}
                     </span>
                     {item.badge && (
                       <span
-                        className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
                         style={{
+                          fontSize: '0.62rem',
+                          padding: '2px 7px',
+                          borderRadius: 12,
+                          fontWeight: 700,
                           backgroundColor:
                             item.badgeType === 'gold'
                               ? isDark
@@ -673,40 +753,57 @@ export const HamburgerMenuDrawer: React.FC<HamburgerMenuDrawerProps> = ({ isOpen
           </div>
         </div>
 
-        {/* Drawer Footer — Settings & Theme Toggle */}
+        {/* Drawer Footer - Settings & Theme Toggle */}
         <div
-          className="p-3 flex items-center justify-between flex-shrink-0"
+          className="p-3.5 flex items-center justify-between flex-shrink-0"
           style={{
-            borderTop: 'none',
+            borderTop: '1px solid var(--border-subtle, rgba(30, 58, 47, 0.08))',
             backgroundColor: colors.bg,
-            paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+            paddingBottom: 'calc(14px + env(safe-area-inset-bottom, 0px))',
           }}
         >
           <NavLink
             to="/settings"
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors text-decoration-none"
             style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '8px 16px',
+              borderRadius: 9999,
+              border: '1.5px solid var(--border-subtle, rgba(30, 58, 47, 0.08))',
+              backgroundColor: 'var(--bg-surface)',
+              boxShadow: 'var(--neu-shadow-raised-sm)',
               color: colors.itemInactiveText,
+              fontSize: '0.82rem',
+              fontWeight: 600,
+              textDecoration: 'none',
               fontFamily: helveticaFont,
+              transition: 'all 0.2s ease',
             }}
           >
-            <Settings size={15} strokeWidth={2.2} style={{ color: colors.itemInactiveIcon }} />
+            <Settings size={16} strokeWidth={2.2} style={{ color: colors.itemInactiveIcon }} />
             <span>Settings</span>
           </NavLink>
 
           <button
             onClick={toggleTheme}
-            className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"
             style={{
-              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(30, 58, 47, 0.08)',
+              width: 38,
+              height: 38,
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              border: '1.5px solid var(--border-subtle, rgba(30, 58, 47, 0.08))',
+              backgroundColor: 'var(--bg-surface)',
               color: colors.itemInactiveText,
-              border: 'none',
               boxShadow: 'var(--neu-shadow-raised-sm)',
               cursor: 'pointer',
+              transition: 'all 0.2s ease',
             }}
             aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
           >
-            {isDark ? <Sun size={15} strokeWidth={2.2} /> : <Moon size={15} strokeWidth={2.2} />}
+            {isDark ? <Sun size={16} strokeWidth={2.2} /> : <Moon size={16} strokeWidth={2.2} />}
           </button>
         </div>
       </div>

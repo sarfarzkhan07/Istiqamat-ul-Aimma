@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ISLAMIC PRAYER — TYPOGRAPHY SYSTEM
+   ISLAMIC PRAYER - TYPOGRAPHY SYSTEM
    ========================================================================== */
 
 h1, h2, h3, h4, h5, h6,
@@ -38,7 +38,7 @@ h1, h2, h3, h4, h5, h6,
   font-weight: var(--weight-medium);
 }
 
-/* Arabic Quranic & Islamic Text Typography */
+/* Arabic Quranic & Islamic Text Typography (Khatt an-Naskh) */
 .font-arabic {
   font-family: var(--font-arabic);
   direction: rtl;
@@ -46,6 +46,7 @@ h1, h2, h3, h4, h5, h6,
   line-height: 2.3;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv01' on, 'ss01' on, 'dlig' on;
 }
 
 .mushaf-text,
@@ -59,6 +60,7 @@ h1, h2, h3, h4, h5, h6,
   word-spacing: 0.12em;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv01' on, 'ss01' on, 'dlig' on;
 }
 
 .quran-text-lg {
@@ -70,6 +72,7 @@ h1, h2, h3, h4, h5, h6,
   word-spacing: 0.14em;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv01' on, 'ss01' on, 'dlig' on;
 }
 
 .dua-text {
@@ -78,6 +81,32 @@ h1, h2, h3, h4, h5, h6,
   line-height: 2.2;
   direction: rtl;
   text-align: right;
+  font-feature-settings: 'cv01' on, 'ss01' on, 'dlig' on;
+}
+
+/* Islamic floral verse / salawat separator ❁ */
+.ayah-marker {
+  color: var(--brand-gold, #f59e0b);
+  display: inline-block;
+  margin: 0 0.3em;
+  font-size: 1.05em;
+  line-height: 1;
+  vertical-align: baseline;
+  text-shadow: 0 0 6px rgba(245, 158, 11, 0.4);
+  user-select: all;
+}
+
+.floral-separator {
+  color: var(--brand-gold, #d97706);
+  display: inline-block;
+  margin-inline-start: 0.18em;
+  margin-inline-end: 0.02em;
+  font-size: 0.68em;
+  line-height: 1;
+  vertical-align: middle;
+  opacity: 0.88;
+  text-shadow: 0 0 2px rgba(245, 158, 11, 0.25);
+  user-select: all;
 }
 
 .translation-text {
@@ -233,14 +262,12 @@ h1, h2, h3, h4, h5, h6,
   padding: var(--space-6);
   border: none !important;
   box-shadow: var(--neu-shadow-raised) !important;
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: box-shadow 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   position: relative;
 }
 
 .quran-ayah-card:hover {
   box-shadow: var(--neu-shadow-hover) !important;
-  transform: translateY(-2px);
-  border: none !important;
 }
 
 .quran-ayah-card.active-playback {

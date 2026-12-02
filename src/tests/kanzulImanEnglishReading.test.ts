@@ -87,54 +87,42 @@ describe('Kanzul Iman English Edition: Permanent Storage & Reading Experience', 
     expect(getKanzulImanEnglishPrintedPage(999)).toBe(832);
   });
 
-  it('should verify UI entry points in LibraryPage, BookDetailPage, and KanzulImanReader', () => {
-    // 1. LibraryPage
+  it('should verify Kanzul Iman English entry points are removed and Kanzul Iman reader matches compact Quran layout', () => {
+    // 1. LibraryPage renders Islamic Digital Library banner + catalog cards
     const libraryPageContent = fs.readFileSync(path.resolve(__dirname, '../views/Library/LibraryPage.tsx'), 'utf8');
-    expect(libraryPageContent).toContain("navigate('/library/kanzul-iman/read?mode=read')");
-    expect(libraryPageContent).toContain("navigate('/library/kanzul-iman/read?mode=listen')");
-    expect(libraryPageContent).toContain("navigate('/library/kanzul-iman/read?mode=english')");
-    expect(libraryPageContent).toContain('📖 Kanzul Iman English Reading');
+    expect(libraryPageContent).toContain('Islamic Digital Library');
+    expect(libraryPageContent).toContain('<BookCard');
 
-    // 2. BookDetailPage
+    // 2. BookDetailPage removes Kanzul Iman English button & route
     const detailPageContent = fs.readFileSync(path.resolve(__dirname, '../views/Library/BookDetailPage.tsx'), 'utf8');
     expect(detailPageContent).toContain("navigate('/library/kanzul-iman/read?mode=read')");
     expect(detailPageContent).toContain("navigate('/library/kanzul-iman/read?mode=listen')");
-    expect(detailPageContent).toContain("navigate('/library/kanzul-iman/read?mode=english')");
-    expect(detailPageContent).toContain('📖 Kanzul Iman English Reading');
+    expect(detailPageContent).not.toContain("navigate('/library/kanzul-iman/read?mode=english')");
+    expect(detailPageContent).not.toContain('Kanzul Iman English Reading');
 
-    // 3. KanzulImanReader tab switcher
+    // 3. KanzulImanReader has only read & listen modes and compact Quran-matching header + viewer
     const readerContent = fs.readFileSync(path.resolve(__dirname, '../components/library/KanzulImanReader.tsx'), 'utf8');
     expect(readerContent).toContain("handleModeChange('read')");
     expect(readerContent).toContain("handleModeChange('listen')");
-    expect(readerContent).toContain("handleModeChange('english')");
-    expect(readerContent).toContain('Kanzul Iman English Reading');
-    expect(readerContent).toContain('<KanzulImanEnglishViewer');
+    expect(readerContent).not.toContain("handleModeChange('english')");
+    expect(readerContent).not.toContain('Kanzul Iman English Reading');
+    expect(readerContent).not.toContain('<KanzulImanEnglishViewer');
+    expect(readerContent).toContain('<BackArrowButton');
 
-    // 4. BookReaderPage routing
+    const viewerContent = fs.readFileSync(path.resolve(__dirname, '../components/quran/KanzulImanPageViewer.tsx'), 'utf8');
+    expect(viewerContent).toContain('kanzul-surah-select');
+    expect(viewerContent).toContain('kanzul-para-select');
+    expect(viewerContent).not.toContain('kanzul-page-input');
+    expect(viewerContent).not.toContain('ZoomIn');
+
+    // 4. BookReaderPage routing removes kanzul-iman-english
     const routerContent = fs.readFileSync(path.resolve(__dirname, '../views/Library/BookReaderPage.tsx'), 'utf8');
     expect(routerContent).toContain("bookId === 'kanzul-iman'");
-    expect(routerContent).toContain("bookId === 'kanzul-iman-english'");
+    expect(routerContent).not.toContain("bookId === 'kanzul-iman-english'");
   });
 
-  it('should verify ReadingProgressService auto-save and initial page restoration for English edition', () => {
-    resetReadingProgressCache();
-
-    // Default fallback
-    expect(ReadingProgressService.getInitialPage('kanzul-iman-english', 1, null, 1)).toBe(1);
-
-    // Save reading progress for English edition
-    ReadingProgressService.saveProgressImmediate('kanzul-iman-english', 1, 45, 842);
-    expect(ReadingProgressService.getInitialPage('kanzul-iman-english', 1, null, 1)).toBe(45);
-
-    // Urdu reading progress remains independent
-    expect(ReadingProgressService.getInitialPage('kanzul-iman', 1, null, 1)).toBe(1);
-  });
-
-  it('should verify alias resolution for kanzul-iman-english in library catalog', () => {
-    const book = getBookById('kanzul-iman-english');
-    expect(book).toBeDefined();
-    expect(book?.id).toBe('kanzul-iman-english');
-    expect(book?.title).toContain('English');
-    expect(book?.primaryLanguage).toBe('English');
+  it('should verify catalog does not expose kanzul-iman-english alias', () => {
+    expect(getBookById('kanzul-iman-english')).toBeUndefined();
+    expect(getBookById('kanzuliman-english')).toBeUndefined();
   });
 });

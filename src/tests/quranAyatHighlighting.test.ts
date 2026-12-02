@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { useQuranStore } from '../stores/useQuranStore';
 import { QuranApiService, QuranVerseTimestamp } from '../services/quranApiService';
 
-describe('Noble Quran Audio — Ayat-by-Ayat Identification & Synchronization Engine', () => {
+describe('Noble Quran Audio - Ayat-by-Ayat Identification & Synchronization Engine', () => {
   // Mock verified official timestamps for Surah Al-Fatihah (1)
   const mockFatihahTimestamps: QuranVerseTimestamp[] = [
     { verse_key: '1:1', timestamp_from: 0, timestamp_to: 6090, duration: 6090 },
@@ -26,7 +26,7 @@ describe('Noble Quran Audio — Ayat-by-Ayat Identification & Synchronization En
     useQuranStore.setState({
       activeAudioSurah: 1,
       activeAudioAyah: 1,
-      autoPlayNext: false,
+      autoPlayNext: true,
       isPlaying: false,
       playbackTime: 0,
       playbackDuration: 46.5,
@@ -210,9 +210,9 @@ describe('Noble Quran Audio — Ayat-by-Ayat Identification & Synchronization En
     expect(useQuranStore.getState().seekTarget).toBe(5.51);
   });
 
-  it('8. Auto Play defaults to OFF (autoPlayNext = false) on initialization', () => {
+  it('8. Auto Play defaults to ON (autoPlayNext = true) on initialization', () => {
     // Verified default state
-    expect(useQuranStore.getState().autoPlayNext).toBe(false);
+    expect(useQuranStore.getState().autoPlayNext).toBe(true);
   });
 
   it('9. Single Ayat Play with Auto Play OFF: Plays only selected Ayat and stops + clears highlight on completion', () => {

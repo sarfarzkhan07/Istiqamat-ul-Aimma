@@ -205,6 +205,12 @@ function loadInitialBookmarks(): QuranBookmark[] {
 
 function loadInitialProgress(): QuranReadingProgress | null {
   try {
+    if (typeof sessionStorage !== 'undefined') {
+      const sRaw = sessionStorage.getItem(PROGRESS_STORAGE_KEY);
+      if (sRaw) return JSON.parse(sRaw);
+    }
+  } catch {}
+  try {
     const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
@@ -218,7 +224,7 @@ const initialMushafPage =
   initialSavedProgress.pageNumber >= MIN_MUSHAF_PAGE &&
   initialSavedProgress.pageNumber <= TOTAL_MUSHAF_PAGES
     ? initialSavedProgress.pageNumber
-    : MIN_MUSHAF_PAGE;
+    : 4; // Default start on Al-Fatiha (page 4) for first-time readers
 const initialSurahMeta = initialSavedProgress?.surahNumber
   ? getSurahByNumber(initialSavedProgress.surahNumber)
   : getSurahByPage(initialMushafPage);
@@ -297,7 +303,7 @@ export const useQuranStore = create<QuranState>((set, get) => ({
   audioVolume: 0.9,
   playbackSpeed: 1.0,
   isLooping: false,
-  autoPlayNext: false,
+  autoPlayNext: true,
   seekTarget: null,
   hasUserStartedAudio: false,
   isMiniPlayerDismissed: false,
@@ -372,8 +378,6 @@ export const useQuranStore = create<QuranState>((set, get) => ({
       currentSurahMeta: meta,
       isVersesLoading: true,
       versesError: null,
-      mushafPage: meta.pageStart,
-      selectedPara: meta.juzStart,
     });
 
     try {
@@ -1036,14 +1040,17 @@ export const useQuranStore = create<QuranState>((set, get) => ({
       pageNumber,
       updatedAt: new Date().toISOString(),
     };
+    const payload = JSON.stringify({
+      ...progress,
+      juzNumber: juz.number,
+    });
     try {
-      localStorage.setItem(
-        PROGRESS_STORAGE_KEY,
-        JSON.stringify({
-          ...progress,
-          juzNumber: juz.number,
-        })
-      );
+      localStorage.setItem(PROGRESS_STORAGE_KEY, payload);
+    } catch {}
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(PROGRESS_STORAGE_KEY, payload);
+      }
     } catch {}
     set({ readingProgress: progress });
   },

@@ -1,15 +1,36 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { Calendar, AlertCircle, ShieldCheck, Check } from 'lucide-react';
+import { FEMALE_BULUGH_AGE, MALE_BULUGH_AGE } from '../../utils/qazaCalculator';
+import { Calendar, AlertCircle, ShieldCheck, Check, X } from 'lucide-react';
 
 export const BirthdateModal: React.FC = () => {
-  const { isBirthdateModalOpen, saveBirthdate, user } = useAuthStore();
-  const [date, setDate] = useState<string>('');
-  const [balighAge, setBalighAge] = useState<number>(15);
+  const {
+    isAuthenticated,
+    isBirthdateModalOpen,
+    saveBirthdate,
+    closeBirthdateModal,
+    birthdate: savedBirthdate,
+    balighAge: savedBalighAge,
+  } = useAuthStore();
+  const [date, setDate] = useState<string>(savedBirthdate || '');
+  const [balighAge, setBalighAge] = useState<number>(
+    savedBalighAge === FEMALE_BULUGH_AGE || savedBalighAge === 9 ? FEMALE_BULUGH_AGE : MALE_BULUGH_AGE,
+  );
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  if (!isBirthdateModalOpen) return null;
+  useEffect(() => {
+    if (!isBirthdateModalOpen) return;
+    setDate(savedBirthdate || '');
+    setBalighAge(
+      savedBalighAge === FEMALE_BULUGH_AGE || savedBalighAge === 9 ? FEMALE_BULUGH_AGE : MALE_BULUGH_AGE,
+    );
+    setError(null);
+  }, [isBirthdateModalOpen, savedBirthdate, savedBalighAge]);
+
+  if (!isBirthdateModalOpen || !isAuthenticated) return null;
+
+  const canDismiss = Boolean(savedBirthdate);
 
   // Reasonable past date limits
   const today = new Date();
@@ -67,11 +88,14 @@ export const BirthdateModal: React.FC = () => {
         padding: '16px',
         animation: 'fadeIn 0.2s ease',
       }}
-      // Non-dismissible: click-outside does nothing
-      onClick={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        if (canDismiss) closeBirthdateModal();
+        else e.stopPropagation();
+      }}
     >
       <div
         className="auth-modal-dialog"
+        onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
           maxWidth: 440,
@@ -84,6 +108,26 @@ export const BirthdateModal: React.FC = () => {
           textAlign: 'left',
         }}
       >
+        {canDismiss && (
+          <button
+            type="button"
+            onClick={closeBirthdateModal}
+            aria-label="Close birthdate modal"
+            style={{
+              position: 'absolute',
+              top: 16,
+              right: 16,
+              background: 'none',
+              border: 'none',
+              color: 'var(--text-muted)',
+              cursor: 'pointer',
+              padding: 4,
+              borderRadius: 8,
+            }}
+          >
+            <X size={18} />
+          </button>
+        )}
         {/* Header Icon */}
         <div style={{ textAlign: 'center', marginBottom: 18 }}>
           <div
@@ -159,21 +203,22 @@ export const BirthdateModal: React.FC = () => {
             />
           </div>
 
-          {/* Baligh / Obligation Age Selection */}
+          {/* Gender / Bulugh Obligation Age Selection */}
           <div>
             <label style={{ display: 'block', fontSize: '0.80rem', fontWeight: 700, marginBottom: 6, color: 'var(--text-primary)' }}>
-              Age of Islamic Obligation (بلوغ شرعی)
+              Gender &amp; Bulugh Age (بلوغ شرعی)
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               <button
                 type="button"
-                onClick={() => setBalighAge(15)}
+                onClick={() => setBalighAge(FEMALE_BULUGH_AGE)}
+                aria-pressed={balighAge === FEMALE_BULUGH_AGE}
                 style={{
                   padding: '9px 10px',
                   borderRadius: 10,
-                  border: balighAge === 15 ? '2px solid var(--brand-gold, #D4AF37)' : '1px solid var(--border-subtle)',
-                  backgroundColor: balighAge === 15 ? 'rgba(212, 175, 55, 0.14)' : 'var(--bg-surface)',
-                  color: balighAge === 15 ? 'var(--brand-gold, #D4AF37)' : 'var(--text-secondary)',
+                  border: balighAge === FEMALE_BULUGH_AGE ? '2px solid var(--brand-gold, #D4AF37)' : '1px solid var(--border-subtle)',
+                  backgroundColor: balighAge === FEMALE_BULUGH_AGE ? 'rgba(212, 175, 55, 0.14)' : 'var(--bg-surface)',
+                  color: balighAge === FEMALE_BULUGH_AGE ? 'var(--brand-gold, #D4AF37)' : 'var(--text-secondary)',
                   cursor: 'pointer',
                   fontWeight: 700,
                   fontSize: '0.78rem',
@@ -183,19 +228,20 @@ export const BirthdateModal: React.FC = () => {
                   gap: 6,
                 }}
               >
-                {balighAge === 15 && <Check size={14} />}
-                <span>15 Years (Standard)</span>
+                {balighAge === FEMALE_BULUGH_AGE && <Check size={14} />}
+                <span>Female (8 Years Old)</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setBalighAge(12)}
+                onClick={() => setBalighAge(MALE_BULUGH_AGE)}
+                aria-pressed={balighAge === MALE_BULUGH_AGE}
                 style={{
                   padding: '9px 10px',
                   borderRadius: 10,
-                  border: balighAge === 12 ? '2px solid var(--brand-gold, #D4AF37)' : '1px solid var(--border-subtle)',
-                  backgroundColor: balighAge === 12 ? 'rgba(212, 175, 55, 0.14)' : 'var(--bg-surface)',
-                  color: balighAge === 12 ? 'var(--brand-gold, #D4AF37)' : 'var(--text-secondary)',
+                  border: balighAge === MALE_BULUGH_AGE ? '2px solid var(--brand-gold, #D4AF37)' : '1px solid var(--border-subtle)',
+                  backgroundColor: balighAge === MALE_BULUGH_AGE ? 'rgba(212, 175, 55, 0.14)' : 'var(--bg-surface)',
+                  color: balighAge === MALE_BULUGH_AGE ? 'var(--brand-gold, #D4AF37)' : 'var(--text-secondary)',
                   cursor: 'pointer',
                   fontWeight: 700,
                   fontSize: '0.78rem',
@@ -205,12 +251,12 @@ export const BirthdateModal: React.FC = () => {
                   gap: 6,
                 }}
               >
-                {balighAge === 12 && <Check size={14} />}
-                <span>12 Years (Early)</span>
+                {balighAge === MALE_BULUGH_AGE && <Check size={14} />}
+                <span>Male (15 Years Old)</span>
               </button>
             </div>
             <p style={{ fontSize: '0.70rem', color: 'var(--text-muted)', margin: '5px 0 0', lineHeight: 1.4 }}>
-              Hanafi and Shafi'i Fiqh fix maximum puberty at age 15 if physical maturity signs did not appear earlier.
+              In Hanafi Fiqh, Bulugh obligation begins at age 8 for females and standard age 15 for males (when physical signs do not appear earlier).
             </p>
           </div>
 
@@ -241,11 +287,13 @@ export const BirthdateModal: React.FC = () => {
           </button>
         </form>
 
-        <div style={{ textAlign: 'center', marginTop: 14 }}>
-          <span style={{ fontSize: '0.70rem', color: 'var(--text-muted)' }}>
-            This modal cannot be skipped without entering your birthdate.
-          </span>
-        </div>
+        {!canDismiss && (
+          <div style={{ textAlign: 'center', marginTop: 14 }}>
+            <span style={{ fontSize: '0.70rem', color: 'var(--text-muted)' }}>
+              This modal cannot be skipped without entering your birthdate.
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -3,12 +3,19 @@ import { Check, Flame } from 'lucide-react';
 import { useTrackerStore, TrackablePrayer } from '../../stores/useTrackerStore';
 import { requireAuth } from '../../utils/requireAuth';
 import { calculateNamazStreak } from '../../utils/prayerStreak';
+import { getLocalDateKey } from '../../utils/dateUtils';
 
 export const DailyNamazTrackerWidget: React.FC = () => {
-  const { recordsByDate, setPrayerStatus } = useTrackerStore();
+  const {
+    recordsByDate,
+    setPrayerStatus,
+    getQazaCompletionInfo,
+    markQazaAsAda,
+  } = useTrackerStore();
   const streakInfo = calculateNamazStreak(recordsByDate);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  // Always use LOCAL calendar date - matches Namaz Tracker and Daily Prayer Chart.
+  const todayStr = getLocalDateKey();
   const todayRecord = recordsByDate[todayStr] || {};
 
   const prayers: { id: TrackablePrayer; label: string }[] = [
@@ -21,16 +28,21 @@ export const DailyNamazTrackerWidget: React.FC = () => {
 
   const togglePrayer = (id: TrackablePrayer) => {
     requireAuth(() => {
-      const current = todayRecord[id];
-      const nextStatus = current === 'ADA' ? 'NONE' : 'ADA';
+      const current = todayRecord[id] || 'NONE';
+      if (current === 'MISSED' || current === 'QAZA') {
+        markQazaAsAda(todayStr, id, todayStr);
+        return;
+      }
+      const nextStatus = current === 'ADA' || current === 'SAFAR' || current === 'EXCUSED' ? 'NONE' : 'ADA';
       setPrayerStatus(todayStr, id, nextStatus);
     });
   };
 
-  const completedCount = prayers.filter((p) => todayRecord[p.id] === 'ADA').length;
-  // If nothing logged yet, default to 4 for demonstrative accuracy as shown in the screenshot
-  const displayCount = completedCount > 0 ? completedCount : 4;
-  const percentage = Math.round((displayCount / 5) * 100);
+  const completedCount = prayers.filter((p) => {
+    const s = todayRecord[p.id];
+    return s === 'ADA' || s === 'SAFAR' || s === 'EXCUSED';
+  }).length;
+  const percentage = Math.round((completedCount / 5) * 100);
 
   return (
     <div
@@ -67,7 +79,7 @@ export const DailyNamazTrackerWidget: React.FC = () => {
               padding: '4px 12px',
               borderRadius: 14,
               backgroundColor: 'var(--bg-surface-elevated)',
-              color: '#1E3A2F',
+              color: 'var(--text-primary)',
               border: 'none',
               boxShadow: 'var(--neu-shadow-raised-sm)',
             }}
@@ -80,8 +92,11 @@ export const DailyNamazTrackerWidget: React.FC = () => {
 
         {/* 5 Prayers Checklist */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {prayers.map((prayer, index) => {
-            const isChecked = todayRecord[prayer.id] === 'ADA' || (!todayRecord[prayer.id] && index < 4);
+          {prayers.map((prayer) => {
+            const status = todayRecord[prayer.id] || 'NONE';
+            const qazaInfo = getQazaCompletionInfo(todayStr, prayer.id);
+            const isChecked = status === 'ADA' || status === 'SAFAR' || status === 'EXCUSED';
+            const isPendingQaza = status === 'MISSED' || status === 'QAZA';
 
             return (
               <div
@@ -93,20 +108,50 @@ export const DailyNamazTrackerWidget: React.FC = () => {
                   justifyContent: 'space-between',
                   padding: '9px 12px',
                   borderRadius: 12,
-                  backgroundColor: isChecked ? 'rgba(30, 58, 47, 0.05)' : 'transparent',
+                  backgroundColor: isChecked
+                    ? 'rgba(30, 58, 47, 0.05)'
+                    : isPendingQaza
+                      ? 'rgba(239, 68, 68, 0.06)'
+                      : 'transparent',
                   cursor: 'pointer',
                   transition: 'background 0.2s ease, transform 0.15s ease',
                 }}
+                title={
+                  isChecked && qazaInfo
+                    ? 'Qaza prayed today - logged'
+                    : isChecked
+                      ? 'Already logged - do not repeat'
+                      : isPendingQaza
+                        ? 'Marked Qaza due - click to mark Qaza prayed'
+                        : 'Click to mark as Ada'
+                }
               >
-                <span
-                  style={{
-                    fontSize: '0.86rem',
-                    fontWeight: 500,
-                    color: isChecked ? 'var(--text-primary)' : 'var(--text-secondary)',
-                  }}
-                >
-                  {prayer.label}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span
+                    style={{
+                      fontSize: '0.86rem',
+                      fontWeight: 500,
+                      color: isChecked ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    }}
+                  >
+                    {prayer.label}
+                  </span>
+                  {isChecked && qazaInfo && (
+                    <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#10B981' }}>
+                      (Qaza Paid ✓)
+                    </span>
+                  )}
+                  {status === 'SAFAR' && (
+                    <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#0284C7' }}>
+                      (Safar)
+                    </span>
+                  )}
+                  {isPendingQaza && (
+                    <span style={{ fontSize: '0.66rem', fontWeight: 700, color: status === 'QAZA' ? '#F59E0B' : '#EF4444' }}>
+                      ({status === 'QAZA' ? 'Qaza Due' : 'Missed'})
+                    </span>
+                  )}
+                </div>
 
                 <div
                   style={{
@@ -132,17 +177,17 @@ export const DailyNamazTrackerWidget: React.FC = () => {
       </div>
 
       {/* Progress Footer */}
-      <div>
+      <div style={{ marginTop: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: 6 }}>
-          <span>{displayCount} of 5 Prayers completed</span>
-          <span style={{ fontWeight: 700, color: '#1E3A2F' }}>{percentage}%</span>
+          <span>{completedCount} of 5 Prayers completed</span>
+          <span style={{ fontWeight: 700, color: 'var(--brand-gold, #D4AF37)' }}>{percentage}%</span>
         </div>
         <div style={{ width: '100%', height: 7, backgroundColor: 'var(--bg-surface-elevated)', borderRadius: 10, overflow: 'hidden', boxShadow: 'var(--neu-shadow-inset-sm)' }}>
           <div
             style={{
               width: `${percentage}%`,
               height: '100%',
-              backgroundColor: '#1E3A2F',
+              background: 'linear-gradient(90deg, #10B981 0%, #D4AF37 100%)',
               borderRadius: 10,
               transition: 'width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)',
             }}

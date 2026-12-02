@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSessionClient, SESSION_COOKIE_NAME } from '@/lib/appwrite-server';
+import { createSessionClient, SESSION_COOKIE_NAME, isMasterAdminUser } from '@/lib/appwrite-server';
 import { Permission, Role, Query } from 'node-appwrite';
+
+const BOOKS_COLLECTION_ID =
+  process.env.NEXT_PUBLIC_APPWRITE_BOOKS_COLLECTION_ID || '6ac4dd1f000e9fbcbe1b';
 
 export async function POST(req: NextRequest) {
   const secret = req.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -12,7 +15,21 @@ export async function POST(req: NextRequest) {
   const { op, databaseId, collectionId, documentId, data, queries, userId } = body;
 
   try {
-    const { databases } = createSessionClient(secret);
+    const { account, databases } = createSessionClient(secret);
+
+    // Books collection is strictly read-only for regular users; only Master Admin may mutate it.
+    if (
+      collectionId === BOOKS_COLLECTION_ID &&
+      (op === 'create' || op === 'update' || op === 'delete')
+    ) {
+      const currentUser = await account.get().catch(() => null);
+      if (!isMasterAdminUser(currentUser)) {
+        return NextResponse.json(
+          { error: 'Only Master Admin can add, update, or delete books.' },
+          { status: 403 }
+        );
+      }
+    }
 
     if (op === 'create') {
       const permissions = userId

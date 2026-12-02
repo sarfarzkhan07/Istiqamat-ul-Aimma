@@ -1,4 +1,4 @@
-# Islamic Prayer — Technical Implementation Plan & Roadmap
+# Islamic Prayer - Technical Implementation Plan & Roadmap
 
 This document serves as the design specification and technical documentation for the **Islamic Prayer** web application.
 

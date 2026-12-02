@@ -13,7 +13,7 @@ import {
   Bell,
   Moon,
   Calendar,
-  Sparkles,
+  Star,
   Settings,
   Heart,
   Library,
@@ -30,11 +30,13 @@ export const MobileNavigation: React.FC = () => {
   const fontStack =
     "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
+  // 5 tabs: Prayers | Namaz Tracker | Home (center) | Quran | Library
   const mainTabs = [
-    { path: '/', label: 'Home', icon: Home },
     { path: '/prayer-times', label: 'Prayers', icon: Clock },
     { path: '/tracker', label: 'Namaz Tracker', icon: CheckSquare },
+    { path: '/', label: 'Home', icon: Home, end: true },
     { path: '/quran', label: 'Quran', icon: BookOpen },
+    { path: '/library', label: 'Library', icon: Library },
   ];
 
   const secondaryTabs = [
@@ -45,32 +47,43 @@ export const MobileNavigation: React.FC = () => {
     { path: '/quran?surah=18', label: 'Surah Al-Kahf', icon: BookOpen, desc: 'Blessed Friday recitation (110 Verses)' },
     { path: '/surah-al-mulk', label: 'Surah Al-Mulk', icon: Moon, desc: 'Night recitation audio player' },
     { path: '/library', label: 'Islamic Library', icon: Library, desc: 'Hadith, Fiqh & Alahazrat Books' },
-    { path: '/allah-names', label: 'Asma-ul-Husna', icon: Sparkles, desc: '99 Names of Allah & Asma-e-Mustafa ﷺ' },
+    { path: '/allah-names', label: 'Asma-ul-Husna', icon: Star, desc: '99 Names of Allah & Asma-e-Mustafa ﷺ' },
     { path: '/azkar', label: 'Azkar & Duas', icon: Heart, desc: 'Daily authentic prayers' },
     { path: '/calendar', label: 'Islamic Calendar', icon: Calendar, desc: 'Hijri & sacred events' },
-    { path: '/ramadan', label: 'Ramadan Portal', icon: Sparkles, desc: 'Sehri, Iftar & fast log' },
+    { path: '/ramadan', label: 'Ramadan Portal', icon: Moon, desc: 'Sehri, Iftar & fast log' },
     { path: '/notifications', label: 'Notifications', icon: Bell, desc: 'Adhans & custom alerts' },
     { path: '/settings', label: 'Settings', icon: Settings, desc: 'Preferences & location' },
   ];
 
-  const isMoreActive = secondaryTabs.some((tab) => tab.path === location.pathname);
+  const isMoreActive = false; // More button removed
+  const currentRouteRef = React.useRef(`${location.pathname}${location.search}`);
+  currentRouteRef.current = `${location.pathname}${location.search}`;
 
   /* ── scroll lock for the sheet ── */
   useEffect(() => {
     if (!isDrawerOpen) return;
     const scrollY = window.scrollY;
+    const openedRoute = currentRouteRef.current;
     const body = document.body;
-    const prev = { position: body.style.position, top: body.style.top, width: body.style.width, overflow: body.style.overflow };
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    const prev = { position: body.style.position, top: body.style.top, width: body.style.width, overflow: body.style.overflow, paddingRight: body.style.paddingRight };
     body.style.position = 'fixed';
     body.style.top = `-${scrollY}px`;
     body.style.width = '100%';
     body.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
     return () => {
       body.style.position = prev.position;
       body.style.top = prev.top;
       body.style.width = prev.width;
       body.style.overflow = prev.overflow;
-      window.scrollTo(0, scrollY);
+      body.style.paddingRight = prev.paddingRight;
+      const targetY = currentRouteRef.current === openedRoute ? scrollY : 0;
+      try {
+        window.scrollTo({ top: targetY, left: 0, behavior: 'instant' as ScrollBehavior });
+      } catch {
+        window.scrollTo(0, targetY);
+      }
     };
   }, [isDrawerOpen]);
 
@@ -288,293 +301,8 @@ export const MobileNavigation: React.FC = () => {
               </NavLink>
             );
           })}
-
-          {/* More trigger */}
-          <button
-            className={`mobile-nav-btn ${isMoreActive || isDrawerOpen ? 'active' : ''}`}
-            onClick={() => setIsDrawerOpen((v) => !v)}
-            aria-label="More Features"
-            aria-expanded={isDrawerOpen}
-            style={{
-              display: 'flex',
-              flex: '1 1 0',
-              minWidth: 0,
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '3px 1px',
-              fontFamily: fontStack,
-              cursor: 'pointer',
-              border: 'none',
-              background: 'transparent',
-              transition: 'transform 0.18s cubic-bezier(0.4, 0, 0.2, 1)',
-              position: 'relative',
-              WebkitTapHighlightColor: 'transparent',
-            }}
-          >
-            <div
-              style={{
-                width: 48,
-                height: 28,
-                borderRadius: 15,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: isMoreActive || isDrawerOpen ? colors.activeCapsuleBg : 'transparent',
-                border: `1px solid ${isMoreActive || isDrawerOpen ? colors.activeCapsuleBorder : 'transparent'}`,
-                boxShadow: isMoreActive || isDrawerOpen ? colors.activeCapsuleShadow : 'none',
-                transform: isMoreActive || isDrawerOpen ? 'scale(1.05)' : 'scale(1)',
-                transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-              }}
-            >
-              {isDrawerOpen ? (
-                <X size={19} strokeWidth={2.4} style={{ color: colors.activeIcon, flexShrink: 0 }} />
-              ) : (
-                <Menu
-                  size={19}
-                  strokeWidth={isMoreActive ? 2.4 : 1.9}
-                  style={{ color: isMoreActive ? colors.activeIcon : colors.inactiveIcon, flexShrink: 0 }}
-                />
-              )}
-            </div>
-            <span
-              style={{
-                display: 'block',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                maxWidth: '100%',
-                fontSize: '0.63rem',
-                lineHeight: 1.15,
-                fontWeight: isMoreActive || isDrawerOpen ? 700 : 500,
-                letterSpacing: -0.15,
-                color: isMoreActive || isDrawerOpen ? colors.activeText : colors.inactiveText,
-                fontFamily: fontStack,
-                marginTop: 3,
-                transition: 'color 0.2s ease',
-              }}
-            >
-              More
-            </span>
-          </button>
         </div>
       </nav>
-
-      {/* ─── MORE SHEET (portaled) ─── */}
-      {mounted &&
-        createPortal(
-          <div
-            aria-hidden={!isDrawerOpen}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 1100,
-              display: isDrawerOpen ? 'block' : 'none',
-              pointerEvents: isDrawerOpen ? 'auto' : 'none',
-            }}
-          >
-            {/* Backdrop — BELOW the sheet, tinted, light blur */}
-            <div
-              className="drawer-backdrop"
-              onClick={() => setIsDrawerOpen(false)}
-              style={{
-                position: 'absolute',
-                inset: 0,
-                zIndex: 0,
-                background: 'rgba(0, 0, 0, 0.55)',
-                backdropFilter: 'blur(3px)',
-                WebkitBackdropFilter: 'blur(3px)',
-              }}
-            />
-
-            {/* Sheet */}
-            <div
-              ref={sheetRef}
-              className={`drawer-content ${isDrawerOpen ? 'open' : ''}`}
-              role="dialog"
-              aria-modal="true"
-              aria-label="All features"
-              style={{
-                position: 'absolute',
-                bottom: 0,
-                left: 0,
-                right: 0,
-                zIndex: 1,
-                maxHeight: '84vh',
-                backgroundColor: colors.drawerBg,
-                backdropFilter: 'none',
-                WebkitBackdropFilter: 'none',
-                borderTop: `1px solid ${colors.drawerBorder}`,
-                borderRadius: '24px 24px 0 0',
-                padding: '18px 16px 32px',
-                paddingBottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
-                overflowY: 'auto',
-                overscrollBehavior: 'contain',
-                WebkitOverflowScrolling: 'touch',
-                transform: isDrawerOpen ? 'translateY(0)' : 'translateY(100%)',
-                transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                color: '#FFFFFF',
-                fontFamily: fontStack,
-                boxShadow: '0 -16px 40px rgba(0, 0, 0, 0.50)',
-                WebkitFontSmoothing: 'antialiased',
-                MozOsxFontSmoothing: 'grayscale',
-                textRendering: 'optimizeLegibility',
-              }}
-            >
-              <div style={{ maxWidth: 640, margin: '0 auto', width: '100%' }}>
-                <div
-                  style={{
-                    width: 42,
-                    height: 4,
-                    backgroundColor: colors.drawerHandle,
-                    borderRadius: 999,
-                    margin: '0 auto 16px',
-                  }}
-                />
-
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    marginBottom: 18,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <h3
-                      style={{
-                        margin: 0,
-                        fontSize: '1.15rem',
-                        fontWeight: 800,
-                        color: colors.drawerTitle,
-                        fontFamily: fontStack,
-                        letterSpacing: -0.3,
-                      }}
-                    >
-                      All Features
-                    </h3>
-                    <span
-                      style={{
-                        fontSize: '0.62rem',
-                        fontWeight: 800,
-                        padding: '2px 8px',
-                        borderRadius: 12,
-                        backgroundColor: colors.drawerBadgeBg,
-                        color: colors.drawerBadgeText,
-                        textTransform: 'uppercase',
-                        letterSpacing: 0.5,
-                        fontFamily: fontStack,
-                      }}
-                    >
-                      Organized
-                    </span>
-                  </div>
-
-                  <button
-                    onClick={() => setIsDrawerOpen(false)}
-                    aria-label="Close menu"
-                    style={{
-                      width: 32,
-                      height: 32,
-                      borderRadius: '50%',
-                      backgroundColor: colors.drawerCloseBg,
-                      border: `1px solid ${colors.drawerBorder}`,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: colors.drawerCloseIcon,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <X size={16} strokeWidth={2.4} />
-                  </button>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingBottom: 90 }}>
-                  {/* Prayer & Tracker */}
-                  <div>
-                    <div
-                      style={{
-                        fontSize: '0.7rem',
-                        fontWeight: 800,
-                        letterSpacing: '0.12em',
-                        textTransform: 'uppercase',
-                        color: colors.drawerSectionTitle,
-                        marginBottom: 8,
-                        paddingLeft: 4,
-                        fontFamily: fontStack,
-                      }}
-                    >
-                      Prayer & Tracker
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8 }}>
-                      {[
-                        { path: '/prayer-times', label: 'Prayer Times', icon: Clock, desc: 'Astronomical calculation timings' },
-                        { path: '/tracker', label: 'Namaz Tracker', icon: CheckSquare, desc: 'Daily prayers, Ada, Missed & Safar tracker' },
-                        { path: '/qaza', label: 'Qaza Namaz', icon: RotateCcw, desc: 'Lifetime missed prayer calculator' },
-                        { path: '/history', label: 'Prayer History', icon: BarChart3, desc: 'Streak analysis & prayer history' },
-                      ].map(renderCard)}
-                    </div>
-                  </div>
-
-                  {/* Special Surahs */}
-                  <div>
-                    <div
-                      style={{
-                        fontSize: '0.7rem',
-                        fontWeight: 800,
-                        letterSpacing: '0.12em',
-                        textTransform: 'uppercase',
-                        color: colors.drawerSectionTitle,
-                        marginBottom: 8,
-                        paddingLeft: 4,
-                        fontFamily: fontStack,
-                      }}
-                    >
-                      Special Surahs
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8 }}>
-                      {[
-                        { path: '/quran?surah=18', label: 'Surah Al-Kahf', icon: BookOpen, desc: 'Blessed Friday recitation (110 Verses)' },
-                        { path: '/surah-al-mulk', label: 'Surah Al-Mulk', icon: Moon, desc: 'Night recitation audio player' },
-                      ].map(renderCard)}
-                    </div>
-                  </div>
-
-                  {/* Islamic Companions */}
-                  <div>
-                    <div
-                      style={{
-                        fontSize: '0.7rem',
-                        fontWeight: 800,
-                        letterSpacing: '0.12em',
-                        textTransform: 'uppercase',
-                        color: colors.drawerSectionTitle,
-                        marginBottom: 8,
-                        paddingLeft: 4,
-                        fontFamily: fontStack,
-                      }}
-                    >
-                      Islamic Companions
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8 }}>
-                      {[
-                        { path: '/library', label: 'Islamic Library', icon: Library, desc: 'Hadith, Fiqh & Alahazrat Books' },
-                        { path: '/allah-names', label: 'Asma-ul-Husna', icon: Sparkles, desc: '99 Names of Allah & Asma-e-Mustafa ﷺ' },
-                        { path: '/azkar', label: 'Azkar & Duas', icon: Heart, desc: 'Daily authentic prayers' },
-                        { path: '/calendar', label: 'Islamic Calendar', icon: Calendar, desc: 'Hijri & sacred events' },
-                        { path: '/ramadan', label: 'Ramadan Portal', icon: Sparkles, desc: 'Sehri, Iftar & fast log' },
-                        { path: '/notifications', label: 'Notifications', icon: Bell, desc: 'Adhans & custom alerts' },
-                        { path: '/settings', label: 'Settings', icon: Settings, desc: 'Preferences & location' },
-                      ].map(renderCard)}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
     </>
   );
 };

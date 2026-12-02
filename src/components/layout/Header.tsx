@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bell, Settings, Sparkles, Menu, User, LogOut, ShieldCheck, Crown, KeyRound } from 'lucide-react';
+import { Bell, Settings, Clock, Menu, User, LogOut, ShieldCheck, Crown, KeyRound } from 'lucide-react';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useLocationStore } from '../../stores/useLocationStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -55,13 +55,15 @@ export const Header: React.FC = () => {
     const path = location.pathname;
     if (path === '/' || path === '') return 'Dashboard';
     if (path.startsWith('/prayer-times')) {
-      if (location.search.includes('tab=tracker')) return 'Prayer Times';
-      if (location.search.includes('tab=history')) return 'Prayer Times';
+      if (location.search.includes('tab=tracker')) return 'Namaz Tracker';
+      if (location.search.includes('tab=history')) return 'Prayer History';
+      if (location.search.includes('tab=qaza')) return 'Qaza Namaz';
       return 'Prayer Times';
     }
     if (path.startsWith('/jumuah')) return "Jumu'ah Specials";
     if (path.startsWith('/qaza')) return 'Qaza Namaz';
-    if (path.startsWith('/tracker')) return 'Prayer Times';
+    if (path.startsWith('/tracker')) return 'Namaz Tracker';
+    if (path.startsWith('/history')) return 'Prayer History';
     if (path.startsWith('/quran')) return 'Holy Quran';
     if (path.startsWith('/surah-al-mulk')) return 'Surah Al-Mulk';
     if (path.startsWith('/surah-al-kahf')) return 'Surah Al-Kahf';
@@ -83,7 +85,8 @@ export const Header: React.FC = () => {
         <div className="header-left flex items-center gap-2 sm:gap-3">
           <button
             onClick={() => setIsHamburgerOpen(true)}
-            className="header-hamburger-mobile w-9 h-9 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors border-none focus:outline-none focus:ring-2 focus:ring-[#1E3A2F]"
+            className="header-hamburger-mobile w-9 h-9 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors border-none outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0"
+            style={{ WebkitTapHighlightColor: 'transparent', outline: 'none', border: 'none', boxShadow: 'none' }}
             aria-label="Open mobile navigation menu"
             title="Open navigation menu"
           >
@@ -245,7 +248,7 @@ export const Header: React.FC = () => {
                       marginBottom: 4,
                     }}
                   >
-                    <Sparkles size={13} />
+                    <Clock size={13} />
                     <span>My Namaz Status</span>
                   </Link>
 

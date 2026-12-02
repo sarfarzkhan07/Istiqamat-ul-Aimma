@@ -1,23 +1,20 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Card } from '../../components/common/Card';
-import { Button } from '../../components/common/Button';
 import { useQuranStore } from '../../stores/useQuranStore';
 import {
   SURAHS_LIST,
   JUZ_LIST,
   MAX_MUSHAF_PAGE,
   QURAN_COM_RECITERS,
+  QURAN_SPECIAL_SECTIONS,
   getSurahByNumber,
   getJuzByNumber,
-  quranTextPageToApiPage,
 } from '../../data/quranData';
 import { QuranVerseApi } from '../../services/quranApiService';
 import { QuranApiPageViewer } from '../../components/quran/QuranApiPageViewer';
 import {
   Search,
-  Bookmark,
   BookOpen,
   Headphones,
   Play,
@@ -30,8 +27,8 @@ import {
   Repeat,
   Volume2,
   VolumeX,
-  Compass,
   X,
+  List,
 } from 'lucide-react';
 
 function getVerseArabicText(verse: QuranVerseApi, script: string = 'indopak'): string {
@@ -52,12 +49,12 @@ function getVerseArabicText(verse: QuranVerseApi, script: string = 'indopak'): s
 
 function getArabicFontFamily(script: string): string {
   if (script === 'indopak') {
-    return "'Noorehuda', 'Urdu Typesetting', 'PakType Tehreer', 'Jameel Noori Nastaleeq', 'Amiri', serif";
+    return "'IndoPak Quran', 'Amiri Quran', 'Amiri', 'Scheherazade New', serif";
   }
   if (script === 'uthmani' || script === 'uthmani_tajweed') {
-    return "'KFGQPC Uthmanic Script HAFS', 'Scheherazade New', 'Amiri', serif";
+    return "'IndoPak Quran', 'Amiri Quran', 'KFGQPC Uthmanic Script HAFS', 'Scheherazade New', 'Amiri', serif";
   }
-  return "'Amiri', 'Traditional Arabic', serif";
+  return "'IndoPak Quran', 'Amiri Quran', 'Amiri', 'Traditional Arabic', serif";
 }
 
 function cleanAyahArabicPreview(text: string): string {
@@ -89,7 +86,6 @@ export const QuranPage: React.FC = () => {
     autoPlayNext,
     selectedScript,
     arabicFontSize,
-    bookmarks,
     searchTerm,
     activeTab,
     setMode,
@@ -112,13 +108,14 @@ export const QuranPage: React.FC = () => {
     setIsLooping,
     setAutoPlayNext,
     setSelectedReciterId,
-    toggleBookmark,
-    removeBookmarkItem,
     setSearchTerm,
     setActiveTab,
   } = useQuranStore();
 
   const [isMuted, setIsMuted] = useState<boolean>(false);
+  const [isIndexOpen, setIsIndexOpen] = useState<boolean>(false);
+  const [indexTab, setIndexTab] = useState<'juz' | 'surahs' | 'sections'>('juz');
+  const [indexSearch, setIndexSearch] = useState<string>('');
 
   // Metadata for active audio
   const activeAudioSurahMeta = getSurahByNumber(activeAudioSurah);
@@ -170,40 +167,10 @@ export const QuranPage: React.FC = () => {
     return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
   };
 
-  const [directPageInput, setDirectPageInput] = useState<string>(mushafPage.toString());
-  const [isInputFocused, setIsInputFocused] = useState<boolean>(false);
-
-  // Keep direct page input box synchronized when active page updates (via scroll, search, dropdowns, prev/next)
-  useEffect(() => {
-    if (!isInputFocused) {
-      setDirectPageInput(mushafPage.toString());
-    }
-  }, [mushafPage, isInputFocused]);
-
   const handleSurahSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const surahNum = parseInt(e.target.value, 10);
     if (!isNaN(surahNum)) {
       jumpToSurahPage(surahNum);
-    }
-  };
-
-  const handleParaSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const paraNum = parseInt(e.target.value, 10);
-    if (!isNaN(paraNum)) {
-      jumpToJuzPage(paraNum);
-    }
-  };
-
-  const handleDirectPageSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const pageNum = parseInt(directPageInput, 10);
-    if (!isNaN(pageNum)) {
-      const validPage = quranTextPageToApiPage(pageNum);
-      goToQuranPage(validPage);
-      setDirectPageInput(validPage.toString());
-      setIsInputFocused(false);
-      const inputEl = document.getElementById('direct-page-search');
-      if (inputEl) inputEl.blur();
     }
   };
 
@@ -232,14 +199,15 @@ export const QuranPage: React.FC = () => {
     }
   }, [searchParams, jumpToSurahPage, loadSurah, setMode]);
 
-  // Ensure verses for activeAudioSurah are loaded for the live recitation reader
+  // Ensure verses for activeAudioSurah are loaded ONLY in Listen mode (never hijack Read mode page flips)
   useEffect(() => {
+    if (mode !== 'listen') return;
     if (activeAudioSurah && currentSurahNumber !== activeAudioSurah) {
       loadSurah(activeAudioSurah);
     } else if (activeAudioSurah && currentSurahVerses.length === 0 && !isVersesLoading) {
       loadSurah(activeAudioSurah);
     }
-  }, [activeAudioSurah, currentSurahNumber, currentSurahVerses.length, isVersesLoading, loadSurah]);
+  }, [mode, activeAudioSurah, currentSurahNumber, currentSurahVerses.length, isVersesLoading, loadSurah]);
 
   // Smoothly keep the current reciting Ayat visible during audio studio playback (listen mode only)
   useEffect(() => {
@@ -251,78 +219,67 @@ export const QuranPage: React.FC = () => {
     }
   }, [mode, activeAudioAyah, isPlaying, audioPlaybackPhase]);
 
-  const handleOpenBookmark = (bm: any) => {
-    if (bm.type === 'page' && bm.pageNumber) {
-      goToQuranPage(bm.pageNumber);
-    } else if (bm.type === 'juz' && bm.juzNumber) {
-      jumpToJuzPage(bm.juzNumber);
-    } else if (bm.type === 'surah' && bm.surahNumber) {
-      jumpToSurahPage(bm.surahNumber);
-    } else if (bm.pageNumber) {
-      goToQuranPage(bm.pageNumber);
-    } else if (bm.surahNumber) {
-      jumpToSurahPage(bm.surahNumber);
-    }
-    setMode('read');
-  };
-
   return (
-    <div className="quran-page" style={{ maxWidth: '1100px', margin: '0 auto', paddingBottom: '80px' }}>
-      {/* Clean Header */}
-      <PageHeader
-        title="Al-Quran Al-Kareem"
-        arabicTitle="القرآن الكريم"
-        subtitle="Read • Listen • Reflect"
-        actions={
-          <div className="quran-header-actions flex items-center gap-3">
-            {/* Mode Switcher: Quran Reading | Quran Audio */}
-            <div className="quran-mode-switcher-group">
-              <button
-                type="button"
-                className={`tab-btn ${mode === 'read' ? 'active' : ''}`}
-                onClick={() => setMode('read')}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  borderRadius: 'var(--radius-lg)',
-                  fontWeight: mode === 'read' ? 'var(--weight-bold)' : 'var(--weight-medium)',
-                }}
-                title="Quran Reading"
-              >
-                <BookOpen size={14} />
-                <span>Quran Reading</span>
-              </button>
+    <div className="quran-page" style={{ maxWidth: '1480px', margin: '0 auto', paddingBottom: '24px' }}>
+      {/* Compact Top Mode Switcher + Para Selection / Playing Surah Badge */}
+      <div className="quran-header-actions quran-top-header-row">
+        <div className="quran-mode-switcher-group quran-mode-compact">
+          <button
+            type="button"
+            className={`tab-btn ${mode === 'read' ? 'active' : ''}`}
+            onClick={() => setMode('read')}
+            title="Quran Reading"
+          >
+            <BookOpen size={13} />
+            <span>Quran Reading</span>
+          </button>
 
-              <button
-                type="button"
-                className={`tab-btn ${mode === 'listen' ? 'active' : ''}`}
-                onClick={() => {
-                  setMode('listen');
-                  if (activeTab === 'bookmarks') setActiveTab('surahs');
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  borderRadius: 'var(--radius-lg)',
-                  fontWeight: mode === 'listen' ? 'var(--weight-bold)' : 'var(--weight-medium)',
-                }}
-                title="Quran Audio"
-              >
-                <Headphones size={14} />
-                <span>Quran Audio</span>
-              </button>
-            </div>
+          <button
+            type="button"
+            className={`tab-btn ${mode === 'listen' ? 'active' : ''}`}
+            onClick={() => {
+              setMode('listen');
+              if (activeTab === 'bookmarks') setActiveTab('surahs');
+            }}
+            title="Quran Audio"
+          >
+            <Headphones size={13} />
+            <span>Quran Audio</span>
+          </button>
+        </div>
+
+        {mode === 'read' ? (
+          <button
+            type="button"
+            className="quran-para-selection-btn"
+            onClick={() => {
+              setIndexTab('juz');
+              setIsIndexOpen(true);
+            }}
+            title="Open Para Selection"
+          >
+            <List size={14} className="quran-para-btn-icon" />
+            <span>Para Selection</span>
+          </button>
+        ) : (
+          <div className="quran-audio-top-surah-badge" title={activeAudioSurahMeta.name}>
+            <span className="mushaf-text" dir="rtl" style={{ color: 'var(--brand-gold)', fontSize: '0.95rem', lineHeight: 1 }}>
+              {activeAudioSurahMeta.arabicName}
+            </span>
+            <span className="quran-audio-top-surah-en">
+              {playbackType === 'juz' && activeAudioJuzMeta
+                ? `Para ${activeAudioJuzMeta.number}`
+                : activeAudioSurahMeta.name}
+            </span>
           </div>
-        }
-      />
+        )}
+      </div>
 
       {/* ========================================================
           MODE 1: MAIN QURAN MUSHAF READING MODE (ARABIC ONLY)
           ======================================================== */}
       {mode === 'read' && (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           {/* Polished Non-Intrusive Quran Audio Player Strip (Active when reciting audio in Reading Mode) */}
           {isPlaying && (
             <div className="quran-audio-strip">
@@ -335,7 +292,7 @@ export const QuranPage: React.FC = () => {
                   <div className="min-w-0 flex-1">
                     <div className="quran-audio-title-row flex items-center gap-2 flex-wrap">
                       {playbackType === 'juz' && activeAudioJuzMeta ? (
-                        <span className="truncate">🎧 {activeAudioJuzMeta.name} — Surah {activeAudioSurahMeta.name} ({activeAudioSurahMeta.number}:{activeAudioAyah || activeAudioJuzMeta.startAyah})</span>
+                        <span className="truncate">🎧 {activeAudioJuzMeta.name} - Surah {activeAudioSurahMeta.name} ({activeAudioSurahMeta.number}:{activeAudioAyah || activeAudioJuzMeta.startAyah})</span>
                       ) : (
                         <span className="truncate">🎧 Surah {activeAudioSurahMeta.number}. {activeAudioSurahMeta.name} ({activeAudioSurahMeta.arabicName.startsWith('سورۃ') || activeAudioSurahMeta.arabicName.startsWith('سورة') || activeAudioSurahMeta.arabicName.startsWith('سُورَةُ') ? activeAudioSurahMeta.arabicName : `سورۃ ${activeAudioSurahMeta.arabicName}`})</span>
                       )}
@@ -532,17 +489,12 @@ export const QuranPage: React.FC = () => {
               </div>
             </div>
           )}
-          {/* Sticky Surah + Para / Juz + Direct Page Horizontal Selector Bar (3 Clean Controls) */}
+          {/* Compact 2-Column Surah + Special Surahs Row */}
           <div className="quran-sticky-selector-wrapper">
-            <div className="surah-para-selector-bar">
-              {/* 1. Surah Dropdown Slot (Clean: Icon + Label + Dropdown) */}
-              <div className="selector-control-slot">
-                <div className="selector-slot-header">
-                  <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
-                    <BookOpen size={14} className="text-emerald-500 flex-shrink-0" />
-                    <label htmlFor="surah-select" className="selector-slot-label truncate">Select Surah</label>
-                  </div>
-                </div>
+            <div className="quran-compact-nav-grid quran-two-col-bar">
+              {/* 1. Surah Dropdown */}
+              <div className="selector-control-slot quran-nav-surah">
+                <label htmlFor="surah-select" className="sr-only">Select Surah</label>
                 <select
                   id="surah-select"
                   className="selector-select-input"
@@ -557,74 +509,164 @@ export const QuranPage: React.FC = () => {
                     const englishName = s.name.startsWith('Surah ') ? s.name : `Surah ${s.name}`;
                     return (
                       <option key={s.number} value={s.number}>
-                        {arabicName} — {englishName}
+                        {arabicName} - {englishName}
                       </option>
                     );
                   })}
                 </select>
               </div>
 
-              {/* 2. Para / Juz Dropdown Slot (Clean: Icon + Label + Dropdown) */}
-              <div className="selector-control-slot">
-                <div className="selector-slot-header">
-                  <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
-                    <Compass size={14} className="text-amber-500 flex-shrink-0" />
-                    <label htmlFor="para-select" className="selector-slot-label truncate">Select Para / Juz</label>
-                  </div>
-                </div>
+              {/* 2. Special Surahs Dropdown (Al-Fatiha, Yasin, Ar-Rahman, Al-Mulk, 30th Para, Dua Khatam) */}
+              <div className="selector-control-slot quran-nav-quick">
+                <label htmlFor="quick-jump-select" className="sr-only">Special Surahs</label>
                 <select
-                  id="para-select"
+                  id="quick-jump-select"
                   className="selector-select-input"
-                  value={selectedPara}
-                  onChange={handleParaSelect}
-                  aria-label="Select Para / Juz"
+                  value={QURAN_SPECIAL_SECTIONS.some((sec) => sec.page === mushafPage) ? mushafPage : ''}
+                  onChange={(e) => {
+                    const p = parseInt(e.target.value, 10);
+                    if (!isNaN(p)) goToQuranPage(p);
+                  }}
+                  aria-label="Special Surahs"
                 >
-                  {JUZ_LIST.map((j) => (
-                    <option key={j.number} value={j.number}>
-                      {j.number}   {j.arabicName} — {j.name}
+                  <option value="" disabled>Special Surahs</option>
+                  {QURAN_SPECIAL_SECTIONS.map((sec) => (
+                    <option key={sec.id} value={sec.page}>
+                      {sec.label}
                     </option>
                   ))}
                 </select>
               </div>
-
-              {/* 3. Direct Page Search / Jump Slot (Clean Responsive Layout: Input + Go + Dedicated Bookmark Button) */}
-              <div className="selector-control-slot selector-page-jump-slot">
-                <div className="selector-slot-header">
-                  <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
-                    <Search size={14} className="text-emerald-500 flex-shrink-0" />
-                    <label htmlFor="direct-page-search" className="selector-slot-label truncate">
-                      Go To Page <span className="selector-range-hint">(1–{MAX_MUSHAF_PAGE})</span>
-                    </label>
-                  </div>
-                </div>
-                <form onSubmit={handleDirectPageSubmit} className="selector-page-form">
-                  <div className="selector-page-inputs-row">
-                    <input
-                      id="direct-page-search"
-                      type="number"
-                      min={1}
-                      max={MAX_MUSHAF_PAGE}
-                      value={directPageInput}
-                      onChange={(e) => setDirectPageInput(e.target.value)}
-                      onFocus={() => setIsInputFocused(true)}
-                      onBlur={() => {
-                        setIsInputFocused(false);
-                        setDirectPageInput(mushafPage.toString());
-                      }}
-                      placeholder="Page No."
-                      className="selector-page-input"
-                      aria-label="Direct Page Search"
-                    />
-                    <button type="submit" className="selector-page-go-btn" title="Jump to Page">
-                      Go
-                    </button>
-                  </div>
-                </form>
-              </div>
             </div>
           </div>
 
-          {/* Main Mushaf API Page Viewer */}
+          {/* Searchable Surah & Para Index Modal */}
+          {isIndexOpen && (
+            <div className="quran-index-modal-backdrop" onClick={() => setIsIndexOpen(false)}>
+              <div className="quran-index-modal" onClick={(e) => e.stopPropagation()}>
+                <div className="quran-index-modal-header">
+                  <div className="quran-index-tabs">
+                    <button
+                      type="button"
+                      className={`quran-index-tab ${indexTab === 'juz' ? 'is-active' : ''}`}
+                      onClick={() => setIndexTab('juz')}
+                    >
+                      30 Paras (Juz)
+                    </button>
+                    <button
+                      type="button"
+                      className={`quran-index-tab ${indexTab === 'surahs' ? 'is-active' : ''}`}
+                      onClick={() => setIndexTab('surahs')}
+                    >
+                      114 Surahs
+                    </button>
+                    <button
+                      type="button"
+                      className={`quran-index-tab ${indexTab === 'sections' ? 'is-active' : ''}`}
+                      onClick={() => setIndexTab('sections')}
+                    >
+                      Sections
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="quran-index-close-btn"
+                    onClick={() => setIsIndexOpen(false)}
+                    aria-label="Close Index"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                {indexTab !== 'sections' && (
+                  <div className="quran-index-search-box">
+                    <Search size={15} />
+                    <input
+                      type="text"
+                      value={indexSearch}
+                      onChange={(e) => setIndexSearch(e.target.value)}
+                      placeholder={indexTab === 'juz' ? 'Search Para number or name...' : 'Search Surah name or number...'}
+                      aria-label="Search Quran index"
+                    />
+                  </div>
+                )}
+
+                <div className="quran-index-grid">
+                  {indexTab === 'juz' &&
+                    JUZ_LIST.filter(
+                      (j) =>
+                        !indexSearch ||
+                        j.number.toString() === indexSearch.trim() ||
+                        j.name.toLowerCase().includes(indexSearch.toLowerCase()) ||
+                        j.arabicName.includes(indexSearch) ||
+                        j.startSurahName.toLowerCase().includes(indexSearch.toLowerCase())
+                    ).map((j) => (
+                      <button
+                        key={j.number}
+                        type="button"
+                        className={`quran-index-item ${selectedPara === j.number ? 'is-active' : ''}`}
+                        onClick={() => {
+                          jumpToJuzPage(j.number);
+                          setIsIndexOpen(false);
+                        }}
+                      >
+                        <span className="quran-index-num">{j.number}</span>
+                        <span className="quran-index-main">
+                          <strong>Para {j.number} • {j.name}</strong>
+                          <small>{j.arabicName} • Page {j.pageStart}</small>
+                        </span>
+                      </button>
+                    ))}
+
+                  {indexTab === 'surahs' &&
+                    SURAHS_LIST.filter(
+                      (s) =>
+                        !indexSearch ||
+                        s.number.toString() === indexSearch.trim() ||
+                        s.name.toLowerCase().includes(indexSearch.toLowerCase()) ||
+                        s.arabicName.includes(indexSearch)
+                    ).map((s) => (
+                      <button
+                        key={s.number}
+                        type="button"
+                        className={`quran-index-item ${currentSurahNumber === s.number ? 'is-active' : ''}`}
+                        onClick={() => {
+                          jumpToSurahPage(s.number);
+                          setIsIndexOpen(false);
+                        }}
+                      >
+                        <span className="quran-index-num">{s.number}</span>
+                        <span className="quran-index-main">
+                          <strong>{s.name}</strong>
+                          <small>{s.arabicName} • Page {s.pageStart}</small>
+                        </span>
+                      </button>
+                    ))}
+
+                  {indexTab === 'sections' &&
+                    QURAN_SPECIAL_SECTIONS.map((sec) => (
+                      <button
+                        key={sec.id}
+                        type="button"
+                        className={`quran-index-item ${mushafPage === sec.page ? 'is-active' : ''}`}
+                        onClick={() => {
+                          goToQuranPage(sec.page);
+                          setIsIndexOpen(false);
+                        }}
+                      >
+                        <span className="quran-index-num">P.{sec.page}</span>
+                        <span className="quran-index-main">
+                          <strong>{sec.label}</strong>
+                          <small>{sec.arabicLabel} • Page {sec.page}</small>
+                        </span>
+                      </button>
+                    ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Main Mushaf Book & Mobile PDF Viewer */}
           <div className="w-full">
             <QuranApiPageViewer
               currentPage={mushafPage}
@@ -642,311 +684,176 @@ export const QuranPage: React.FC = () => {
           MODE 2: QURAN AUDIO STUDIO & CATALOG
           ======================================================== */}
       {mode === 'listen' && (
-        <div className="quran-listen-container flex flex-col gap-6">
-          {/* Main Audio Player Card */}
-          <Card className="audio-studio-hero-card" style={{ padding: 'var(--space-6)', position: 'relative' }}>
-            <div className="audio-studio-layout flex flex-col gap-6">
-              {/* Selected Surah Showcase Header (Centered, Generous Spacing, No Overlap) */}
-              <div
-                className="surah-audio-showcase"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  textAlign: 'center',
-                  gap: 'var(--space-2)',
-                  padding: 'var(--space-1) var(--space-2) 0',
-                  width: '100%',
-                }}
-              >
-                {/* Intro Phase Badge (Ta'awwuz / Bismillah) only when active */}
-                {isPlaying && (audioPlaybackPhase === 'taawwuz' || audioPlaybackPhase === 'bismillah') && (
-                  <div className="flex items-center justify-center gap-2 flex-wrap" style={{ width: '100%', marginBottom: 'var(--space-1)' }}>
-                    {audioPlaybackPhase === 'taawwuz' && (
-                      <span
-                        className="badge"
-                        style={{
-                          backgroundColor: 'rgba(245, 158, 11, 0.25)',
-                          color: 'var(--brand-gold)',
-                          fontSize: '12px',
-                          padding: '3px 12px',
-                          borderRadius: 'var(--radius-full)',
-                          fontWeight: 'bold',
-                          border: '1px solid rgba(245, 158, 11, 0.4)',
-                        }}
-                      >
-                        Ta'awwuz • أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ
-                      </span>
-                    )}
-                    {audioPlaybackPhase === 'bismillah' && (
-                      <span
-                        className="badge"
-                        style={{
-                          backgroundColor: 'rgba(16, 185, 129, 0.25)',
-                          color: 'var(--brand-primary)',
-                          fontSize: '12px',
-                          padding: '3px 12px',
-                          borderRadius: 'var(--radius-full)',
-                          fontWeight: 'bold',
-                          border: '1px solid rgba(16, 185, 129, 0.4)',
-                        }}
-                      >
-                        Bismillah • بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-                      </span>
-                    )}
-                  </div>
-                )}
+        <div className="quran-listen-container flex flex-col gap-3">
+          {/* Ultra-Compact Audio Player Card: Left = Voice Dropdown, Right = Player Buttons */}
+          <Card className="audio-studio-hero-card quran-audio-compact-card">
+            <div className="audio-compact-layout">
+              {/* Row 1: Voice Dropdown (Left) + Player Transport Buttons (Right) */}
+              <div className="audio-compact-top-row">
+                <div className="audio-compact-voice-slot">
+                  <Headphones size={14} className="audio-compact-voice-icon" aria-hidden="true" />
+                  <select
+                    className="audio-compact-voice-select"
+                    value={selectedReciterId}
+                    onChange={(e) => {
+                      const recId = parseInt(e.target.value, 10);
+                      setSelectedReciterId(recId);
+                    }}
+                    aria-label="Select Qari / Reciter"
+                  >
+                    {QURAN_COM_RECITERS.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-                {/* Main Arabic Calligraphy Surah / Juz Name */}
-                <div
-                  className="mushaf-text"
-                  dir="rtl"
+                <div className="audio-compact-transport">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary studio-circle-btn audio-compact-btn"
+                    onClick={playPrevSurahAudio}
+                    title="Previous Surah"
+                    aria-label="Previous Surah"
+                  >
+                    <SkipBack size={15} />
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary studio-circle-btn audio-compact-btn audio-compact-hide-xs"
+                    onClick={() => seekAudio(Math.max(0, playbackTime - 10))}
+                    title="Rewind 10 seconds"
+                    aria-label="Rewind 10 seconds"
+                  >
+                    <RotateCcw size={14} />
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-primary studio-main-play-btn audio-compact-play-btn"
+                    onClick={toggleAudioPlay}
+                    title={isPlaying ? 'Pause' : 'Play'}
+                    aria-label={isPlaying ? 'Pause' : 'Play'}
+                  >
+                    {isPlaying ? <Pause size={18} /> : <Play size={18} style={{ marginLeft: '2px' }} />}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary studio-circle-btn audio-compact-btn"
+                    onClick={stopAudio}
+                    title="Stop Recitation"
+                    aria-label="Stop Recitation"
+                  >
+                    <Square size={13} />
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary studio-circle-btn audio-compact-btn audio-compact-hide-xs"
+                    onClick={() => seekAudio(Math.min(playbackDuration, playbackTime + 10))}
+                    title="Forward 10 seconds"
+                    aria-label="Forward 10 seconds"
+                  >
+                    <RotateCw size={14} />
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary studio-circle-btn audio-compact-btn"
+                    onClick={playNextSurahAudio}
+                    title="Next Surah"
+                    aria-label="Next Surah"
+                  >
+                    <SkipForward size={15} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 2: Slim Scrubber & Timers */}
+              <div className="audio-compact-scrubber-row">
+                <span className="audio-compact-time">
+                  {formatTime(playbackTime, (playbackDuration >= 3600 || playbackTime >= 3600))}
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={playbackDuration || 100}
+                  step={0.5}
+                  value={playbackTime}
+                  onChange={(e) => seekAudio(parseFloat(e.target.value))}
+                  className="quran-scrubber-slider"
                   style={{
-                    fontSize: 'clamp(2rem, 4.5vw, 2.75rem)',
-                    color: 'var(--brand-gold)',
-                    lineHeight: 1.35,
-                    padding: '0',
-                    margin: '0 0 18px 0',
-                    textShadow: '0 2px 14px rgba(245, 158, 11, 0.2)',
-                    overflow: 'visible',
-                    maxWidth: '100%',
-                    wordBreak: 'break-word',
+                    flex: 1,
+                    background: `linear-gradient(to right, var(--brand-primary) 0%, var(--brand-primary) ${playbackDuration > 0 ? Math.min(100, Math.max(0, (playbackTime / playbackDuration) * 100)) : 0}%, var(--border-default) ${playbackDuration > 0 ? Math.min(100, Math.max(0, (playbackTime / playbackDuration) * 100)) : 0}%, var(--border-default) 100%)`,
                   }}
-                >
-                  {playbackType === 'juz' && activeAudioJuzMeta
-                    ? activeAudioJuzMeta.arabicName
-                    : (activeAudioSurahMeta.arabicName.startsWith('سورۃ') || activeAudioSurahMeta.arabicName.startsWith('سورة') || activeAudioSurahMeta.arabicName.startsWith('سُورَةُ')
-                        ? activeAudioSurahMeta.arabicName
-                        : `سورۃ ${activeAudioSurahMeta.arabicName}`)}
-                </div>
-
-                {/* English Surah/Juz Title & Details */}
-                <div style={{ maxWidth: '100%', marginTop: '6px' }}>
-                  <h2
-                    style={{
-                      fontSize: 'clamp(1.2rem, 2.5vw, 1.5rem)',
-                      fontWeight: 'bold',
-                      color: 'var(--text-primary)',
-                      margin: '0 0 4px 0',
-                      lineHeight: 1.3,
-                    }}
-                  >
-                    {playbackType === 'juz' && activeAudioJuzMeta
-                      ? `${activeAudioJuzMeta.name} — Surah ${activeAudioSurahMeta.name}`
-                      : (activeAudioSurahMeta.name.startsWith('Surah ') ? activeAudioSurahMeta.name : `Surah ${activeAudioSurahMeta.name}`)}
-                  </h2>
-                  {playbackType !== 'juz' && (
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: 'var(--text-sm)',
-                        color: 'var(--text-secondary)',
-                        lineHeight: 1.4,
-                      }}
-                    >
-                      {activeAudioSurahMeta.versesCount} Ayahs • Para {activeAudioSurahMeta.juzStart}
-                    </p>
-                  )}
-                </div>
+                  aria-label="Audio Playback Progress"
+                />
+                <span className="audio-compact-time">
+                  {formatTime(playbackDuration, (playbackDuration >= 3600 || playbackTime >= 3600))}
+                </span>
               </div>
 
-              {/* Reciter Selector Box */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: 'var(--space-3)',
-                  padding: 'var(--space-3) var(--space-4)',
-                  backgroundColor: 'var(--bg-surface-elevated)',
-                  borderRadius: 'var(--radius-lg)',
-                  border: '1px solid var(--border-default)',
-                  marginTop: 'var(--space-1)',
-                  width: '100%',
-                }}
-              >
-                <div className="flex items-center gap-2">
-                  <Headphones size={18} className="text-emerald-400" />
-                  <span
-                    style={{
-                      fontSize: 'var(--text-xs)',
-                      color: 'var(--text-secondary)',
-                      fontWeight: 'bold',
-                      letterSpacing: '0.05em',
-                    }}
+              {/* Row 3: Compact Aux Controls & Volume */}
+              <div className="audio-compact-bottom-row">
+                <div className="studio-aux-group">
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${isLooping ? 'btn-primary' : 'btn-outline-secondary'} studio-aux-btn`}
+                    onClick={() => setIsLooping(!isLooping)}
+                    title={isLooping ? 'Looping Enabled' : 'Enable Repeat Surah'}
                   >
-                    SELECT QARI / RECITER:
-                  </span>
-                </div>
-                <select
-                  className="mushaf-select-dropdown"
-                  value={selectedReciterId}
-                  onChange={(e) => {
-                    const recId = parseInt(e.target.value, 10);
-                    setSelectedReciterId(recId);
-                  }}
-                  style={{ minWidth: '260px', flex: '1 1 260px', maxWidth: '100%' }}
-                  aria-label="Select Qari / Reciter"
-                >
-                  {QURAN_COM_RECITERS.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name} ({r.style})
-                    </option>
-                  ))}
-                </select>
-              </div>
+                    <Repeat size={13} />
+                    <span>Repeat</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${autoPlayNext ? 'btn-primary' : 'btn-outline-secondary'} studio-aux-btn`}
+                    onClick={() => setAutoPlayNext(!autoPlayNext)}
+                    title={autoPlayNext ? 'Auto Play is ON (Next Ayat will play automatically)' : 'Auto Play is OFF (Single Ayat Play only)'}
+                  >
+                    <span>Auto: {autoPlayNext ? 'ON' : 'OFF'}</span>
+                  </button>
 
-              {/* Dedicated Clean Audio Player Box */}
-              <div className="quran-player-box studio-player-box">
-                {/* 1. Audio Scrubber & Timers at TOP */}
-                <div className="player-box-scrubber flex flex-col gap-2">
-                  <div className="player-time-row flex items-center justify-between text-xs text-secondary font-mono">
-                    <span>{formatTime(playbackTime, (playbackDuration >= 3600 || playbackTime >= 3600))}</span>
-                    <span>{formatTime(playbackDuration, (playbackDuration >= 3600 || playbackTime >= 3600))}</span>
-                  </div>
+                  <select
+                    className="mushaf-select-dropdown player-speed-select"
+                    value={playbackSpeed}
+                    onChange={(e) => setPlaybackSpeed(parseFloat(e.target.value))}
+                    aria-label="Playback Speed"
+                  >
+                    <option value={0.75}>0.75x</option>
+                    <option value={1.0}>1.0x</option>
+                    <option value={1.25}>1.25x</option>
+                    <option value={1.5}>1.5x</option>
+                  </select>
+                </div>
+
+                <div className="player-volume-control-box studio-volume-box">
+                  <button
+                    type="button"
+                    className="volume-icon-btn"
+                    onClick={handleToggleMute}
+                    title={isMuted ? 'Unmute' : 'Mute'}
+                    aria-label={isMuted ? 'Unmute' : 'Mute'}
+                  >
+                    {isMuted || audioVolume === 0 ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                  </button>
                   <input
                     type="range"
                     min={0}
-                    max={playbackDuration || 100}
-                    step={0.5}
-                    value={playbackTime}
-                    onChange={(e) => seekAudio(parseFloat(e.target.value))}
-                    className="quran-scrubber-slider"
-                    style={{
-                      background: `linear-gradient(to right, var(--brand-primary) 0%, var(--brand-primary) ${playbackDuration > 0 ? Math.min(100, Math.max(0, (playbackTime / playbackDuration) * 100)) : 0}%, var(--border-default) ${playbackDuration > 0 ? Math.min(100, Math.max(0, (playbackTime / playbackDuration) * 100)) : 0}%, var(--border-default) 100%)`,
+                    max={1}
+                    step={0.05}
+                    value={isMuted ? 0 : audioVolume}
+                    onChange={(e) => {
+                      const v = parseFloat(e.target.value);
+                      setAudioVolume(v);
+                      if (v > 0 && isMuted) setIsMuted(false);
                     }}
-                    aria-label="Audio Playback Progress"
+                    className="player-volume-slider"
+                    aria-label="Volume Slider"
                   />
-                </div>
-
-                {/* 2. Main Playback Controls: DIRECTLY BELOW Progress Bar */}
-                <div className="studio-main-playback-container">
-                  <div className="player-playback-group studio-playback-row">
-                    <button
-                      type="button"
-                      className="btn btn-outline-secondary studio-circle-btn"
-                      onClick={playPrevSurahAudio}
-                      title="Previous Surah"
-                      aria-label="Previous Surah"
-                    >
-                      <SkipBack size={18} />
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-outline-secondary studio-circle-btn"
-                      onClick={() => seekAudio(Math.max(0, playbackTime - 10))}
-                      title="Rewind 10 seconds"
-                      aria-label="Rewind 10 seconds"
-                    >
-                      <RotateCcw size={18} />
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-primary studio-main-play-btn"
-                      onClick={toggleAudioPlay}
-                      title={isPlaying ? 'Pause' : 'Play'}
-                      aria-label={isPlaying ? 'Pause' : 'Play'}
-                    >
-                      {isPlaying ? <Pause size={24} /> : <Play size={24} style={{ marginLeft: '3px' }} />}
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-outline-secondary studio-circle-btn"
-                      onClick={stopAudio}
-                      title="Stop Recitation"
-                      aria-label="Stop Recitation"
-                    >
-                      <Square size={16} />
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-outline-secondary studio-circle-btn"
-                      onClick={() => seekAudio(Math.min(playbackDuration, playbackTime + 10))}
-                      title="Forward 10 seconds"
-                      aria-label="Forward 10 seconds"
-                    >
-                      <RotateCw size={18} />
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-outline-secondary studio-circle-btn"
-                      onClick={playNextSurahAudio}
-                      title="Next Surah"
-                      aria-label="Next Surah"
-                    >
-                      <SkipForward size={18} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* 3. Secondary Controls & Volume: BELOW Main Playback Row */}
-                <div className="studio-bottom-controls-row">
-                  {/* Left / Center: Repeat, Auto-Next, Speed */}
-                  <div className="player-aux-left studio-aux-group">
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${isLooping ? 'btn-primary' : 'btn-outline-secondary'} studio-aux-btn`}
-                      onClick={() => setIsLooping(!isLooping)}
-                      title={isLooping ? 'Looping Enabled' : 'Enable Repeat Surah'}
-                    >
-                      <Repeat size={14} />
-                      <span>Repeat</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${autoPlayNext ? 'btn-primary' : 'btn-outline-secondary'} studio-aux-btn`}
-                      onClick={() => setAutoPlayNext(!autoPlayNext)}
-                      title={autoPlayNext ? 'Auto Play is ON (Next Ayat will play automatically)' : 'Auto Play is OFF (Single Ayat Play only)'}
-                    >
-                      <span>Auto Play: {autoPlayNext ? 'ON' : 'OFF'}</span>
-                    </button>
-
-                    {/* Playback Speed Switcher */}
-                    <select
-                      className="mushaf-select-dropdown player-speed-select"
-                      value={playbackSpeed}
-                      onChange={(e) => setPlaybackSpeed(parseFloat(e.target.value))}
-                      aria-label="Playback Speed"
-                    >
-                      <option value={0.75}>0.75x</option>
-                      <option value={1.0}>1.0x</option>
-                      <option value={1.25}>1.25x</option>
-                      <option value={1.5}>1.5x</option>
-                    </select>
-                  </div>
-
-                  {/* Right / Side: Sound / Volume Control Box */}
-                  <div className="player-volume-control-box studio-volume-box">
-                    <button
-                      type="button"
-                      className="volume-icon-btn"
-                      onClick={handleToggleMute}
-                      title={isMuted ? 'Unmute' : 'Mute'}
-                      aria-label={isMuted ? 'Unmute' : 'Mute'}
-                    >
-                      {isMuted || audioVolume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
-                    </button>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={isMuted ? 0 : audioVolume}
-                      onChange={(e) => {
-                        const v = parseFloat(e.target.value);
-                        setAudioVolume(v);
-                        if (v > 0 && isMuted) setIsMuted(false);
-                      }}
-                      className="player-volume-slider"
-                      aria-label="Volume Slider"
-                    />
-                  </div>
                 </div>
               </div>
             </div>
@@ -955,76 +862,42 @@ export const QuranPage: React.FC = () => {
           {/* ========================================================
               LIVE SURAH AYAT RECITATION & SYNCHRONIZATION CARD
               ======================================================== */}
-          <Card className="quran-live-ayahs-card" style={{ padding: 'var(--space-6)' }}>
-            <div className="quran-live-ayahs-header">
-              <div className="flex items-center gap-3">
-                <div
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: 'var(--radius-lg)',
-                    backgroundColor: isPlaying && audioPlaybackPhase === 'surah' ? 'rgba(16, 185, 129, 0.2)' : 'var(--bg-surface-elevated)',
-                    color: isPlaying && audioPlaybackPhase === 'surah' ? 'var(--brand-primary)' : 'var(--brand-gold)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    border: '1px solid var(--border-default)',
-                    flexShrink: 0,
-                  }}
-                >
-                  <BookOpen size={18} />
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                    Surah {activeAudioSurahMeta.number}. {activeAudioSurahMeta.name} ({activeAudioSurahMeta.arabicName.startsWith('سورۃ') || activeAudioSurahMeta.arabicName.startsWith('سورة') || activeAudioSurahMeta.arabicName.startsWith('سُورَةُ') ? activeAudioSurahMeta.arabicName : `سورۃ ${activeAudioSurahMeta.arabicName}`})
-                  </h3>
-                  <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', margin: '2px 0 0 0' }}>
-                    {currentSurahVerses.length || activeAudioSurahMeta.versesCount} Ayahs • Voice: {activeReciterObj.name}
-                  </p>
-                </div>
+          <Card className="quran-live-ayahs-card" style={{ padding: '14px 16px' }}>
+            <div className="quran-live-ayahs-header" style={{ marginBottom: '10px', paddingBottom: '8px' }}>
+              <div className="flex items-center gap-2 min-w-0">
+                <h3 style={{ fontSize: '0.94rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                  {activeAudioSurahMeta.number}. {activeAudioSurahMeta.name} • {currentSurahVerses.length || activeAudioSurahMeta.versesCount} Ayahs
+                </h3>
               </div>
 
-              {/* Right Side Header Controls: Auto Play Toggle & Status Pill */}
-              <div className="flex items-center gap-3 flex-wrap">
-                <button
-                  type="button"
-                  className={`btn btn-xs ${autoPlayNext ? 'btn-primary' : 'btn-outline-secondary'}`}
-                  onClick={() => setAutoPlayNext(!autoPlayNext)}
-                  style={{ borderRadius: 'var(--radius-full)', padding: '5px 14px', fontWeight: 600 }}
-                  title={autoPlayNext ? 'Auto Play is ON (Next Ayat will play automatically)' : 'Auto Play is OFF (Single Ayat Play only)'}
-                >
-                  Auto Play: {autoPlayNext ? 'ON' : 'OFF'}
-                </button>
-
-                <div className={`quran-live-status-pill ${isPlaying ? 'is-active' : ''}`}>
-                  {isPlaying && audioPlaybackPhase === 'taawwuz' && (
-                    <>
-                      <span className="live-dot animate-pulse">●</span>
-                      <span>Reciting Ta'awwuz</span>
-                    </>
-                  )}
-                  {isPlaying && audioPlaybackPhase === 'bismillah' && (
-                    <>
-                      <span className="live-dot animate-pulse">●</span>
-                      <span>Reciting Bismillah</span>
-                    </>
-                  )}
-                  {isPlaying && audioPlaybackPhase === 'surah' && (
-                    <>
-                      <span className="live-dot animate-pulse">●</span>
-                      <span>Reciting Ayah {activeAudioAyah || 1} of {currentSurahVerses.length || activeAudioSurahMeta.versesCount}</span>
-                    </>
-                  )}
-                  {(!isPlaying || audioPlaybackPhase === 'idle') && (
-                    <span>{autoPlayNext ? 'Auto Play ON: Click any Ayat for continuous recitation' : 'Auto Play OFF: Click any Ayat to play that verse only'}</span>
-                  )}
-                </div>
+              <div className={`quran-live-status-pill ${isPlaying ? 'is-active' : ''}`}>
+                {isPlaying && audioPlaybackPhase === 'taawwuz' && (
+                  <>
+                    <span className="live-dot animate-pulse">●</span>
+                    <span>Ta'awwuz</span>
+                  </>
+                )}
+                {isPlaying && audioPlaybackPhase === 'bismillah' && (
+                  <>
+                    <span className="live-dot animate-pulse">●</span>
+                    <span>Bismillah</span>
+                  </>
+                )}
+                {isPlaying && audioPlaybackPhase === 'surah' && (
+                  <>
+                    <span className="live-dot animate-pulse">●</span>
+                    <span>Ayah {activeAudioAyah || 1} / {currentSurahVerses.length || activeAudioSurahMeta.versesCount}</span>
+                  </>
+                )}
+                {(!isPlaying || audioPlaybackPhase === 'idle') && (
+                  <span>{autoPlayNext ? 'Tap Ayah • Auto Play ON' : 'Tap any Ayah to play'}</span>
+                )}
               </div>
             </div>
 
             {/* Ayats Live Stream Container (Pure Authentic Arabic Text Only) */}
             {isVersesLoading && currentSurahVerses.length === 0 ? (
-              <div style={{ padding: 'var(--space-8)', textAlign: 'center', color: 'var(--text-secondary)' }}>
+              <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--text-secondary)' }}>
                 <p style={{ fontSize: 'var(--text-sm)', margin: 0 }}>Loading Surah {activeAudioSurahMeta.name} Ayats...</p>
               </div>
             ) : (
@@ -1032,9 +905,6 @@ export const QuranPage: React.FC = () => {
                 {currentSurahVerses.map((v) => {
                   const isCurrentlyReciting = isPlaying && audioPlaybackPhase === 'surah' && activeAudioAyah === v.verse_number;
                   const arabicText = getVerseArabicText(v, selectedScript);
-                  const isAyahBookmarked = bookmarks.some(
-                    (b) => b.type === 'ayah' && b.surahNumber === activeAudioSurah && b.ayahNumber === v.verse_number
-                  );
 
                   return (
                     <div
@@ -1043,9 +913,8 @@ export const QuranPage: React.FC = () => {
                       data-ayah={v.verse_number}
                       className={`quran-ayah-card ${isCurrentlyReciting ? 'is-reciting' : ''}`}
                     >
-                      {/* LEFT SIDE: Compact Action Controls (Play/Pause + Save/Bookmark) */}
+                      {/* LEFT SIDE: Play / Pause Button */}
                       <div className="quran-ayah-left-actions">
-                        {/* 1. Dedicated Play / Pause Button */}
                         <button
                           type="button"
                           className={`quran-ayah-action-btn quran-ayah-play-btn ${isCurrentlyReciting ? 'is-playing' : ''}`}
@@ -1135,13 +1004,6 @@ export const QuranPage: React.FC = () => {
                   >
                     30 Paras / Juz
                   </button>
-                  <button
-                    type="button"
-                    className={`tab-btn ${activeTab === 'bookmarks' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('bookmarks')}
-                  >
-                    Bookmarks ({bookmarks.length})
-                  </button>
                 </div>
               </div>
 
@@ -1183,7 +1045,7 @@ export const QuranPage: React.FC = () => {
                               minWidth: '32px',
                               borderRadius: 'var(--radius-md)',
                               backgroundColor: isSelected ? 'var(--brand-primary)' : 'var(--bg-surface)',
-                              color: isSelected ? '#061c14' : 'var(--brand-primary)',
+                              color: isSelected ? '#ffffff' : 'var(--brand-primary)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -1274,7 +1136,7 @@ export const QuranPage: React.FC = () => {
                             height: '36px',
                             borderRadius: 'var(--radius-md)',
                             backgroundColor: isSelected ? 'var(--brand-primary)' : 'var(--bg-surface)',
-                            color: isSelected ? '#061c14' : 'var(--brand-primary)',
+                            color: isSelected ? '#ffffff' : 'var(--brand-primary)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -1307,148 +1169,6 @@ export const QuranPage: React.FC = () => {
                       </div>
                     );
                   })}
-                </div>
-              )}
-
-              {/* Bookmarks Tab */}
-              {activeTab === 'bookmarks' && (
-                <div className="flex flex-col gap-3">
-                  {bookmarks.length === 0 ? (
-                    <div style={{ padding: 'var(--space-8)', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                      <Bookmark size={32} style={{ margin: '0 auto 12px', opacity: 0.35, color: 'var(--brand-gold)' }} />
-                      <p style={{ fontWeight: 'bold', fontSize: 'var(--text-base)', marginBottom: '4px' }}>No bookmarks saved yet.</p>
-                      <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
-                        Save any Page, Para, or Surah while reading to quickly return to it here.
-                      </p>
-                    </div>
-                  ) : (
-                    bookmarks.map((bm, index) => {
-                      const isPage = bm.type === 'page';
-                      const isJuz = bm.type === 'juz';
-                      const isSurah = bm.type === 'surah' || (!bm.type && !bm.ayahNumber);
-
-                      let title = '';
-                      let badge = '';
-                      let subtitle = '';
-                      let arabic = '';
-
-                      if (isPage) {
-                        title = `Page ${bm.pageNumber}`;
-                        badge = 'Page';
-                        const sMeta = bm.surahName ? bm.surahName : (bm.surahNumber ? SURAHS_LIST[bm.surahNumber - 1]?.name : '');
-                        subtitle = sMeta ? `Surah ${sMeta} • Hafiz Mushaf` : `Hafiz Quran Page ${bm.pageNumber}`;
-                        arabic = bm.surahArabicName || '';
-                      } else if (isJuz) {
-                        title = `Para: ${bm.juzName || `Juz ${bm.juzNumber}`}`;
-                        badge = 'Para';
-                        subtitle = `Starts at Page ${bm.pageNumber || (bm.juzNumber ? JUZ_LIST[bm.juzNumber - 1]?.pageStart : '')}`;
-                        arabic = bm.juzArabicName || '';
-                      } else if (isSurah) {
-                        title = `Surah: ${bm.surahName || (bm.surahNumber ? SURAHS_LIST[bm.surahNumber - 1]?.name : '')}`;
-                        badge = 'Surah';
-                        subtitle = `Starts at Page ${bm.pageNumber || (bm.surahNumber ? SURAHS_LIST[bm.surahNumber - 1]?.pageStart : '')}`;
-                        arabic = bm.surahArabicName || '';
-                      } else {
-                        title = `Ayah: Surah ${bm.surahName} (${bm.surahNumber}:${bm.ayahNumber})`;
-                        badge = 'Ayah';
-                        subtitle = `Page ${bm.pageNumber || (bm.surahNumber ? SURAHS_LIST[bm.surahNumber - 1]?.pageStart : '')}`;
-                        arabic = bm.arabicText || '';
-                      }
-
-                      return (
-                        <div
-                          key={index}
-                          onClick={() => handleOpenBookmark(bm)}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            padding: '12px 16px',
-                            backgroundColor: 'var(--bg-surface-elevated)',
-                            border: '1px solid var(--border-default)',
-                            borderRadius: 'var(--radius-lg)',
-                            cursor: 'pointer',
-                            transition: 'all var(--transition-fast)',
-                            gap: '12px',
-                          }}
-                          className="bookmark-item-row"
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
-                            <div
-                              style={{
-                                width: '36px',
-                                height: '36px',
-                                borderRadius: 'var(--radius-md)',
-                                backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                                color: 'var(--brand-gold)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                flexShrink: 0,
-                              }}
-                            >
-                              <Bookmark size={18} fill="currentColor" />
-                            </div>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                <strong style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>
-                                  {title}
-                                </strong>
-                                <span
-                                  style={{
-                                    fontSize: '10px',
-                                    fontWeight: 'bold',
-                                    padding: '2px 8px',
-                                    borderRadius: 'var(--radius-full)',
-                                    backgroundColor: isPage ? 'rgba(16, 185, 129, 0.2)' : isJuz ? 'rgba(245, 158, 11, 0.2)' : 'rgba(59, 130, 246, 0.2)',
-                                    color: isPage ? 'var(--brand-primary)' : isJuz ? 'var(--brand-gold)' : '#60a5fa',
-                                    textTransform: 'uppercase',
-                                  }}
-                                >
-                                  {badge}
-                                </span>
-                              </div>
-                              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                                {subtitle}
-                              </div>
-                            </div>
-                            {arabic && (
-                              <div
-                                className="mushaf-text"
-                                dir="rtl"
-                                style={{
-                                  fontSize: '1.15rem',
-                                  color: 'var(--brand-gold)',
-                                  marginLeft: 'auto',
-                                  flexShrink: 0,
-                                  whiteSpace: 'nowrap',
-                                }}
-                              >
-                                {arabic}
-                              </div>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2" style={{ flexShrink: 0 }}>
-                            <Button size="sm" variant="outline" style={{ borderRadius: 'var(--radius-md)' }}>
-                              Open Reader
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              style={{ color: 'var(--text-muted)' }}
-                              onClick={(e: React.MouseEvent) => {
-                                e.stopPropagation();
-                                removeBookmarkItem(bm);
-                              }}
-                              title="Delete bookmark"
-                            >
-                              Delete
-                            </Button>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
                 </div>
               )}
             </div>

@@ -4,7 +4,7 @@ import {
   getLocalDateKey,
   lastNDateKeys,
   daysBetweenKeys,
-  isPastDateKey,
+  isFutureDateKey,
 } from '../utils/dateUtils';
 
 export type TrackerStatus = 'ADA' | 'MISSED' | 'SAFAR' | 'EXCUSED' | 'QAZA' | 'NONE';
@@ -30,6 +30,13 @@ export interface QazaLogEntry {
   quantity: number;
   completedAt: string;
   localDate: string;
+  sourceDate?: string;
+}
+
+export interface QazaDateRepaymentSummary {
+  prayer: string;
+  count: number;
+  sourceDates: string[];
 }
 
 export interface QazaCompletionRecord {
@@ -77,7 +84,9 @@ export interface TrackerState {
   incrementQaza: (prayer: keyof Omit<QazaSummaryState, 'dailyTarget' | 'totalCompleted'>, amount?: number) => void;
   repayQaza: (prayer: keyof Omit<QazaSummaryState, 'dailyTarget' | 'totalCompleted'>, quantity?: number) => void;
   setQazaCounts: (counts: Partial<QazaSummaryState>) => void;
+  hydrateQazaSummaryFromServer: (counts: Partial<QazaSummaryState>) => void;
   setDailyTarget: (target: number) => void;
+  resetTrackerState: () => void;
 }
 
 /* ------------------------------------------------------------------ *
@@ -132,7 +141,88 @@ function loadStoredTracker(): Partial<TrackerState> {
   return {};
 }
 
-function saveStoredTracker(state: TrackerState) {
+type QazaPrayerKey = keyof Omit<QazaSummaryState, 'dailyTarget' | 'totalCompleted'>;
+
+const isPendingQazaStatus = (s: TrackerStatus | undefined): boolean =>
+  s === 'MISSED' || s === 'QAZA';
+
+const makeQazaLogId = (prayer: string): string =>
+  `log-${Date.now()}-${prayer}-${Math.random().toString(36).slice(2, 6)}`;
+
+const removeMatchingQazaLog = (
+  logs: QazaLogEntry[],
+  prayer: string,
+  sourceDate?: string,
+  completedAtDate?: string,
+): QazaLogEntry[] => {
+  const idx = logs.findIndex(
+    (entry) =>
+      entry.prayer === prayer &&
+      ((sourceDate && entry.sourceDate === sourceDate) ||
+        (completedAtDate && entry.localDate === completedAtDate && entry.quantity === 1)),
+  );
+  if (idx === -1) return logs;
+  return [...logs.slice(0, idx), ...logs.slice(idx + 1)];
+};
+
+/**
+ * Computes Qaza prayers completed on `targetDate` by combining `qazaLogs`
+ * recorded on that local date and `qazaCompletionsByDate` fallbacks without
+ * double-counting.
+ */
+export function getQazaRepaymentsForDate(
+  qazaLogs: QazaLogEntry[] = [],
+  qazaCompletionsByDate: Record<string, Record<string, QazaCompletionRecord>> = {},
+  targetDate: string,
+): QazaDateRepaymentSummary[] {
+  const byPrayer = new Map<string, { count: number; sourceDates: Set<string> }>();
+
+  const ensureEntry = (prayer: string) => {
+    let entry = byPrayer.get(prayer);
+    if (!entry) {
+      entry = { count: 0, sourceDates: new Set<string>() };
+      byPrayer.set(prayer, entry);
+    }
+    return entry;
+  };
+
+  for (const log of qazaLogs) {
+    if (log.localDate !== targetDate) continue;
+    const entry = ensureEntry(log.prayer);
+    entry.count += Math.max(1, log.quantity || 1);
+    if (log.sourceDate) entry.sourceDates.add(log.sourceDate);
+  }
+
+  const completionCounts = new Map<string, { count: number; sourceDates: Set<string> }>();
+  for (const [origDate, prayerMap] of Object.entries(qazaCompletionsByDate || {})) {
+    for (const [prayer, rec] of Object.entries(prayerMap || {})) {
+      if (rec?.completedAtDate !== targetDate) continue;
+      let cEntry = completionCounts.get(prayer);
+      if (!cEntry) {
+        cEntry = { count: 0, sourceDates: new Set<string>() };
+        completionCounts.set(prayer, cEntry);
+      }
+      cEntry.count += 1;
+      cEntry.sourceDates.add(origDate);
+    }
+  }
+
+  for (const [prayer, cEntry] of completionCounts.entries()) {
+    const existing = ensureEntry(prayer);
+    if (cEntry.count > existing.count) {
+      existing.count = cEntry.count;
+    }
+    for (const d of cEntry.sourceDates) existing.sourceDates.add(d);
+  }
+
+  return Array.from(byPrayer.entries()).map(([prayer, info]) => ({
+    prayer,
+    count: info.count,
+    sourceDates: Array.from(info.sourceDates).sort(),
+  }));
+}
+
+function saveStoredTracker(state: TrackerState, specificDates?: string | string[]) {
   try {
     const toSave = {
       recordsByDate: state.recordsByDate,
@@ -142,12 +232,29 @@ function saveStoredTracker(state: TrackerState) {
       qazaLogs: state.qazaLogs,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
-    triggerCloudSync(state);
+    triggerCloudSync(state, specificDates);
   } catch {}
 }
 
+export function resetTrackerState() {
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(MIGRATION_KEY);
+      localStorage.removeItem(TOMBSTONE_KEY);
+    } catch {}
+  }
+  useTrackerStore.setState({
+    recordsByDate: {},
+    safarQazaByDate: {},
+    qazaCompletionsByDate: {},
+    qazaSummary: { ...DEFAULT_QAZA },
+    qazaLogs: [],
+  });
+}
+
 /* ------------------------------------------------------------------ *
- *  Tombstones — dates purged locally that must never be resurrected
+ *  Tombstones - dates purged locally that must never be resurrected
  *  from Appwrite on the next fetch.
  * ------------------------------------------------------------------ */
 
@@ -287,12 +394,18 @@ function isSeededQaza(summary: QazaSummaryState, logs: QazaLogEntry[]): boolean 
 
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 
-function triggerCloudSync(state: TrackerState) {
+export function triggerCloudSync(state: TrackerState, specificDates?: string | string[]) {
   if (typeof window === 'undefined') return;
   const { isAuthenticated, user } = useAuthStore.getState();
   if (!isAuthenticated || !user) return;
 
   if (syncTimer) clearTimeout(syncTimer);
+
+  const explicitList = Array.isArray(specificDates)
+    ? specificDates
+    : specificDates
+      ? [specificDates]
+      : [];
 
   syncTimer = setTimeout(async () => {
     try {
@@ -300,8 +413,18 @@ function triggerCloudSync(state: TrackerState) {
         '../services/appwriteSyncService'
       );
 
-      // Last 5 LOCAL days — never UTC.
-      for (const dateStr of lastNDateKeys(5)) {
+      const synced = new Set<string>();
+      for (const dateStr of explicitList) {
+        if (!dateStr || isTombstoned(dateStr) || synced.has(dateStr)) continue;
+        synced.add(dateStr);
+        const recs = state.recordsByDate[dateStr] || {};
+        const safar = state.safarQazaByDate[dateStr] || {};
+        saveDailyPrayerToAppwrite(dateStr, recs, safar);
+      }
+
+      // Last 7 LOCAL days - never UTC.
+      for (const dateStr of lastNDateKeys(7)) {
+        if (synced.has(dateStr)) continue;
         if (isTombstoned(dateStr)) continue;
         const recs = state.recordsByDate[dateStr] || {};
         if (Object.keys(recs).length === 0) continue;
@@ -313,7 +436,7 @@ function triggerCloudSync(state: TrackerState) {
     } catch (err) {
       console.error('❌ Cloud sync trigger error:', err);
     }
-  }, 500);
+  }, 200);
 }
 
 /* ------------------------------------------------------------------ *
@@ -373,66 +496,83 @@ export const useTrackerStore = create<TrackerState>((set, get) => ({
 
   setPrayerStatus: (localDate, prayer, status) => {
     set((state) => {
+      const todayStr = getLocalDateKey();
+      const nowIso = new Date().toISOString();
       const dateRecords = state.recordsByDate[localDate] || {};
       const previousStatus = dateRecords[prayer] || 'NONE';
-      const isPast = isPastDateKey(localDate);
 
-      const updated = {
+      if (previousStatus === status) return state;
+
+      const updated: Record<string, Record<string, TrackerStatus>> = {
         ...state.recordsByDate,
         [localDate]: { ...dateRecords, [prayer]: status },
       };
 
-      let updatedFlags = state.safarQazaByDate;
-      if (status === 'ADA' || status === 'SAFAR' || status === 'NONE') {
-        if (state.safarQazaByDate[localDate]?.[prayer]) {
-          const dateFlags = { ...(state.safarQazaByDate[localDate] || {}) };
+      let updatedFlags = state.safarQazaByDate || {};
+      if (status === 'ADA' || status === 'SAFAR' || status === 'EXCUSED' || status === 'NONE') {
+        if (updatedFlags[localDate]?.[prayer]) {
+          const dateFlags = { ...(updatedFlags[localDate] || {}) };
           delete dateFlags[prayer];
-          updatedFlags = { ...state.safarQazaByDate, [localDate]: dateFlags };
+          updatedFlags = { ...updatedFlags, [localDate]: dateFlags };
         }
       }
 
-      const completions = { ...(state.qazaCompletionsByDate[localDate] || {}) };
-      let updatedCompletions = state.qazaCompletionsByDate;
-      let updatedQazaSummary = state.qazaSummary;
-      let updatedLogs = state.qazaLogs;
+      const currentCompletionsByDate = state.qazaCompletionsByDate || {};
+      const completions = { ...(currentCompletionsByDate[localDate] || {}) };
+      const hadQazaCompletion = Boolean(completions[prayer]);
+      const completionDateForRemoval = completions[prayer]?.completedAtDate;
+      let updatedCompletions = currentCompletionsByDate;
+      let updatedQazaSummary = state.qazaSummary || { ...DEFAULT_QAZA };
+      let updatedLogs = state.qazaLogs || [];
 
-      if (
-        status === 'ADA' &&
-        isPast &&
-        (previousStatus === 'MISSED' || previousStatus === 'QAZA')
-      ) {
-        const todayStr = getLocalDateKey();
+      const wasPending = isPendingQazaStatus(previousStatus);
+      const isNowPending = isPendingQazaStatus(status);
+      const isQazaTrackedPrayer =
+        prayer in updatedQazaSummary && prayer !== 'dailyTarget' && prayer !== 'totalCompleted';
+      const pKey = prayer as QazaPrayerKey;
+
+      if (status === 'ADA' && wasPending) {
         completions[prayer] = {
           completedAtDate: todayStr,
-          timestamp: new Date().toISOString(),
+          timestamp: nowIso,
         };
         updatedCompletions = {
-          ...state.qazaCompletionsByDate,
+          ...currentCompletionsByDate,
           [localDate]: completions,
         };
 
-        if (prayer in state.qazaSummary) {
-          const pKey = prayer as keyof Omit<QazaSummaryState, 'dailyTarget' | 'totalCompleted'>;
-          const curr = state.qazaSummary[pKey] || 0;
+        if (isQazaTrackedPrayer) {
           updatedQazaSummary = {
-            ...state.qazaSummary,
-            [pKey]: Math.max(0, curr - 1),
-            totalCompleted: state.qazaSummary.totalCompleted + 1,
+            ...updatedQazaSummary,
+            [pKey]: Math.max(0, (updatedQazaSummary[pKey] || 0) - 1),
+            totalCompleted: (updatedQazaSummary.totalCompleted || 0) + 1,
           };
-          const newLog: QazaLogEntry = {
-            id: `log-${Date.now()}`,
-            prayer,
-            quantity: 1,
-            completedAt: new Date().toISOString(),
-            localDate: todayStr,
-          };
-               updatedLogs = [newLog, ...state.qazaLogs].slice(0, 50);
         }
-      } else if (status !== 'ADA' && completions[prayer]) {
+        const newLog: QazaLogEntry = {
+          id: makeQazaLogId(prayer),
+          prayer,
+          quantity: 1,
+          completedAt: nowIso,
+          localDate: todayStr,
+          sourceDate: localDate,
+        };
+        updatedLogs = [newLog, ...updatedLogs].slice(0, 50);
+      } else if (status !== 'ADA' && hadQazaCompletion) {
+        // Reverting a fulfilled Qaza prayer back to pending or unmarked
         delete completions[prayer];
         updatedCompletions = {
-          ...state.qazaCompletionsByDate,
+          ...currentCompletionsByDate,
           [localDate]: completions,
+        };
+        updatedLogs = removeMatchingQazaLog(
+          updatedLogs,
+          prayer,
+          localDate,
+          completionDateForRemoval,
+        );
+        updatedQazaSummary = {
+          ...updatedQazaSummary,
+          totalCompleted: Math.max(0, (updatedQazaSummary.totalCompleted || 0) - 1),
         };
       }
 
@@ -444,7 +584,7 @@ export const useTrackerStore = create<TrackerState>((set, get) => ({
         qazaSummary: updatedQazaSummary,
         qazaLogs: updatedLogs,
       };
-      saveStoredTracker(newState);
+      saveStoredTracker(newState, localDate);
       return newState;
     });
   },
@@ -461,14 +601,15 @@ export const useTrackerStore = create<TrackerState>((set, get) => ({
 
   setSafarQaza: (localDate, prayer, isSafarQaza) => {
     set((state) => {
-      const dateFlags = { ...(state.safarQazaByDate[localDate] || {}) };
+      const currentFlagsByDate = state.safarQazaByDate || {};
+      const dateFlags = { ...(currentFlagsByDate[localDate] || {}) };
       if (isSafarQaza) dateFlags[prayer] = true;
       else delete dateFlags[prayer];
-      const updatedFlags = { ...state.safarQazaByDate, [localDate]: dateFlags };
+      const updatedFlags = { ...currentFlagsByDate, [localDate]: dateFlags };
 
       let updatedRecords = state.recordsByDate;
       const currentStatus = state.recordsByDate[localDate]?.[prayer] || 'NONE';
-      if (isSafarQaza && currentStatus !== 'MISSED' && currentStatus !== 'QAZA') {
+      if (isSafarQaza && !isPendingQazaStatus(currentStatus)) {
         const dateRecords = state.recordsByDate[localDate] || {};
         updatedRecords = {
           ...state.recordsByDate,
@@ -481,7 +622,7 @@ export const useTrackerStore = create<TrackerState>((set, get) => ({
         safarQazaByDate: updatedFlags,
         recordsByDate: updatedRecords,
       };
-      saveStoredTracker(newState);
+      saveStoredTracker(newState, localDate);
       return newState;
     });
   },
@@ -497,70 +638,31 @@ export const useTrackerStore = create<TrackerState>((set, get) => ({
       delete dateRecords[prayer];
       const updatedRecords = { ...state.recordsByDate, [localDate]: dateRecords };
 
-      const dateFlags = { ...(state.safarQazaByDate[localDate] || {}) };
+      const currentFlagsByDate = state.safarQazaByDate || {};
+      const dateFlags = { ...(currentFlagsByDate[localDate] || {}) };
       delete dateFlags[prayer];
-      const updatedFlags = { ...state.safarQazaByDate, [localDate]: dateFlags };
+      const updatedFlags = { ...currentFlagsByDate, [localDate]: dateFlags };
 
-      const dateCompletions = { ...(state.qazaCompletionsByDate[localDate] || {}) };
+      const currentCompletions = state.qazaCompletionsByDate || {};
+      const dateCompletions = { ...(currentCompletions[localDate] || {}) };
+      const hadQazaCompletion = Boolean(dateCompletions[prayer]);
+      const completionDate = dateCompletions[prayer]?.completedAtDate;
       delete dateCompletions[prayer];
       const updatedCompletions = {
-        ...state.qazaCompletionsByDate,
+        ...currentCompletions,
         [localDate]: dateCompletions,
       };
 
-      const newState: TrackerState = {
-        ...state,
-        recordsByDate: updatedRecords,
-        safarQazaByDate: updatedFlags,
-        qazaCompletionsByDate: updatedCompletions,
-      };
-      saveStoredTracker(newState);
-      return newState;
-    });
-  },
+      let updatedSummary = state.qazaSummary || { ...DEFAULT_QAZA };
+      let updatedLogs = state.qazaLogs || [];
 
-  markQazaAsAda: (originalDate, prayer, completedOnDate) => {
-    const todayStr = completedOnDate || getLocalDateKey();
-    set((state) => {
-      const dateRecords = state.recordsByDate[originalDate] || {};
-      const updatedRecords = {
-        ...state.recordsByDate,
-        [originalDate]: { ...dateRecords, [prayer]: 'ADA' as TrackerStatus },
-      };
-
-      const completions = { ...(state.qazaCompletionsByDate[originalDate] || {}) };
-      completions[prayer] = {
-        completedAtDate: todayStr,
-        timestamp: new Date().toISOString(),
-      };
-      const updatedCompletions = {
-        ...state.qazaCompletionsByDate,
-        [originalDate]: completions,
-      };
-
-      const dateFlags = { ...(state.safarQazaByDate[originalDate] || {}) };
-      delete dateFlags[prayer];
-      const updatedFlags = { ...state.safarQazaByDate, [originalDate]: dateFlags };
-
-      let updatedSummary = state.qazaSummary;
-      if (prayer in state.qazaSummary) {
-        const pKey = prayer as keyof Omit<QazaSummaryState, 'dailyTarget' | 'totalCompleted'>;
-        const current = state.qazaSummary[pKey] || 0;
+      if (hadQazaCompletion) {
+        updatedLogs = removeMatchingQazaLog(updatedLogs, prayer, localDate, completionDate);
         updatedSummary = {
-          ...state.qazaSummary,
-          [pKey]: Math.max(0, current - 1),
-          totalCompleted: state.qazaSummary.totalCompleted + 1,
+          ...updatedSummary,
+          totalCompleted: Math.max(0, (updatedSummary.totalCompleted || 0) - 1),
         };
       }
-
-      const newLog: QazaLogEntry = {
-        id: `log-${Date.now()}`,
-        prayer,
-        quantity: 1,
-        completedAt: new Date().toISOString(),
-        localDate: todayStr,
-      };
-      const updatedLogs = [newLog, ...state.qazaLogs].slice(0, 50);
 
       const newState: TrackerState = {
         ...state,
@@ -570,7 +672,69 @@ export const useTrackerStore = create<TrackerState>((set, get) => ({
         qazaSummary: updatedSummary,
         qazaLogs: updatedLogs,
       };
-      saveStoredTracker(newState);
+      saveStoredTracker(newState, localDate);
+      return newState;
+    });
+  },
+
+  markQazaAsAda: (originalDate, prayer, completedOnDate) => {
+    const todayStr = completedOnDate || getLocalDateKey();
+    const nowIso = new Date().toISOString();
+    set((state) => {
+      const dateRecords = state.recordsByDate[originalDate] || {};
+      if (dateRecords[prayer] === 'ADA') return state;
+
+      const updatedRecords = {
+        ...state.recordsByDate,
+        [originalDate]: { ...dateRecords, [prayer]: 'ADA' as TrackerStatus },
+      };
+
+      const currentCompletions = state.qazaCompletionsByDate || {};
+      const completions = { ...(currentCompletions[originalDate] || {}) };
+      completions[prayer] = {
+        completedAtDate: todayStr,
+        timestamp: nowIso,
+      };
+      const updatedCompletions = {
+        ...currentCompletions,
+        [originalDate]: completions,
+      };
+
+      const currentFlagsByDate = state.safarQazaByDate || {};
+      const dateFlags = { ...(currentFlagsByDate[originalDate] || {}) };
+      delete dateFlags[prayer];
+      const updatedFlags = { ...currentFlagsByDate, [originalDate]: dateFlags };
+
+      let updatedSummary = state.qazaSummary || { ...DEFAULT_QAZA };
+      if (prayer in updatedSummary && prayer !== 'dailyTarget' && prayer !== 'totalCompleted') {
+        const pKey = prayer as QazaPrayerKey;
+        const current = updatedSummary[pKey] || 0;
+        updatedSummary = {
+          ...updatedSummary,
+          [pKey]: Math.max(0, current - 1),
+          totalCompleted: (updatedSummary.totalCompleted || 0) + 1,
+        };
+      }
+
+      const newLog: QazaLogEntry = {
+        id: makeQazaLogId(prayer),
+        prayer,
+        quantity: 1,
+        completedAt: nowIso,
+        localDate: todayStr,
+        sourceDate: originalDate,
+      };
+      const updatedLogs = [newLog, ...(state.qazaLogs || [])].slice(0, 50);
+
+      const newState: TrackerState = {
+        ...state,
+        recordsByDate: updatedRecords,
+        safarQazaByDate: updatedFlags,
+        qazaCompletionsByDate: updatedCompletions,
+        qazaSummary: updatedSummary,
+        qazaLogs: updatedLogs,
+      };
+      saveStoredTracker(newState, originalDate);
       return newState;
     });
   },
@@ -661,29 +825,84 @@ export const useTrackerStore = create<TrackerState>((set, get) => ({
 
   repayQaza: (prayer, quantity = 1) => {
     set((state) => {
-      const current = state.qazaSummary[prayer] || 0;
-      if (current < quantity) return state;
+      const currentSummary = state.qazaSummary || { ...DEFAULT_QAZA };
+      const current = currentSummary[prayer] || 0;
+      if (current < quantity || quantity <= 0) return state;
+
+      const todayStr = getLocalDateKey();
+      const nowIso = new Date().toISOString();
 
       const updatedSummary = {
-        ...state.qazaSummary,
+        ...currentSummary,
         [prayer]: Math.max(0, current - quantity),
-        totalCompleted: state.qazaSummary.totalCompleted + quantity,
+        totalCompleted: (currentSummary.totalCompleted || 0) + quantity,
       };
 
-      const newLog: QazaLogEntry = {
-        id: `log-${Date.now()}`,
-        prayer,
-        quantity,
-        completedAt: new Date().toISOString(),
-        localDate: getLocalDateKey(),
-      };
-      const updatedLogs = [newLog, ...state.qazaLogs].slice(0, 50);
+      // Settle matching pending (MISSED / QAZA) records from Namaz Tracker & History,
+      // prioritizing Today first and then most recent dates, so all views stay synced
+      // and the user never repeats a Qaza prayer they already repaid.
+      const pendingDates = Object.keys(state.recordsByDate || {})
+        .filter((d) => {
+          if (isTombstoned(d) || isFutureDateKey(d)) return false;
+          return isPendingQazaStatus(state.recordsByDate[d]?.[prayer]);
+        })
+        .sort((a, b) => {
+          if (a === todayStr) return -1;
+          if (b === todayStr) return 1;
+          return b.localeCompare(a);
+        })
+        .slice(0, quantity);
+
+      const updatedRecords = { ...state.recordsByDate };
+      const updatedFlags = { ...(state.safarQazaByDate || {}) };
+      const updatedCompletions = { ...(state.qazaCompletionsByDate || {}) };
+      const newLogs: QazaLogEntry[] = [];
+
+      for (const dateKey of pendingDates) {
+        updatedRecords[dateKey] = {
+          ...(updatedRecords[dateKey] || {}),
+          [prayer]: 'ADA' as TrackerStatus,
+        };
+        if (updatedFlags[dateKey]?.[prayer]) {
+          const flagsForDate = { ...updatedFlags[dateKey] };
+          delete flagsForDate[prayer];
+          updatedFlags[dateKey] = flagsForDate;
+        }
+        updatedCompletions[dateKey] = {
+          ...(updatedCompletions[dateKey] || {}),
+          [prayer]: { completedAtDate: todayStr, timestamp: nowIso },
+        };
+        newLogs.push({
+          id: makeQazaLogId(prayer),
+          prayer,
+          quantity: 1,
+          completedAt: nowIso,
+          localDate: todayStr,
+          sourceDate: dateKey,
+        });
+      }
+
+      const backlogQty = quantity - pendingDates.length;
+      if (backlogQty > 0) {
+        newLogs.push({
+          id: makeQazaLogId(prayer),
+          prayer,
+          quantity: backlogQty,
+          completedAt: nowIso,
+          localDate: todayStr,
+        });
+      }
+
+      const updatedLogs = [...newLogs, ...(state.qazaLogs || [])].slice(0, 50);
       const newState: TrackerState = {
         ...state,
+        recordsByDate: updatedRecords,
+        safarQazaByDate: updatedFlags,
+        qazaCompletionsByDate: updatedCompletions,
         qazaSummary: updatedSummary,
         qazaLogs: updatedLogs,
       };
-      saveStoredTracker(newState);
+      saveStoredTracker(newState, pendingDates);
       return newState;
     });
   },
@@ -697,6 +916,26 @@ export const useTrackerStore = create<TrackerState>((set, get) => ({
     });
   },
 
+  hydrateQazaSummaryFromServer: (counts) => {
+    set((state) => {
+      const updated = { ...state.qazaSummary, ...counts };
+      const newState: TrackerState = { ...state, qazaSummary: updated };
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            recordsByDate: newState.recordsByDate,
+            safarQazaByDate: newState.safarQazaByDate,
+            qazaCompletionsByDate: newState.qazaCompletionsByDate,
+            qazaSummary: newState.qazaSummary,
+            qazaLogs: newState.qazaLogs,
+          }),
+        );
+      } catch {}
+      return newState;
+    });
+  },
+
   setDailyTarget: (target) => {
     set((state) => {
       const updated = { ...state.qazaSummary, dailyTarget: Math.max(1, target) };
@@ -704,5 +943,9 @@ export const useTrackerStore = create<TrackerState>((set, get) => ({
       saveStoredTracker(newState);
       return newState;
     });
+  },
+
+  resetTrackerState: () => {
+    resetTrackerState();
   },
 }));

@@ -294,7 +294,7 @@ export const KanzulImanAudioStudio: React.FC = () => {
                   style={{
                     fontSize: '1.05rem',
                     color: 'var(--brand-gold)',
-                    fontFamily: "'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', 'Traditional Arabic', serif",
+                    fontFamily: "var(--font-arabic, 'IndoPak Quran', 'Amiri Quran', 'Amiri', 'Scheherazade New', serif)",
                     direction: 'rtl',
                     whiteSpace: 'nowrap',
                     flexShrink: 0,
@@ -460,7 +460,7 @@ export const KanzulImanAudioStudio: React.FC = () => {
                             <span
                               style={{
                                 fontSize: '1.12rem',
-                                fontFamily: "'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', 'Traditional Arabic', serif",
+                                fontFamily: "var(--font-arabic, 'IndoPak Quran', 'Amiri Quran', 'Amiri', 'Scheherazade New', serif)",
                                 color: 'var(--brand-gold)',
                                 direction: 'rtl',
                                 whiteSpace: 'nowrap',

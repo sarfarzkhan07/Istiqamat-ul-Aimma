@@ -1,7 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useAuthStore, MASTER_ADMIN_EMAIL } from '../../stores/useAuthStore';
 import { fetchUserTrackerFromAppwrite, fetchUserTasbeehFromAppwrite } from '../../services/appwriteSyncService';
-import { X, Lock, Mail, User, ShieldCheck, Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
+import {
+  FEMALE_BULUGH_AGE,
+  MALE_BULUGH_AGE,
+  calculateQazaBacklogFromBirthdate,
+} from '../../utils/qazaCalculator';
+import { useSettingsStore } from '../../stores/useSettingsStore';
+import { X, Lock, Mail, User, Calendar, Check, ShieldCheck, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
 
 export const AuthModal: React.FC = () => {
   const {
@@ -17,17 +23,41 @@ export const AuthModal: React.FC = () => {
     openRegisterModal,
     clearError,
   } = useAuthStore();
+  const { madhhab } = useSettingsStore();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [birthdate, setBirthdate] = useState('');
+  const [gender, setGender] = useState<'female' | 'male'>('male');
+  const [formError, setFormError] = useState<string | null>(null);
   const [successToast, setSuccessToast] = useState<string | null>(null);
+
+  const balighAge = gender === 'female' ? FEMALE_BULUGH_AGE : MALE_BULUGH_AGE;
+
+  const today = new Date();
+  const maxBirthdate = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate())
+    .toISOString()
+    .split('T')[0];
+  const minBirthdate = '1920-01-01';
+
+  const registerCalcPreview = useMemo(() => {
+    if (authModalMode !== 'register' || !birthdate) return null;
+    const res = calculateQazaBacklogFromBirthdate(birthdate, balighAge);
+    if (res.isValid === false) return null;
+    const fardMultiplier = madhhab === 'hanafi' ? 6 : 5;
+    return {
+      ...res,
+      totalPrayers: res.elapsedDays * fardMultiplier,
+    };
+  }, [authModalMode, birthdate, balighAge, madhhab]);
 
   if (!authModalOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     clearError();
+    setFormError(null);
 
     if (!email || !password) return;
 
@@ -45,13 +75,23 @@ export const AuthModal: React.FC = () => {
         }, 1200);
       }
     } else {
-      const ok = await register(email, password, name);
+      if (!birthdate) {
+        setFormError('Please enter your Date of Birth to calculate your Qaza backlog.');
+        return;
+      }
+      const parsedDob = new Date(`${birthdate}T12:00:00`);
+      if (isNaN(parsedDob.getTime()) || parsedDob >= today || parsedDob.getFullYear() < 1920) {
+        setFormError('Please enter a valid Date of Birth (1920 or later, in the past).');
+        return;
+      }
+
+      const ok = await register(email, password, name, {
+        birthdate,
+        balighAge,
+        gender,
+      });
       if (ok) {
-        setSuccessToast('Account created and signed in! Welcome.');
-        await Promise.allSettled([
-          fetchUserTrackerFromAppwrite(),
-          fetchUserTasbeehFromAppwrite(),
-        ]);
+        setSuccessToast('Account created! Your DOB, gender & calculated Qaza have been saved.');
         setTimeout(() => {
           setSuccessToast(null);
           closeAuthModal();
@@ -83,10 +123,12 @@ export const AuthModal: React.FC = () => {
         className="auth-modal-dialog"
         style={{
           width: '100%',
-          maxWidth: 420,
+          maxWidth: 440,
+          maxHeight: '92vh',
+          overflowY: 'auto',
           backgroundColor: 'var(--bg-card, #14231b)',
           borderRadius: 22,
-          padding: '28px 24px',
+          padding: '24px 22px',
           boxShadow: '0 20px 40px -10px rgba(0, 0, 0, 0.32), 0 2px 8px rgba(0, 0, 0, 0.06)',
           border: '1px solid var(--border-default, rgba(30, 58, 47, 0.12))',
           position: 'relative',
@@ -128,7 +170,7 @@ export const AuthModal: React.FC = () => {
               marginBottom: 12,
             }}
           >
-            {isMasterAttempt ? <ShieldCheck size={24} style={{ color: 'var(--brand-gold, #D4AF37)' }} /> : <Sparkles size={24} />}
+            {isMasterAttempt ? <ShieldCheck size={24} style={{ color: 'var(--brand-gold, #D4AF37)' }} /> : <User size={24} />}
           </div>
           <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 6px', color: 'var(--text-primary)' }}>
             {authModalMode === 'login' ? 'Sign In to Islamic Prayer' : 'Create an Account'}
@@ -176,7 +218,10 @@ export const AuthModal: React.FC = () => {
         >
           <button
             type="button"
-            onClick={() => openLoginModal()}
+            onClick={() => {
+              setFormError(null);
+              openLoginModal();
+            }}
             style={{
               flex: 1,
               padding: '8px 12px',
@@ -195,7 +240,10 @@ export const AuthModal: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={openRegisterModal}
+            onClick={() => {
+              setFormError(null);
+              openRegisterModal();
+            }}
             style={{
               flex: 1,
               padding: '8px 12px',
@@ -215,7 +263,7 @@ export const AuthModal: React.FC = () => {
         </div>
 
         {/* Error Banner */}
-        {error && (
+        {(error || formError) && (
           <div
             style={{
               padding: '10px 14px',
@@ -231,7 +279,7 @@ export const AuthModal: React.FC = () => {
             }}
           >
             <AlertCircle size={15} style={{ flexShrink: 0 }} />
-            <span>{error}</span>
+            <span>{formError || error}</span>
           </div>
         )}
 
@@ -251,7 +299,7 @@ export const AuthModal: React.FC = () => {
               marginBottom: 16,
             }}
           >
-            <Sparkles size={15} style={{ flexShrink: 0 }} />
+            <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
             <span>{successToast}</span>
           </div>
         )}
@@ -267,7 +315,7 @@ export const AuthModal: React.FC = () => {
                 <User size={15} style={{ position: 'absolute', left: 12, top: 12, color: 'var(--text-muted)' }} />
                 <input
                   type="text"
-                  placeholder="e.g. Farhan Ali"
+                  placeholder="e.g. Ahmed Raza"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="input"
@@ -313,6 +361,103 @@ export const AuthModal: React.FC = () => {
               />
             </div>
           </div>
+
+          {authModalMode === 'register' && (
+            <>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, marginBottom: 5, color: 'var(--text-secondary)' }}>
+                  Date of Birth <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <Calendar size={15} style={{ position: 'absolute', left: 12, top: 12, color: 'var(--text-muted)', pointerEvents: 'none' }} />
+                  <input
+                    type="date"
+                    required
+                    min={minBirthdate}
+                    max={maxBirthdate}
+                    value={birthdate}
+                    onChange={(e) => {
+                      setBirthdate(e.target.value);
+                      if (formError) setFormError(null);
+                    }}
+                    className="input"
+                    aria-label="Date of Birth"
+                    style={{ width: '100%', paddingLeft: 36, fontSize: '0.88rem' }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, marginBottom: 5, color: 'var(--text-secondary)' }}>
+                  Gender &amp; Bulugh Age (بلوغ شرعی) <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => setGender('female')}
+                    aria-pressed={gender === 'female'}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: 10,
+                      border: gender === 'female' ? '2px solid var(--brand-gold, #D4AF37)' : '1px solid var(--border-subtle)',
+                      backgroundColor: gender === 'female' ? 'rgba(212, 175, 55, 0.14)' : 'var(--bg-surface)',
+                      color: gender === 'female' ? 'var(--brand-gold, #D4AF37)' : 'var(--text-secondary)',
+                      cursor: 'pointer',
+                      fontWeight: 700,
+                      fontSize: '0.76rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                    }}
+                  >
+                    {gender === 'female' && <Check size={13} />}
+                    <span>Female (8 Years)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setGender('male')}
+                    aria-pressed={gender === 'male'}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: 10,
+                      border: gender === 'male' ? '2px solid var(--brand-gold, #D4AF37)' : '1px solid var(--border-subtle)',
+                      backgroundColor: gender === 'male' ? 'rgba(212, 175, 55, 0.14)' : 'var(--bg-surface)',
+                      color: gender === 'male' ? 'var(--brand-gold, #D4AF37)' : 'var(--text-secondary)',
+                      cursor: 'pointer',
+                      fontWeight: 700,
+                      fontSize: '0.76rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                    }}
+                  >
+                    {gender === 'male' && <Check size={13} />}
+                    <span>Male (15 Years)</span>
+                  </button>
+                </div>
+              </div>
+
+              {registerCalcPreview && (
+                <div
+                  style={{
+                    padding: '8px 12px',
+                    borderRadius: 10,
+                    backgroundColor: 'rgba(16, 185, 129, 0.10)',
+                    border: '1px solid rgba(16, 185, 129, 0.25)',
+                    fontSize: '0.74rem',
+                    color: 'var(--text-secondary)',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Bulugh: <strong style={{ color: 'var(--text-primary)' }}>{registerCalcPreview.bulughDate}</strong> ({balighAge} yrs) •{' '}
+                  <strong style={{ color: 'var(--brand-gold, #D4AF37)' }}>{registerCalcPreview.elapsedDays.toLocaleString()} days</strong> ({registerCalcPreview.totalPrayers.toLocaleString()} Qaza prayers initialized on save)
+                </div>
+              )}
+            </>
+          )}
 
           {/* ─── NEW: Forgot Password link (login mode only) ─── */}
           {authModalMode === 'login' && (

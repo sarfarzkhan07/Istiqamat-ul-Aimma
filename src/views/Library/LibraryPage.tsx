@@ -7,23 +7,23 @@ import {
   Search,
   Trash2,
   ExternalLink,
-  Star,
-  Headphones,
   PlusCircle,
 } from 'lucide-react';
 import { useLibraryStore } from '../../stores/useLibraryStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { BookCard } from '../../components/library/BookCard';
 import { LibrarySearchBar } from '../../components/library/LibrarySearchBar';
-import { LibraryAiAssistantFab, LibraryAiChatModal } from '../../components/library/ai';
+import { LibraryAiChatModal } from '../../components/library/ai';
+import { LibraryAuthGate } from '../../components/library/LibraryAuthGate';
 
 export const LibraryPage: React.FC = () => {
   const navigate = useNavigate();
-  const { isMasterAdmin } = useAuthStore();
+  const { isAuthenticated, isMasterAdmin } = useAuthStore();
   const [activeTab, setActiveTab] = useState<'catalog' | 'posted' | 'bookmarks'>('catalog');
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
 
   const {
+    books,
     getFilteredBooks,
     searchQuery,
     bookmarks,
@@ -34,260 +34,141 @@ export const LibraryPage: React.FC = () => {
   } = useLibraryStore();
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     syncWithAppwrite();
-  }, [syncWithAppwrite]);
+
+    const handleRefresh = () => {
+      if (document.visibilityState === 'visible') {
+        syncWithAppwrite();
+      }
+    };
+    window.addEventListener('focus', syncWithAppwrite);
+    document.addEventListener('visibilitychange', handleRefresh);
+    return () => {
+      window.removeEventListener('focus', syncWithAppwrite);
+      document.removeEventListener('visibilitychange', handleRefresh);
+    };
+  }, [isAuthenticated, syncWithAppwrite]);
 
   const allFiltered = getFilteredBooks();
+  const totalPostedBooksCount = books.filter((b) => b.isUserUploaded).length;
   const userPostedBooks = allFiltered.filter((b) => b.isUserUploaded);
+  const validBookIdSet = new Set(books.map((b) => b.id));
+  const visibleBookmarks = bookmarks.filter(
+    (bm) =>
+      validBookIdSet.has(bm.bookId) ||
+      bm.bookId === 'holy-quran' ||
+      bm.bookId === 'kanzul-iman'
+  );
+
+  useEffect(() => {
+    if (activeTab === 'posted' && totalPostedBooksCount === 0) {
+      setActiveTab('catalog');
+    }
+  }, [activeTab, totalPostedBooksCount]);
+
   const filteredBooks =
     activeTab === 'posted'
       ? userPostedBooks
       : allFiltered;
 
   return (
+    <LibraryAuthGate>
     <div className="library-page" style={{ width: '100%', maxWidth: 1440, margin: '0 auto', boxSizing: 'border-box' }}>
-      {/* Kanzul Iman Spotlight Hero (VERY TOP / PRIORITY #1) */}
+      {/* Compact Library Action Bar (Single row, zero filler banner bloat) */}
       <div
-        className="card card-hover"
+        className="card library-hero-bar"
         style={{
           background: 'linear-gradient(145deg, #0E261C 0%, #16382B 60%, #1E3A2F 100%)',
           border: 'none',
           padding: '24px',
-          marginBottom: 24,
-          position: 'relative',
-          overflow: 'hidden',
-          borderRadius: 24,
-          boxShadow: 'var(--neu-shadow-raised-lg)',
+          marginBottom: 16,
+          borderRadius: 18,
+          boxShadow: 'var(--neu-shadow-raised-sm)',
           color: '#FFFFFF',
           boxSizing: 'border-box',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 12,
         }}
       >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+          <h2
+            style={{
+              fontSize: 'clamp(1.1rem, 2vw, 1.35rem)',
+              fontWeight: 'var(--weight-bold, 700)',
+              color: '#FFFFFF',
+              lineHeight: 1.2,
+              margin: 0,
+            }}
+          >
+            Islamic Digital Library
+          </h2>
+          {/* <span
+            className="font-arabic"
+            style={{
+              color: 'var(--brand-gold)',
+              fontSize: '1.05rem',
+              lineHeight: 1.2,
+            }}
+          >
+            المكتبة الإسلامية
+          </span> */}
+        </div>
+
         <div
           style={{
-            position: 'absolute',
-            right: -30,
-            top: -30,
-            width: 240,
-            height: 240,
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(197, 160, 89, 0.12) 0%, transparent 70%)',
-            pointerEvents: 'none',
+            display: 'flex',
+            gap: 10,
+            flexWrap: 'wrap',
+            alignItems: 'center',
           }}
-        />
-
-        <div style={{ position: 'relative', zIndex: 1 }}>
-          <div
+        >
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setIsAiAssistantOpen(true)}
             style={{
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-              flexWrap: 'wrap',
-              marginBottom: 16,
+              gap: 8,
+              height: 42,
+              padding: '0 18px',
+              fontSize: '0.88rem',
+              fontWeight: 700,
+              backgroundColor: 'rgba(255, 255, 255, 0.16)',
+              border: '1px solid rgba(255, 255, 255, 0.32)',
+              color: '#FFFFFF',
+              borderRadius: 10,
             }}
           >
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '5px 14px',
-                borderRadius: 'var(--radius-full)',
-                backgroundColor: 'rgba(197, 160, 89, 0.2)',
-                color: 'var(--brand-gold)',
-                fontSize: '0.80rem',
-                fontWeight: 'var(--weight-bold, 700)',
-                letterSpacing: 0.5,
-              }}
-            >
-              <Star size={14} fill="currentColor" />
-              <span>FEATURED RESOURCE • HOLY QURAN TRANSLATION</span>
-            </div>
+            <Sparkles size={16} color="#FFFFFF" />
+            <span style={{ color: '#FFFFFF' }}>Ask Library AI</span>
+          </button>
 
-            <div
-              className="text-xs font-urdu"
-              style={{
-                color: 'var(--brand-gold)',
-                fontSize: '0.95rem',
-                direction: 'rtl',
-              }}
-            >
-              ترجمہ قرآن مجید • امام احمد رضا خان بریلوی قدس سرہ
-            </div>
-          </div>
-
-          <div
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setActiveTab(activeTab === 'bookmarks' ? 'catalog' : 'bookmarks')}
             style={{
-              display: 'flex',
-              flexDirection: 'row',
-              justifyContent: 'space-between',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: 24,
-              flexWrap: 'wrap',
+              gap: 8,
+              height: 42,
+              padding: '0 16px',
+              fontSize: '0.88rem',
+              fontWeight: 700,
+              backgroundColor: activeTab === 'bookmarks' ? 'rgba(197, 160, 89, 0.25)' : 'rgba(255, 255, 255, 0.10)',
+              borderColor: 'rgba(255, 255, 255, 0.24)',
+              color: '#FFFFFF',
+              borderRadius: 10,
             }}
           >
-            <div style={{ flex: '1 1 320px', minWidth: 280, maxWidth: 760 }}>
-              <h2
-                style={{
-                  fontSize: 'clamp(1.4rem, 2.5vw, 2rem)',
-                  fontWeight: 'var(--weight-bold, 700)',
-                  color: '#FFFFFF',
-                  lineHeight: 1.25,
-                  margin: '0 0 8px 0',
-                }}
-              >
-                📖 Kanzul Iman (کنز الایمان فی ترجمۃ القرآن)
-              </h2>
-
-              <div
-                style={{
-                  fontSize: '0.92rem',
-                  color: 'var(--brand-gold)',
-                  fontWeight: 600,
-                  marginBottom: 12,
-                }}
-              >
-                By Alahazrat Imam Ahmad Raza Khan Barelvi (1330 AH / 1911 CE)
-              </div>
-
-              <p
-                style={{
-                  fontSize: '0.90rem',
-                  color: 'rgba(255, 255, 255, 0.88)',
-                  lineHeight: 1.6,
-                  marginBottom: 20,
-                  maxWidth: 680,
-                }}
-              >
-                The gold-standard Urdu translation of the Holy Quran, celebrated worldwide for its
-                unmatched linguistic mastery, preservation of prophetic veneration, and strict
-                theological precision. Read all 114 Surahs with crisp Arabic text and authentic Urdu
-                translation.
-              </p>
-
-              {/* Quick Action Buttons (Uniform height & white text) */}
-              <div
-                style={{
-                  display: 'flex',
-                  gap: 12,
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                }}
-              >
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => navigate('/library/kanzul-iman/read?mode=read')}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    height: 42,
-                    padding: '0 20px',
-                    fontSize: '0.90rem',
-                    fontWeight: 700,
-                    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-                    border: '1px solid rgba(255, 255, 255, 0.35)',
-                    color: '#FFFFFF',
-                    borderRadius: 12,
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.20)',
-                  }}
-                >
-                  <BookOpen size={17} color="#FFFFFF" />
-                  <span style={{ color: '#FFFFFF' }}>📖 Kanzul Iman Reading</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => navigate('/library/kanzul-iman/read?mode=listen')}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    height: 42,
-                    padding: '0 18px',
-                    fontSize: '0.90rem',
-                    fontWeight: 700,
-                    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                    borderColor: 'rgba(255, 255, 255, 0.25)',
-                    color: '#FFFFFF',
-                    borderRadius: 12,
-                  }}
-                >
-                  <Headphones size={17} color="#FFFFFF" />
-                  <span style={{ color: '#FFFFFF' }}>🎧 Kanzul Iman Audio</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => navigate('/library/kanzul-iman/read?mode=english')}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    height: 42,
-                    padding: '0 18px',
-                    fontSize: '0.90rem',
-                    fontWeight: 700,
-                    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                    borderColor: 'rgba(255, 255, 255, 0.25)',
-                    color: '#FFFFFF',
-                    borderRadius: 12,
-                  }}
-                >
-                  <BookOpen size={17} color="#FFFFFF" />
-                  <span style={{ color: '#FFFFFF' }}>📖 Kanzul Iman English Reading</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Emblem Right Badge */}
-            <div
-              style={{
-                width: 130,
-                height: 160,
-                borderRadius: 'var(--radius-lg, 16px)',
-                background: 'linear-gradient(145deg, #16382B 0%, #0E261C 100%)',
-                border: '1px solid rgba(197, 160, 89, 0.35)',
-                boxShadow: 'var(--neu-shadow-raised-sm)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#fff',
-                padding: '16px 12px',
-                textAlign: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <BookOpen size={36} style={{ color: 'var(--brand-gold)', opacity: 0.95 }} />
-              <div
-                className="font-arabic"
-                style={{
-                  fontSize: '1rem',
-                  color: 'var(--brand-gold)',
-                  marginTop: 6,
-                  fontWeight: 600,
-                  lineHeight: 1.3,
-                }}
-              >
-                كنز الإيمان
-              </div>
-              <div
-                style={{
-                  fontSize: '0.62rem',
-                  letterSpacing: 0.5,
-                  marginTop: 4,
-                  opacity: 0.8,
-                  textTransform: 'uppercase',
-                }}
-              >
-                114 Surahs • 30 Paras
-              </div>
-            </div>
-          </div>
+            <Bookmark size={16} color="#FFFFFF" />
+            <span style={{ color: '#FFFFFF' }}>Saved Bookmarks ({visibleBookmarks.length})</span>
+          </button>
         </div>
       </div>
 
@@ -296,6 +177,7 @@ export const LibraryPage: React.FC = () => {
 
       {/* Navigation Sub-Tabs Bar (Symmetric, aligned baseline) */}
       <div
+        className="library-subtabs-bar"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -327,24 +209,26 @@ export const LibraryPage: React.FC = () => {
             <span>All Books ({allFiltered.length})</span>
           </button>
 
-          <button
-            type="button"
-            className={`tab-btn ${activeTab === 'posted' ? 'active' : ''}`}
-            onClick={() => setActiveTab('posted')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              height: 38,
-              padding: '0 16px',
-              fontSize: '0.85rem',
-              borderRadius: 10,
-              cursor: 'pointer',
-            }}
-          >
-            <Sparkles size={16} />
-            <span>Posted Books ({userPostedBooks.length})</span>
-          </button>
+          {totalPostedBooksCount > 0 && (
+            <button
+              type="button"
+              className={`tab-btn ${activeTab === 'posted' ? 'active' : ''}`}
+              onClick={() => setActiveTab('posted')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                height: 38,
+                padding: '0 16px',
+                fontSize: '0.85rem',
+                borderRadius: 10,
+                cursor: 'pointer',
+              }}
+            >
+             
+              <span>Posted Books ({userPostedBooks.length})</span>
+            </button>
+          )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -369,7 +253,7 @@ export const LibraryPage: React.FC = () => {
       {/* Bookmarks View */}
       {activeTab === 'bookmarks' && (
         <div>
-          {bookmarks.length === 0 ? (
+          {visibleBookmarks.length === 0 ? (
             <div
               className="card"
               style={{
@@ -396,7 +280,7 @@ export const LibraryPage: React.FC = () => {
             </div>
           ) : (
             <div className="library-book-grid">
-              {bookmarks.map((bm) => (
+              {visibleBookmarks.map((bm) => (
                 <div
                   key={bm.id}
                   className="card card-hover"
@@ -540,17 +424,12 @@ export const LibraryPage: React.FC = () => {
         </div>
       )}
 
-      {/* Floating Library AI Assistant */}
-      <LibraryAiAssistantFab
-        isOpen={isAiAssistantOpen}
-        onToggle={() => setIsAiAssistantOpen((prev) => !prev)}
-      />
-
       {/* Library AI Assistant Chat Modal / Panel */}
       <LibraryAiChatModal
         isOpen={isAiAssistantOpen}
         onClose={() => setIsAiAssistantOpen(false)}
       />
     </div>
+    </LibraryAuthGate>
   );
 };

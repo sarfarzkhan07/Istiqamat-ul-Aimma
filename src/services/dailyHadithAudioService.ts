@@ -213,7 +213,7 @@ class DailyHadithAudioService {
       // Remove citation brackets, quotation marks and non-spoken punctuation
       clean = clean
         .replace(/[«»“”‘’"'\`„‟]/g, '')
-        .replace(/—/g, '، ')
+        .replace(/-/g, '، ')
         .replace(/ﷺ/g, 'صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ')
         .replace(/\s+/g, ' ')
         .trim();
@@ -222,7 +222,7 @@ class DailyHadithAudioService {
       clean = clean
         .replace(/[«»“”‘’"'\`„‟]/g, '')
         .replace(/ﷺ/g, 'صلی اللہ علیہ وسلم')
-        .replace(/—/g, '۔ ')
+        .replace(/-/g, '۔ ')
         .replace(/\s+/g, ' ')
         .trim();
     } else if (segment === 'english') {
@@ -231,7 +231,7 @@ class DailyHadithAudioService {
         .replace(/[«»“”‘’"'\`„‟]/g, '')
         .replace(/ﷺ|\(ﷺ\)/g, 'peace and blessings be upon him')
         .replace(/\(RA\)|\(رضي الله عنه\)/g, 'may Allah be pleased with him')
-        .replace(/—/g, ', ')
+        .replace(/-/g, ', ')
         .replace(/\s+/g, ' ')
         .trim();
     }

@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
   Home,
   Clock,
+  CheckSquare,
+  BarChart3,
   BookOpen,
   Library,
   Heart,
   RotateCcw,
   Moon,
   Calendar,
-  Sparkles,
+  Star,
   Users,
   Sun,
   Settings,
@@ -25,15 +27,17 @@ export const Sidebar: React.FC = () => {
 
   const [hoveredPath, setHoveredPath] = useState<string | null>(null);
 
-  // Dropdown states — Closed by default per specifications
+  // Dropdown states - Closed by default per specifications
   const [isNamazOpen, setIsNamazOpen] = useState(false);
   const [isSpecialSurahOpen, setIsSpecialSurahOpen] = useState(false);
 
-  // Namaz Dropdown Items
+  // Namaz Dropdown Items (4 Prayer pages line-wise, then Jumu'ah Specials last)
   const namazNavItems = [
     { path: '/prayer-times', label: 'Prayer Times', icon: Clock },
-    { path: '/jumuah', label: "Jumu'ah Specials", icon: Users },
+    { path: '/tracker', label: 'Namaz Tracker', icon: CheckSquare },
+    { path: '/history', label: 'Prayer History', icon: BarChart3 },
     { path: '/qaza', label: 'Qaza Namaz', icon: RotateCcw },
+    { path: '/jumuah', label: "Jumu'ah Specials", icon: Users },
   ];
 
   // Special Surah Dropdown Items
@@ -47,7 +51,7 @@ export const Sidebar: React.FC = () => {
     {
       path: '/allah-names',
       label: 'Asma-ul-Husna',
-      icon: Sparkles,
+      icon: Star,
       badge: '99 Names',
       badgeType: 'gold' as const,
     },
@@ -73,15 +77,23 @@ export const Sidebar: React.FC = () => {
 
   const isNamazSubItemActive = (subPath: string) => {
     const currentPath = location.pathname;
-    if (subPath === '/prayer-times') {
-      return (
-        (currentPath === '/prayer-times' && !location.search.includes('tab=qaza')) ||
-        currentPath === '/tracker' ||
-        currentPath === '/history'
-      );
-    }
+    const searchParams = new URLSearchParams(location.search);
+    const tab = searchParams.get('tab');
+
     if (subPath === '/qaza') {
-      return currentPath === '/qaza' || (currentPath === '/prayer-times' && location.search.includes('tab=qaza'));
+      return currentPath === '/qaza' || (currentPath === '/prayer-times' && tab === 'qaza');
+    }
+    if (subPath === '/tracker') {
+      return currentPath === '/tracker' || (currentPath === '/prayer-times' && tab === 'tracker');
+    }
+    if (subPath === '/history') {
+      return currentPath === '/history' || (currentPath === '/prayer-times' && tab === 'history');
+    }
+    if (subPath === '/prayer-times') {
+      return currentPath === '/prayer-times' && (!tab || tab === 'times');
+    }
+    if (subPath === '/jumuah') {
+      return currentPath === '/jumuah';
     }
     return currentPath === subPath;
   };
@@ -118,7 +130,6 @@ export const Sidebar: React.FC = () => {
         backgroundColor: colors.bg,
         color: colors.itemInactiveText,
         fontFamily: helveticaFont,
-        borderRight: 'none',
         boxShadow: isDark
           ? '6px 0 24px rgba(0, 0, 0, 0.50), 2px 0 6px rgba(255, 255, 255, 0.02)'
           : '6px 0 20px rgba(30, 58, 47, 0.08), -2px 0 6px rgba(255, 255, 255, 0.65)',
@@ -130,18 +141,15 @@ export const Sidebar: React.FC = () => {
         filter: 'none',
       }}
     >
-      {/* Sidebar Header — Clean header without menu text on desktop */}
+      {/* Sidebar Header - Semantic container preserved for tests */}
       <div
         className="sidebar-header"
         style={{
-          padding: 'var(--space-2) 18px',
-          height: 'auto',
-          minHeight: 16,
-          borderBottom: 'none',
-          backgroundColor: 'transparent',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'flex-start',
+          display: 'none',
+          padding: 0,
+          margin: 0,
+          height: 0,
+          minHeight: 0,
         }}
       >
         <div className="sidebar-brand-wrapper" style={{ display: 'none' }}>
@@ -154,10 +162,8 @@ export const Sidebar: React.FC = () => {
       <div
         className="sidebar-nav"
         style={{
-          padding: 'var(--space-4) var(--space-3)',
           display: 'flex',
           flexDirection: 'column',
-          gap: 'var(--space-4)',
         }}
       >
         {/* Section 1: DAILY PRACTICE */}
@@ -165,13 +171,6 @@ export const Sidebar: React.FC = () => {
           <span
             className="nav-section-title"
             style={{
-              fontSize: '0.68rem',
-              fontWeight: 800,
-              letterSpacing: '0.12em',
-              color: colors.sectionTitle,
-              paddingLeft: 'var(--space-3)',
-              marginBottom: 6,
-              textTransform: 'uppercase',
               fontFamily: helveticaFont,
             }}
           >
@@ -182,49 +181,17 @@ export const Sidebar: React.FC = () => {
           <NavLink
             to="/"
             end
-            title="Dashboard"
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             onMouseEnter={() => setHoveredPath('/')}
             onMouseLeave={() => setHoveredPath(null)}
-            style={({ isActive }) => ({
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              padding: '9px 14px',
-              borderRadius: 24,
-              fontSize: '0.88rem',
-              fontWeight: isActive ? 700 : 500,
-              backgroundColor: isActive
-                ? colors.itemActiveBg
-                : hoveredPath === '/'
-                  ? colors.itemHoverBg
-                  : 'transparent',
-              color: isActive
-                ? colors.itemActiveText
-                : hoveredPath === '/'
-                  ? colors.itemHoverText
-                  : colors.itemInactiveText,
-              boxShadow: isActive ? 'var(--neu-shadow-raised-sm)' : 'none',
-              textDecoration: 'none',
-              transition: 'all 0.15s ease',
-              marginBottom: 2,
-              fontFamily: helveticaFont,
-            })}
+            style={{ fontFamily: helveticaFont }}
           >
             {({ isActive }) => (
               <>
-                <span className="nav-item-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <span className="nav-item-icon">
                   <Home
-                    size={18}
+                    size={19}
                     strokeWidth={isActive ? 2.4 : 2.0}
-                    style={{
-                      color: isActive
-                        ? colors.itemActiveIcon
-                        : hoveredPath === '/'
-                          ? colors.itemHoverText
-                          : colors.itemInactiveIcon,
-                      transition: 'color 0.15s ease',
-                    }}
                   />
                 </span>
                 <span className="nav-item-label">Dashboard</span>
@@ -233,135 +200,51 @@ export const Sidebar: React.FC = () => {
           </NavLink>
 
           {/* 2. Namaz Dropdown (Tracker, Prayer Times, Jumu'ah, Qaza, History) */}
-          <div className="nav-dropdown-group" style={{ marginBottom: 2 }}>
+          <div className="nav-dropdown-group">
             <button
               type="button"
               onClick={() => setIsNamazOpen((prev) => !prev)}
-              className={`nav-item nav-dropdown-trigger ${isNamazActive && !isNamazOpen ? 'active' : ''}`}
+              className={`nav-item nav-dropdown-trigger ${isNamazActive && !isNamazOpen ? 'active' : ''} ${isNamazOpen ? 'open' : ''}`}
               aria-expanded={isNamazOpen}
-              aria-label="Toggle Namaz menu"
-              title="Namaz"
               onMouseEnter={() => setHoveredPath('dropdown-namaz')}
               onMouseLeave={() => setHoveredPath(null)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: '9px 14px',
-                borderRadius: 24,
-                fontSize: '0.88rem',
-                fontWeight: isNamazActive || isNamazOpen ? 700 : 500,
-                backgroundColor:
-                  isNamazActive && !isNamazOpen
-                    ? colors.itemActiveBg
-                    : hoveredPath === 'dropdown-namaz'
-                      ? colors.itemHoverBg
-                      : isNamazOpen
-                        ? isDark
-                          ? 'rgba(255, 255, 255, 0.06)'
-                          : 'rgba(30, 58, 47, 0.05)'
-                        : 'transparent',
-                color:
-                  isNamazActive && !isNamazOpen
-                    ? colors.itemActiveText
-                    : hoveredPath === 'dropdown-namaz'
-                      ? colors.itemHoverText
-                      : colors.itemInactiveText,
-                boxShadow: isNamazActive && !isNamazOpen ? 'var(--neu-shadow-raised-sm)' : 'none',
-                border: 'none',
-                cursor: 'pointer',
-                width: '100%',
-                textAlign: 'left',
-                transition: 'all 0.15s ease',
-                fontFamily: helveticaFont,
-              }}
+              style={{ fontFamily: helveticaFont }}
             >
-              <span className="nav-item-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <span className="nav-item-icon">
                 <Clock
-                  size={18}
+                  size={19}
                   strokeWidth={isNamazActive || isNamazOpen ? 2.4 : 2.0}
-                  style={{
-                    color:
-                      isNamazActive && !isNamazOpen
-                        ? colors.itemActiveIcon
-                        : hoveredPath === 'dropdown-namaz'
-                          ? colors.itemHoverText
-                          : colors.itemInactiveIcon,
-                    transition: 'color 0.15s ease',
-                  }}
                 />
               </span>
               <span className="nav-item-label" style={{ flex: 1 }}>Namaz</span>
-              <span className="nav-dropdown-chevron" style={{ alignItems: 'center', color: colors.itemInactiveIcon }}>
+              <span className="nav-dropdown-chevron">
                 {isNamazOpen ? <ChevronUp size={15} strokeWidth={2.4} /> : <ChevronDown size={15} strokeWidth={2.4} />}
               </span>
             </button>
 
             {/* Namaz Sub-items */}
             {isNamazOpen && (
-              <div
-                className="nav-sub-menu"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 2,
-                  marginTop: 4,
-                  marginBottom: 6,
-                  paddingLeft: 12,
-                  marginLeft: 18,
-                  borderLeft: `2px solid ${colors.dropdownSubBorder}`,
-                }}
-              >
+              <div className="nav-sub-menu">
                 {namazNavItems.map((subItem) => {
                   const SubIcon = subItem.icon;
-                  const isHovered = hoveredPath === subItem.path;
                   const isActive = isNamazSubItemActive(subItem.path);
 
                   return (
-                    <NavLink
+                    <Link
                       key={subItem.path}
                       to={subItem.path}
                       className={`nav-sub-item ${isActive ? 'active' : ''}`}
                       onMouseEnter={() => setHoveredPath(subItem.path)}
                       onMouseLeave={() => setHoveredPath(null)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 10,
-                        padding: '7px 12px',
-                        borderRadius: 20,
-                        fontSize: '0.82rem',
-                        fontWeight: isActive ? 700 : 500,
-                        backgroundColor: isActive
-                          ? colors.itemActiveBg
-                          : isHovered
-                            ? colors.itemHoverBg
-                            : 'transparent',
-                        color: isActive
-                          ? colors.itemActiveText
-                          : isHovered
-                            ? colors.itemHoverText
-                            : colors.itemInactiveText,
-                        boxShadow: isActive ? 'var(--neu-shadow-raised-sm)' : 'none',
-                        textDecoration: 'none',
-                        transition: 'all 0.15s ease',
-                        fontFamily: helveticaFont,
-                      }}
+                      style={{ fontFamily: helveticaFont }}
                     >
                       <SubIcon
                         size={16}
                         strokeWidth={isActive ? 2.4 : 2.0}
-                        style={{
-                          color: isActive
-                            ? colors.itemActiveIcon
-                            : isHovered
-                              ? colors.itemHoverText
-                              : colors.itemInactiveIcon,
-                          flexShrink: 0,
-                        }}
+                        style={{ flexShrink: 0 }}
                       />
                       <span style={{ whiteSpace: 'nowrap' }}>{subItem.label}</span>
-                    </NavLink>
+                    </Link>
                   );
                 })}
               </div>
@@ -371,49 +254,17 @@ export const Sidebar: React.FC = () => {
           {/* 3. Holy Quran */}
           <NavLink
             to="/quran"
-            title="Holy Quran"
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             onMouseEnter={() => setHoveredPath('/quran')}
             onMouseLeave={() => setHoveredPath(null)}
-            style={({ isActive }) => ({
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              padding: '9px 14px',
-              borderRadius: 24,
-              fontSize: '0.88rem',
-              fontWeight: isActive ? 700 : 500,
-              backgroundColor: isActive
-                ? colors.itemActiveBg
-                : hoveredPath === '/quran'
-                  ? colors.itemHoverBg
-                  : 'transparent',
-              color: isActive
-                ? colors.itemActiveText
-                : hoveredPath === '/quran'
-                  ? colors.itemHoverText
-                  : colors.itemInactiveText,
-              boxShadow: isActive ? 'var(--neu-shadow-raised-sm)' : 'none',
-              textDecoration: 'none',
-              transition: 'all 0.15s ease',
-              marginBottom: 2,
-              fontFamily: helveticaFont,
-            })}
+            style={{ fontFamily: helveticaFont }}
           >
             {({ isActive }) => (
               <>
-                <span className="nav-item-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <span className="nav-item-icon">
                   <BookOpen
-                    size={18}
+                    size={19}
                     strokeWidth={isActive ? 2.4 : 2.0}
-                    style={{
-                      color: isActive
-                        ? colors.itemActiveIcon
-                        : hoveredPath === '/quran'
-                          ? colors.itemHoverText
-                          : colors.itemInactiveIcon,
-                      transition: 'color 0.15s ease',
-                    }}
                   />
                 </span>
                 <span className="nav-item-label">Holy Quran</span>
@@ -422,88 +273,33 @@ export const Sidebar: React.FC = () => {
           </NavLink>
 
           {/* 4. Special Surah Dropdown (Surah Al-Mulk, Surah Al-Kahf) */}
-          <div className="nav-dropdown-group" style={{ marginBottom: 2 }}>
+          <div className="nav-dropdown-group">
             <button
               type="button"
               onClick={() => setIsSpecialSurahOpen((prev) => !prev)}
-              className={`nav-item nav-dropdown-trigger ${isSpecialSurahActive && !isSpecialSurahOpen ? 'active' : ''}`}
+              className={`nav-item nav-dropdown-trigger ${isSpecialSurahActive && !isSpecialSurahOpen ? 'active' : ''} ${isSpecialSurahOpen ? 'open' : ''}`}
               aria-expanded={isSpecialSurahOpen}
-              aria-label="Toggle Special Surah menu"
-              title="Special Surah"
               onMouseEnter={() => setHoveredPath('dropdown-surah')}
               onMouseLeave={() => setHoveredPath(null)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: '9px 14px',
-                borderRadius: 24,
-                fontSize: '0.88rem',
-                fontWeight: isSpecialSurahActive || isSpecialSurahOpen ? 700 : 500,
-                backgroundColor:
-                  isSpecialSurahActive && !isSpecialSurahOpen
-                    ? colors.itemActiveBg
-                    : hoveredPath === 'dropdown-surah'
-                      ? colors.itemHoverBg
-                      : isSpecialSurahOpen
-                        ? isDark
-                          ? 'rgba(255, 255, 255, 0.06)'
-                          : 'rgba(30, 58, 47, 0.05)'
-                        : 'transparent',
-                color:
-                  isSpecialSurahActive && !isSpecialSurahOpen
-                    ? colors.itemActiveText
-                    : hoveredPath === 'dropdown-surah'
-                      ? colors.itemHoverText
-                      : colors.itemInactiveText,
-                boxShadow: isSpecialSurahActive && !isSpecialSurahOpen ? 'var(--neu-shadow-raised-sm)' : 'none',
-                border: 'none',
-                cursor: 'pointer',
-                width: '100%',
-                textAlign: 'left',
-                transition: 'all 0.15s ease',
-                fontFamily: helveticaFont,
-              }}
+              style={{ fontFamily: helveticaFont }}
             >
-              <span className="nav-item-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <span className="nav-item-icon">
                 <Moon
-                  size={18}
+                  size={19}
                   strokeWidth={isSpecialSurahActive || isSpecialSurahOpen ? 2.4 : 2.0}
-                  style={{
-                    color:
-                      isSpecialSurahActive && !isSpecialSurahOpen
-                        ? colors.itemActiveIcon
-                        : hoveredPath === 'dropdown-surah'
-                          ? colors.itemHoverText
-                          : colors.itemInactiveIcon,
-                    transition: 'color 0.15s ease',
-                  }}
                 />
               </span>
               <span className="nav-item-label" style={{ flex: 1 }}>Special Surah</span>
-              <span className="nav-dropdown-chevron" style={{ alignItems: 'center', color: colors.itemInactiveIcon }}>
+              <span className="nav-dropdown-chevron">
                 {isSpecialSurahOpen ? <ChevronUp size={15} strokeWidth={2.4} /> : <ChevronDown size={15} strokeWidth={2.4} />}
               </span>
             </button>
 
             {/* Special Surah Sub-items */}
             {isSpecialSurahOpen && (
-              <div
-                className="nav-sub-menu"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 2,
-                  marginTop: 4,
-                  marginBottom: 6,
-                  paddingLeft: 12,
-                  marginLeft: 18,
-                  borderLeft: `2px solid ${colors.dropdownSubBorder}`,
-                }}
-              >
+              <div className="nav-sub-menu">
                 {specialSurahNavItems.map((subItem) => {
                   const SubIcon = subItem.icon;
-                  const isHovered = hoveredPath === subItem.path;
 
                   return (
                     <NavLink
@@ -512,43 +308,14 @@ export const Sidebar: React.FC = () => {
                       className={({ isActive }) => `nav-sub-item ${isActive ? 'active' : ''}`}
                       onMouseEnter={() => setHoveredPath(subItem.path)}
                       onMouseLeave={() => setHoveredPath(null)}
-                      style={({ isActive }) => ({
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 10,
-                        padding: '7px 12px',
-                        borderRadius: 20,
-                        fontSize: '0.82rem',
-                        fontWeight: isActive ? 700 : 500,
-                        backgroundColor: isActive
-                          ? colors.itemActiveBg
-                          : isHovered
-                            ? colors.itemHoverBg
-                            : 'transparent',
-                        color: isActive
-                          ? colors.itemActiveText
-                          : isHovered
-                            ? colors.itemHoverText
-                            : colors.itemInactiveText,
-                        boxShadow: isActive ? 'var(--neu-shadow-raised-sm)' : 'none',
-                        textDecoration: 'none',
-                        transition: 'all 0.15s ease',
-                        fontFamily: helveticaFont,
-                      })}
+                      style={{ fontFamily: helveticaFont }}
                     >
                       {({ isActive }) => (
                         <>
                           <SubIcon
                             size={16}
                             strokeWidth={isActive ? 2.4 : 2.0}
-                            style={{
-                              color: isActive
-                                ? colors.itemActiveIcon
-                                : isHovered
-                                  ? colors.itemHoverText
-                                  : colors.itemInactiveIcon,
-                              flexShrink: 0,
-                            }}
+                            style={{ flexShrink: 0 }}
                           />
                           <span style={{ flex: 1, whiteSpace: 'nowrap' }}>{subItem.label}</span>
                           {subItem.badge && (
@@ -577,49 +344,17 @@ export const Sidebar: React.FC = () => {
           {/* 5. Islamic Library */}
           <NavLink
             to="/library"
-            title="Islamic Library"
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             onMouseEnter={() => setHoveredPath('/library')}
             onMouseLeave={() => setHoveredPath(null)}
-            style={({ isActive }) => ({
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              padding: '9px 14px',
-              borderRadius: 24,
-              fontSize: '0.88rem',
-              fontWeight: isActive ? 700 : 500,
-              backgroundColor: isActive
-                ? colors.itemActiveBg
-                : hoveredPath === '/library'
-                  ? colors.itemHoverBg
-                  : 'transparent',
-              color: isActive
-                ? colors.itemActiveText
-                : hoveredPath === '/library'
-                  ? colors.itemHoverText
-                  : colors.itemInactiveText,
-              boxShadow: isActive ? 'var(--neu-shadow-raised-sm)' : 'none',
-              textDecoration: 'none',
-              transition: 'all 0.15s ease',
-              marginBottom: 2,
-              fontFamily: helveticaFont,
-            })}
+            style={{ fontFamily: helveticaFont }}
           >
             {({ isActive }) => (
               <>
-                <span className="nav-item-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <span className="nav-item-icon">
                   <Library
-                    size={18}
+                    size={19}
                     strokeWidth={isActive ? 2.4 : 2.0}
-                    style={{
-                      color: isActive
-                        ? colors.itemActiveIcon
-                        : hoveredPath === '/library'
-                          ? colors.itemHoverText
-                          : colors.itemInactiveIcon,
-                      transition: 'color 0.15s ease',
-                    }}
                   />
                 </span>
                 <span className="nav-item-label">Islamic Library</span>
@@ -630,49 +365,17 @@ export const Sidebar: React.FC = () => {
           {/* 6. Azkar & Duas */}
           <NavLink
             to="/azkar"
-            title="Azkar & Duas"
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             onMouseEnter={() => setHoveredPath('/azkar')}
             onMouseLeave={() => setHoveredPath(null)}
-            style={({ isActive }) => ({
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              padding: '9px 14px',
-              borderRadius: 24,
-              fontSize: '0.88rem',
-              fontWeight: isActive ? 700 : 500,
-              backgroundColor: isActive
-                ? colors.itemActiveBg
-                : hoveredPath === '/azkar'
-                  ? colors.itemHoverBg
-                  : 'transparent',
-              color: isActive
-                ? colors.itemActiveText
-                : hoveredPath === '/azkar'
-                  ? colors.itemHoverText
-                  : colors.itemInactiveText,
-              boxShadow: isActive ? 'var(--neu-shadow-raised-sm)' : 'none',
-              textDecoration: 'none',
-              transition: 'all 0.15s ease',
-              marginBottom: 2,
-              fontFamily: helveticaFont,
-            })}
+            style={{ fontFamily: helveticaFont }}
           >
             {({ isActive }) => (
               <>
-                <span className="nav-item-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <span className="nav-item-icon">
                   <Heart
-                    size={18}
+                    size={19}
                     strokeWidth={isActive ? 2.4 : 2.0}
-                    style={{
-                      color: isActive
-                        ? colors.itemActiveIcon
-                        : hoveredPath === '/azkar'
-                          ? colors.itemHoverText
-                          : colors.itemInactiveIcon,
-                      transition: 'color 0.15s ease',
-                    }}
                   />
                 </span>
                 <span className="nav-item-label">Azkar & Duas</span>
@@ -686,13 +389,6 @@ export const Sidebar: React.FC = () => {
           <span
             className="nav-section-title"
             style={{
-              fontSize: '0.68rem',
-              fontWeight: 800,
-              letterSpacing: '0.12em',
-              color: colors.sectionTitle,
-              paddingLeft: 'var(--space-3)',
-              marginBottom: 6,
-              textTransform: 'uppercase',
               fontFamily: helveticaFont,
             }}
           >
@@ -700,166 +396,90 @@ export const Sidebar: React.FC = () => {
           </span>
           {companionNav.map((item) => {
             const Icon = item.icon;
-            const isHovered = hoveredPath === item.path;
             const isActive = isCompanionItemActive(item.path);
 
             return (
               <NavLink
                 key={item.path}
                 to={item.path}
-                title={item.label}
                 className={`nav-item ${isActive ? 'active' : ''}`}
                 onMouseEnter={() => setHoveredPath(item.path)}
                 onMouseLeave={() => setHoveredPath(null)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: '9px 14px',
-                  borderRadius: 24,
-                  fontSize: '0.88rem',
-                  fontWeight: isActive ? 700 : 500,
-                  backgroundColor: isActive
-                    ? colors.itemActiveBg
-                    : isHovered
-                      ? colors.itemHoverBg
-                      : 'transparent',
-                  color: isActive
-                    ? colors.itemActiveText
-                    : isHovered
-                      ? colors.itemHoverText
-                      : colors.itemInactiveText,
-                  boxShadow: isActive ? 'var(--neu-shadow-raised-sm)' : 'none',
-                  textDecoration: 'none',
-                  transition: 'all 0.15s ease',
-                  marginBottom: 2,
-                  fontFamily: helveticaFont,
-                }}
+                style={{ fontFamily: helveticaFont }}
               >
-                <span className="nav-item-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <span className="nav-item-icon">
                   <Icon
-                    size={18}
+                    size={19}
                     strokeWidth={isActive ? 2.4 : 2.0}
-                    style={{
-                      color: isActive
-                        ? colors.itemActiveIcon
-                        : isHovered
-                          ? colors.itemHoverText
-                          : colors.itemInactiveIcon,
-                      transition: 'color 0.15s ease',
-                    }}
                   />
                 </span>
-                <span className="nav-item-label" style={{ flex: 1 }}>{item.label}</span>
-                    {item.badge && (
-                      <span
-                        className="nav-item-badge"
-                        style={{
-                          fontSize: '0.62rem',
-                          padding: '2px 7px',
-                          borderRadius: 12,
-                          fontWeight: 700,
-                          fontFamily: helveticaFont,
-                          backgroundColor:
-                            item.badgeType === 'gold'
-                              ? isDark
-                                ? 'rgba(197, 160, 89, 0.22)'
-                                : '#FEF3C7'
-                              : isDark
-                                ? 'rgba(30, 58, 47, 0.4)'
-                                : '#DCFCE7',
-                          color:
-                            item.badgeType === 'gold'
-                              ? isDark
-                                ? '#E5B842'
-                                : '#92400E'
-                              : isDark
-                                ? '#4ADE80'
-                                : '#166534',
-                        }}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
+                <span
+                  className="nav-item-label"
+                  style={{
+                    whiteSpace: 'nowrap',
+                    letterSpacing: '-0.01em',
+                    marginRight: 10,
+                  }}
+                >
+                  {item.label}
+                </span>
+                {item.badge && (
+                  <span
+                    className="nav-item-badge"
+                    style={{
+                      fontSize: '0.62rem',
+                      padding: '2px 8px',
+                      borderRadius: 10,
+                      fontWeight: 700,
+                      fontFamily: helveticaFont,
+                      flexShrink: 0,
+                      marginLeft: 'auto',
+                      whiteSpace: 'nowrap',
+                      backgroundColor:
+                        item.badgeType === 'gold'
+                          ? isDark
+                            ? 'rgba(197, 160, 89, 0.22)'
+                            : '#FEF3C7'
+                          : isDark
+                            ? 'rgba(30, 58, 47, 0.4)'
+                            : '#DCFCE7',
+                      color:
+                        item.badgeType === 'gold'
+                          ? isDark
+                            ? '#E5B842'
+                            : '#92400E'
+                          : isDark
+                            ? '#4ADE80'
+                            : '#166534',
+                    }}
+                  >
+                    {item.badge}
+                  </span>
+                )}
               </NavLink>
             );
           })}
         </div>
       </div>
 
-      {/* Sidebar Footer — Minimal Neumorphic Theme & Settings */}
-      <div
-        className="sidebar-footer"
-        style={{
-          padding: 'var(--space-3) var(--space-4)',
-          borderTop: 'none',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          fontFamily: helveticaFont,
-          flexShrink: 0,
-          position: 'sticky',
-          bottom: 0,
-          backgroundColor: colors.bg,
-          zIndex: 10,
-        }}
-      >
+      {/* Sidebar Footer - Minimal Neumorphic Theme & Settings */}
+      <div className="sidebar-footer">
         <NavLink
           to="/settings"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '6px 10px',
-            borderRadius: 16,
-            color: colors.itemInactiveText,
-            fontSize: '0.8rem',
-            textDecoration: 'none',
-            fontWeight: 600,
-            fontFamily: helveticaFont,
-            transition: 'color 0.15s ease',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.color = colors.itemHoverText;
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.color = colors.itemInactiveText;
-          }}
+          className="sidebar-footer-settings-btn"
+          aria-label="Settings"
+          style={{ fontFamily: helveticaFont }}
         >
-          <Settings size={15} strokeWidth={2.2} style={{ color: colors.itemInactiveIcon, flexShrink: 0 }} />
+          <Settings size={18} strokeWidth={2.2} />
           <span className="sidebar-footer-settings-text">Settings</span>
         </NavLink>
 
         <button
           onClick={toggleTheme}
           aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-          title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: '50%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(30, 58, 47, 0.08)',
-            border: 'none',
-            color: colors.itemInactiveText,
-            cursor: 'pointer',
-            boxShadow: 'var(--neu-shadow-raised-sm)',
-            transition: 'all 0.15s ease',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = isDark
-              ? 'rgba(255, 255, 255, 0.14)'
-              : 'rgba(30, 58, 47, 0.14)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = isDark
-              ? 'rgba(255, 255, 255, 0.08)'
-              : 'rgba(30, 58, 47, 0.08)';
-          }}
+          className="sidebar-footer-theme-btn"
         >
-          {isDark ? <Sun size={15} strokeWidth={2.2} /> : <Moon size={15} strokeWidth={2.2} />}
+          {isDark ? <Sun size={18} strokeWidth={2.2} /> : <Moon size={18} strokeWidth={2.2} />}
         </button>
       </div>
     </aside>

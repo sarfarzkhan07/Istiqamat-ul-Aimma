@@ -108,6 +108,7 @@ export interface IslamicBook {
   localPdfUrl?: string;
   pdfData?: string;
   isUserUploaded?: boolean;
+  appwriteDocId?: string;
   uploadedAt?: number;
   readerType?: 'pdf' | 'pages' | 'quran' | 'custom';
   tags: string[];

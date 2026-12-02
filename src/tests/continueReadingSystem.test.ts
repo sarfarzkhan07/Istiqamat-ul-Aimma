@@ -151,19 +151,19 @@ describe('Global Reusable Continue Reading System', () => {
     it('saves and restores exact Mushaf page, Surah, and Para in Quran store', () => {
       const quranStore = useQuranStore.getState();
 
-      // Navigate to Surah Al-Kahf (Page 294, Surah 18, Para 15)
-      quranStore.goToQuranPage(294, 18, 15);
+      // Navigate to Surah Al-Kahf (Page 410 in 13-Line Mushaf, Surah 18, Para 15)
+      quranStore.goToQuranPage(410, 18, 15);
 
       // Verify progress is saved
       const saved = ReadingProgressService.getQuranProgress();
       expect(saved).not.toBeNull();
-      expect(saved?.pageNumber).toBe(294);
+      expect(saved?.pageNumber).toBe(410);
       expect(saved?.surahNumber).toBe(18);
       expect(saved?.juzNumber).toBe(15);
 
       // Verify Quran initial state helper returns the saved position
       const initialQuranPos = ReadingProgressService.getQuranInitialPosition();
-      expect(initialQuranPos.page).toBe(294);
+      expect(initialQuranPos.page).toBe(410);
       expect(initialQuranPos.surah).toBe(18);
       expect(initialQuranPos.juz).toBe(15);
     });

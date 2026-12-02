@@ -138,7 +138,7 @@ export const AzaanPlaybackOverlay: React.FC = () => {
           >
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {label}
-              {prayerName ? ` — ${prayerName}` : ''}
+              {prayerName ? ` - ${prayerName}` : ''}
             </span>
             {source === 'preview' && (
               <span
@@ -169,10 +169,10 @@ export const AzaanPlaybackOverlay: React.FC = () => {
             }}
           >
             {audioBlocked
-              ? 'Browser blocked autoplay — tap Play to hear the recitation'
+              ? 'Browser blocked autoplay - tap Play to hear the recitation'
               : isReminder
                 ? "Hayya 'alas-Salah · Hayya 'alal-Falah"
-                : 'Masjid an-Nabawi ﷺ — playing now'}
+                : 'Masjid an-Nabawi ﷺ - playing now'}
           </div>
         </div>
 

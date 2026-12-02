@@ -1,14 +1,15 @@
 /* ==========================================================================
-   ISLAMIC PRAYER — DESIGN SYSTEM DESIGN TOKENS
+   ISLAMIC PRAYER - DESIGN SYSTEM DESIGN TOKENS
    Centralized CSS Custom Properties (Light & Dark Themes)
    ========================================================================== */
 
 :root {
-  /* Common Brand Colors — Botanical Expedition Palette */
+  /* Common Brand Colors - Botanical Expedition Palette */
   --brand-primary: #1E3A2F;
   --brand-primary-hover: #142820;
   --brand-primary-light: #E8EFE8;
   --brand-primary-dark: #0F281E;
+  --slider-track-bg: rgba(30, 58, 47, 0.20);
 
   --brand-gold: #C5A059;
   --brand-gold-hover: #B38E46;
@@ -18,15 +19,17 @@
   --brand-teal: #2A5A44;
   --brand-cyan: #3E7C60;
 
-  /* Status Colors */
-  --status-prayed: #1E3A2F;
-  --status-prayed-bg: rgba(30, 58, 47, 0.10);
-  --status-pending: #C5A059;
-  --status-pending-bg: rgba(197, 160, 89, 0.12);
+  /* Status Colors - Standardized across Ada, Qaza, Missed, Safar */
+  --status-ada: #10B981;
+  --status-ada-bg: rgba(16, 185, 129, 0.12);
+  --status-prayed: #10B981;
+  --status-prayed-bg: rgba(16, 185, 129, 0.12);
+  --status-pending: #F59E0B;
+  --status-pending-bg: rgba(245, 158, 11, 0.12);
   --status-missed: #EF4444;
-  --status-missed-bg: rgba(239, 68, 68, 0.10);
-  --status-qaza: #EF4444;
-  --status-qaza-bg: rgba(239, 68, 68, 0.10);
+  --status-missed-bg: rgba(239, 68, 68, 0.12);
+  --status-qaza: #F59E0B;
+  --status-qaza-bg: rgba(245, 158, 11, 0.12);
   --status-safar: #0284C7;
   --status-safar-bg: rgba(2, 132, 199, 0.12);
   --status-excused: #64748B;
@@ -35,8 +38,8 @@
   /* Typography */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-arabic: 'Amiri Quran', 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
-  --font-mushaf: 'Amiri Quran', 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
+  --font-arabic: 'IndoPak Quran', 'Amiri Quran', 'Amiri', 'KFGQPC Uthmanic Script HAFS', 'Scheherazade New', 'Traditional Arabic', 'Noto Naskh Arabic', serif;
+  --font-mushaf: 'IndoPak Quran', 'Amiri Quran', 'Amiri', 'KFGQPC Uthmanic Script HAFS', 'Scheherazade New', 'Traditional Arabic', 'Noto Naskh Arabic', serif;
   --font-urdu: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', 'Amiri', serif;
   --font-roman-urdu: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 
@@ -157,6 +160,18 @@ html[data-theme="dark"] {
   --text-accent: #4A9C6F;
   --text-gold: #E5B842;
   --text-inverse: #0A1712;
+
+  /* Brand Tokens in Dark Theme - High contrast botanical accents */
+  --brand-primary: #10B981;
+  --brand-primary-hover: #059669;
+  --brand-primary-light: rgba(16, 185, 129, 0.15);
+  --brand-primary-dark: #064E3B;
+  --slider-track-bg: rgba(255, 255, 255, 0.22);
+
+  --brand-gold: #E5B842;
+  --brand-gold-hover: #D4AF37;
+  --brand-gold-light: rgba(229, 184, 66, 0.15);
+  --brand-gold-dark: #B8860B;
 
   /* Neumorphic 3D Dual-Direction Soft Shadows (Clean, subtle, non-muddy, zero harsh white halo) */
   --neu-shadow-raised: 0 4px 14px rgba(0, 0, 0, 0.30), 0 1px 3px rgba(0, 0, 0, 0.20);

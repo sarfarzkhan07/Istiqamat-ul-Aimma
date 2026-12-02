@@ -1,5 +1,5 @@
-import React from 'react';
-import { Outlet } from 'react-router-dom';
+import React, { useLayoutEffect } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { MobileNavigation } from './MobileNavigation';
@@ -8,6 +8,19 @@ import { GlobalMiniQuranPlayer } from '../quran/GlobalMiniQuranPlayer';
 import { GlobalMiniKanzulImanPlayer } from '../quran/GlobalMiniKanzulImanPlayer';
 
 export const AppShell: React.FC = () => {
+  const { pathname, search } = useLocation();
+  const isReaderRoute = pathname.includes('/library/') && pathname.endsWith('/read');
+
+  // Always start every newly opened page cleanly at the top (before paint / reader jump effects)
+  useLayoutEffect(() => {
+    if (isReaderRoute || typeof window === 'undefined') return;
+    try {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    } catch {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname, search, isReaderRoute]);
+
   return (
     <div className="app-shell">
       <GlobalQuranAudioController />

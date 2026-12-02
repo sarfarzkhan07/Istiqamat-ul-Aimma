@@ -1,6 +1,6 @@
 // ============================================================================
 // KANZUL IMAN ENGLISH EDITION: AUTHENTIC METADATA & LOCAL PDF CONFIGURATION
-// The Holy Qur'an — English Translation of Kanz-ul-Iman
+// The Holy Qur'an - English Translation of Kanz-ul-Iman
 // by Alahazrat Imam Ahmad Raza Khan Barelvi (رحمه الله)
 // Rendered into English by Prof. Shah Farid-ul-Haq
 // ============================================================================
@@ -29,9 +29,9 @@ export const KANZUL_IMAN_ENGLISH_MAX_PAGE = 842;
 
 export const KANZUL_IMAN_ENGLISH_META: KanzulImanEnglishMeta = {
   id: 'kanzul-iman-english',
-  title: 'The Holy Qur’an — Kanzul Iman (English Translation)',
+  title: 'The Holy Qur’an - Kanzul Iman (English Translation)',
   displayTitle: 'Kanzul Iman English Translation (کنز الایمان انگلش)',
-  arabicTitle: 'القرآن الكريم — ترجمة كنز الإيمان (باللغة الإنجليزية)',
+  arabicTitle: 'القرآن الكريم - ترجمة كنز الإيمان (باللغة الإنجليزية)',
   urduTitle: 'کنز الایمان (انگریزی ترجمہ)',
   author: 'Alahazrat Imam Ahmad Raza Khan Barelvi',
   translator: 'Prof. Shah Farid-ul-Haq',

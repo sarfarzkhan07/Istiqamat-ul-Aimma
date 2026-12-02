@@ -41,16 +41,26 @@ describe('Prayer Times, Namaz Tracker & Prayer History Unified Hub', () => {
     expect(qazaCode).toContain('defaultTab="qaza"');
   });
 
-  it('3. Desktop Sidebar keeps Prayer Times as unified hub routing to tracker and history', () => {
+  it('3. Desktop Sidebar binds all 4 Namaz pages line-wise with Jumu\'ah Specials last', () => {
     const sidebarCode = fs.readFileSync(sidebarPath, 'utf-8');
+    const prayerIdx = sidebarCode.indexOf("label: 'Prayer Times'");
+    const trackerIdx = sidebarCode.indexOf("label: 'Namaz Tracker'");
+    const historyIdx = sidebarCode.indexOf("label: 'Prayer History'");
+    const qazaIdx = sidebarCode.indexOf("label: 'Qaza Namaz'");
+    const jumuahIdx = sidebarCode.indexOf("label: \"Jumu'ah Specials\"");
 
-    // Exact paths and labels present in namazNavItems
-    expect(sidebarCode).toContain("path: '/prayer-times', label: 'Prayer Times'");
+    expect(prayerIdx).toBeGreaterThan(-1);
+    expect(trackerIdx).toBeGreaterThan(prayerIdx);
+    expect(historyIdx).toBeGreaterThan(trackerIdx);
+    expect(qazaIdx).toBeGreaterThan(historyIdx);
+    expect(jumuahIdx).toBeGreaterThan(qazaIdx);
 
-    // isNamazSubItemActive helper ensures tab synchronization
     expect(sidebarCode).toContain('isNamazSubItemActive');
     expect(sidebarCode).toContain("currentPath === '/tracker'");
     expect(sidebarCode).toContain("currentPath === '/history'");
+
+    const pageCode = fs.readFileSync(prayerTimesPath, 'utf-8');
+    expect(pageCode).not.toContain('id="prayer-view-select"');
   });
 
   it('4. CSS defines responsive styling for pt-hub-cards-grid and pt-smart-card', () => {

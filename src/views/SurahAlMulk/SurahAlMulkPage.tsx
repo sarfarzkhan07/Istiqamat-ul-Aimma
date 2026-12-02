@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
+import { BackArrowButton } from '../../components/common/BackArrowButton';
 import {
   Play,
   Pause,
@@ -14,6 +14,7 @@ import {
   Timer,
   Clock,
   Check,
+  ChevronDown,
 } from 'lucide-react';
 
 export const SurahAlMulkPage: React.FC = () => {
@@ -58,7 +59,6 @@ export const SurahAlMulkPage: React.FC = () => {
 
   const currentReciterObj = reciters.find((r) => r.id === selectedReciter) || reciters[0];
 
-  // Media Session API Setup for Background / Lockscreen Playback
   useEffect(() => {
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -91,7 +91,6 @@ export const SurahAlMulkPage: React.FC = () => {
     }
   }, [currentReciterObj, duration]);
 
-  // Handle Play/Pause
   const togglePlay = () => {
     if (!audioRef.current) return;
     if (isPlaying) {
@@ -103,7 +102,6 @@ export const SurahAlMulkPage: React.FC = () => {
     }
   };
 
-  // Sleep Timer countdown
   useEffect(() => {
     if (sleepTimerMinutes === null || sleepTimerMinutes === 'end') {
       setRemainingSeconds(null);
@@ -130,7 +128,6 @@ export const SurahAlMulkPage: React.FC = () => {
     return () => clearInterval(interval);
   }, [sleepTimerMinutes]);
 
-  // Audio Event Listeners
   const handleTimeUpdate = () => {
     if (audioRef.current) {
       setCurrentTime(audioRef.current.currentTime);
@@ -182,22 +179,16 @@ export const SurahAlMulkPage: React.FC = () => {
   };
 
   const formatTime = (seconds: number) => {
-    if (isNaN(seconds)) return '00:00';
+    if (isNaN(seconds) || !isFinite(seconds)) return '00:00';
     const m = Math.floor(seconds / 60);
     const s = Math.floor(seconds % 60);
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', maxWidth: 760, margin: '0 auto' }}>
-      <PageHeader
-        title="Surah Al-Mulk Sleep Experience"
-        arabicTitle="سورة الملك"
-        subtitle="Distraction-free, calming authentic Arabic recitation before sleep."
-        actions={<Badge variant="gold"><Moon size={12} /> Sleep Mode</Badge>}
-      />
+  const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
-      {/* Hidden HTML5 Audio Element */}
+  return (
+    <div className="mulk-page-container">
       <audio
         ref={audioRef}
         src={currentReciterObj.audioUrl}
@@ -206,41 +197,35 @@ export const SurahAlMulkPage: React.FC = () => {
         onEnded={handleEnded}
       />
 
-      {/* Main Sleep Audio Player Card */}
-      <Card
-        highlighted
-        style={{
-          padding: 'var(--space-8)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          textAlign: 'center',
-          gap: 'var(--space-6)',
-          background: 'linear-gradient(180deg, var(--bg-card), rgba(245, 158, 11, 0.04))',
-          border: '1px solid rgba(245, 158, 11, 0.25)',
-        }}
-      >
-        {/* Title and Reciter */}
-        <div>
-          <span className="label" style={{ color: 'var(--brand-gold)' }}>
-            Surah 67 • 30 Verses • Meccan
-          </span>
-          <h2
-            className="font-arabic"
-            style={{ fontSize: '2.8rem', margin: '8px 0', color: 'var(--brand-gold)' }}
-          >
+      {/* Main Botanical Sanctuary Audio Player Card */}
+      <Card highlighted className="mulk-player-card">
+        {/* Top Metadata Header */}
+        <div className="mulk-header-meta">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <BackArrowButton to="/" title="Back to Dashboard" />
+            <span className="mulk-meta-caption">Surah 67 • 30 Verses • Meccan</span>
+          </div>
+          <Badge variant="emerald">
+            <Moon size={11} /> Nightly Sunnah
+          </Badge>
+        </div>
+
+        {/* Centered Arabic Surah Title */}
+        <div className="mulk-title-block">
+          <h2 className="mulk-arabic-title" dir="rtl" lang="ar">
             سُورَةُ المُلْكِ
           </h2>
-          <p className="text-secondary text-sm">
+          <p className="mulk-reciter-caption">
             Reciter: <strong>{currentReciterObj.name}</strong>
           </p>
         </div>
 
-        {/* Reciter Selector */}
-        <div style={{ width: '100%', maxWidth: 360 }}>
+        {/* Clean Styled Reciter Dropdown */}
+        <div className="mulk-reciter-select-wrap">
           <select
-            className="select"
+            className="mulk-reciter-select"
             value={selectedReciter}
+            aria-label="Select Reciter"
             onChange={(e) => {
               setSelectedReciter(e.target.value);
               setIsPlaying(false);
@@ -252,94 +237,79 @@ export const SurahAlMulkPage: React.FC = () => {
               </option>
             ))}
           </select>
+          <ChevronDown size={16} className="mulk-reciter-chevron" aria-hidden="true" />
         </div>
 
         {/* Audio Scrubber Track */}
-        <div style={{ width: '100%', maxWidth: 500 }}>
+        <div className="mulk-scrubber-wrap">
           <input
             type="range"
             min={0}
             max={duration || 100}
             value={currentTime}
             onChange={handleSeek}
+            aria-label="Audio Seek"
+            className="mulk-range-slider"
             style={{
-              width: '100%',
-              accentColor: 'var(--brand-gold)',
-              cursor: 'pointer',
+              background: `linear-gradient(90deg, var(--brand-primary) ${progressPct}%, var(--slider-track-bg, rgba(30, 58, 47, 0.22)) ${progressPct}%)`,
             }}
           />
-          <div className="flex-between text-xs text-muted" style={{ marginTop: 4 }}>
+          <div className="mulk-time-row">
             <span>{formatTime(currentTime)}</span>
             <span>{formatTime(duration)}</span>
           </div>
         </div>
 
         {/* Playback Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-5)' }}>
-          {/* Loop Mode */}
+        <div className="mulk-transport-row">
           <button
-            className={`btn-icon ${isLooping ? 'active' : ''}`}
+            type="button"
+            className={`mulk-ctrl-btn ${isLooping ? 'is-active' : ''}`}
             onClick={() => setIsLooping(!isLooping)}
             title={isLooping ? 'Repeat Enabled' : 'Enable Repeat'}
             aria-label="Loop Surah"
-            style={{
-              color: isLooping ? 'var(--brand-gold)' : undefined,
-              backgroundColor: isLooping ? 'rgba(245, 158, 11, 0.15)' : undefined,
-            }}
           >
-            <Repeat size={20} />
+            <Repeat size={18} />
           </button>
 
-          {/* Rewind 10s */}
           <button
-            className="btn-icon"
+            type="button"
+            className="mulk-ctrl-btn"
             onClick={() => handleSkip(-10)}
             title="Rewind 10 Seconds"
             aria-label="Rewind 10 Seconds"
           >
-            <RotateCcw size={20} />
+            <RotateCcw size={18} />
           </button>
 
-          {/* Big Center Play/Pause Button */}
           <button
-            className="btn btn-gold"
-            style={{
-              width: 68,
-              height: 68,
-              borderRadius: '50%',
-              padding: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 4px 16px rgba(245, 158, 11, 0.35)',
-            }}
+            type="button"
+            className="mulk-play-btn"
             onClick={togglePlay}
             aria-label={isPlaying ? 'Pause' : 'Play'}
           >
-            {isPlaying ? <Pause size={30} /> : <Play size={30} style={{ marginLeft: 4 }} />}
+            {isPlaying ? <Pause size={26} /> : <Play size={26} style={{ marginLeft: 3 }} />}
           </button>
 
-          {/* Forward 10s */}
           <button
-            className="btn-icon"
+            type="button"
+            className="mulk-ctrl-btn"
             onClick={() => handleSkip(10)}
             title="Forward 10 Seconds"
             aria-label="Forward 10 Seconds"
           >
-            <RotateCw size={20} />
+            <RotateCw size={18} />
           </button>
         </div>
 
-        {/* Sleep Timer Selector */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-3)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            <Timer size={16} style={{ color: 'var(--brand-gold)' }} />
-            <span className="text-xs text-secondary" style={{ fontWeight: 'var(--weight-semibold)' }}>
-              Sleep Timer:
-            </span>
+        {/* Sleep Timer Section - Balanced 3x2 Grid */}
+        <div className="mulk-sleep-section">
+          <div className="mulk-sleep-label">
+            <Timer size={14} style={{ color: 'var(--brand-gold)' }} />
+            <span>Sleep Timer</span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div className="mulk-timer-grid">
             {[
               { label: '10 min', val: 10 },
               { label: '20 min', val: 20 },
@@ -352,26 +322,29 @@ export const SurahAlMulkPage: React.FC = () => {
               return (
                 <button
                   key={opt.label}
-                  className={`btn btn-sm ${isSelected ? 'btn-gold' : 'btn-outline'}`}
+                  type="button"
+                  className={`mulk-timer-pill ${isSelected ? 'is-selected' : ''}`}
                   onClick={() => setSleepTimerMinutes(isSelected ? null : opt.val)}
                 >
-                  {isSelected ? <Check size={12} /> : null} {opt.label}
+                  {isSelected && <Check size={12} />}
+                  <span>{opt.label}</span>
                 </button>
               );
             })}
           </div>
 
           {remainingSeconds !== null && (
-            <Badge variant="gold" style={{ marginTop: 4 }}>
-              <Clock size={12} /> Audio stops automatically in {Math.floor(remainingSeconds / 60)}m {remainingSeconds % 60}s
+            <Badge variant="gold" style={{ marginTop: 6 }}>
+              <Clock size={12} /> Stops automatically in {Math.floor(remainingSeconds / 60)}m {remainingSeconds % 60}s
             </Badge>
           )}
         </div>
 
-        {/* Volume Control */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', width: '100%', maxWidth: 280 }}>
+        {/* Volume Control Bar */}
+        <div className="mulk-volume-row">
           <button
-            className="btn-icon btn-icon-sm"
+            type="button"
+            className="mulk-vol-btn"
             onClick={toggleMute}
             aria-label={isMuted ? 'Unmute' : 'Mute'}
           >
@@ -383,26 +356,28 @@ export const SurahAlMulkPage: React.FC = () => {
             max={100}
             value={isMuted ? 0 : volume}
             onChange={(e) => handleVolumeChange(Number(e.target.value))}
-            style={{ flex: 1, accentColor: 'var(--brand-gold)' }}
+            aria-label="Volume"
+            className="mulk-range-slider mulk-vol-slider"
+            style={{
+              background: `linear-gradient(90deg, var(--brand-gold) ${isMuted ? 0 : volume}%, var(--slider-track-bg, rgba(30, 58, 47, 0.22)) ${isMuted ? 0 : volume}%)`,
+            }}
           />
-          <span className="text-xs text-muted" style={{ minWidth: 32 }}>
-            {isMuted ? '0%' : `${volume}%`}
-          </span>
+          <span className="mulk-vol-pct">{isMuted ? '0%' : `${volume}%`}</span>
         </div>
       </Card>
 
       {/* Authentic Virtue & Sunnah Card */}
-      <Card style={{ borderLeft: '4px solid var(--brand-gold)' }}>
-        <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-          <Moon size={20} style={{ color: 'var(--brand-gold)', flexShrink: 0, marginTop: 2 }} />
+      <Card className="mulk-sunnah-card">
+        <div className="mulk-sunnah-inner">
+          <div className="mulk-sunnah-icon">
+            <Moon size={18} />
+          </div>
           <div>
-            <h4 className="heading-3" style={{ fontSize: 'var(--text-base)', marginBottom: 4 }}>
-              Sunnah of Recitation Before Sleep
-            </h4>
-            <p className="text-secondary text-sm">
-              The Prophet ﷺ said: <em>"There is a Surah of thirty verses in the Quran which will intercede for a man until he is forgiven: 'Blessed is He in whose hand is the Sovereignty' [Surah Al-Mulk]."</em>
+            <h4 className="mulk-sunnah-title">Sunnah of Recitation Before Sleep</h4>
+            <p className="mulk-sunnah-text">
+              The Prophet ﷺ said: <em>&ldquo;There is a Surah of thirty verses in the Quran which will intercede for a man until he is forgiven: &lsquo;Blessed is He in whose hand is the Sovereignty&rsquo; [Surah Al-Mulk].&rdquo;</em>
             </p>
-            <span className="reference-text" style={{ marginTop: 6, display: 'inline-block' }}>
+            <span className="mulk-sunnah-ref">
               Sahih • Sunan Abi Dawud #1400 • Jami` at-Tirmidhi #2891
             </span>
           </div>

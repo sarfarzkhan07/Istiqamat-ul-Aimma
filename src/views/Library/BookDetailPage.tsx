@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { BookOpen, Headphones, ArrowLeft, Download, Trash2 } from 'lucide-react';
+import { BookOpen, Headphones, Trash2, Download } from 'lucide-react';
 import { DownloadBookButton } from '../../components/library/DownloadBookButton';
+import { LibraryAuthGate } from '../../components/library/LibraryAuthGate';
+import { BackArrowButton } from '../../components/common/BackArrowButton';
+import { toAuthenticatedStorageUrl } from '../../services/appwriteBookService';
 import { useLibraryStore } from '../../stores/useLibraryStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 
@@ -9,29 +12,25 @@ import { useAuthStore } from '../../stores/useAuthStore';
  * Universal BookDetailPage
  * Serves Kanzul Iman dedicated hub as well as all custom/posted books in Islamic Library.
  */
-export const BookDetailPage: React.FC = () => {
+const BookDetailContent: React.FC = () => {
   const { bookId } = useParams<{ bookId: string }>();
   const navigate = useNavigate();
-  const { books, deleteBook } = useLibraryStore();
-  const { isMasterAdmin } = useAuthStore();
+  const { books, deleteBook, syncWithAppwrite } = useLibraryStore();
+  const { isAuthenticated, isMasterAdmin } = useAuthStore();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      syncWithAppwrite();
+    }
+  }, [isAuthenticated, syncWithAppwrite]);
 
   // 1. Kanzul Iman Special Showcase
-  if (
-    bookId === 'kanzul-iman' ||
-    bookId === 'kanzul-iman-english' ||
-    bookId === 'kanzuliman-english'
-  ) {
+  if (bookId === 'kanzul-iman') {
     return (
       <div className="book-detail-page" style={{ padding: 'var(--space-6) var(--space-4)', maxWidth: 860, margin: '0 auto' }}>
-        <button
-          type="button"
-          className="btn btn-ghost"
-          onClick={() => navigate('/library')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 'var(--space-4)' }}
-        >
-          <ArrowLeft size={16} />
-          <span>Back to Islamic Library</span>
-        </button>
+        <div style={{ marginBottom: 'var(--space-4)' }}>
+          <BackArrowButton to="/library" label="Back to Library" />
+        </div>
 
         <div
           className="card"
@@ -112,40 +111,6 @@ export const BookDetailPage: React.FC = () => {
               <Headphones size={18} />
               <span>🎧 Kanzul Iman Audio</span>
             </button>
-
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => navigate('/library/kanzul-iman/read?mode=english')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '12px 20px',
-                fontWeight: 'bold',
-                backgroundColor: 'rgba(56, 189, 248, 0.18)',
-                borderColor: 'rgba(56, 189, 248, 0.5)',
-                color: '#38bdf8',
-              }}
-            >
-              <BookOpen size={18} />
-              <span>📖 Kanzul Iman English Reading</span>
-            </button>
-
-            {isMasterAdmin && (
-              <DownloadBookButton
-                pdfPath="/pdf/kanzul_iman_english.pdf"
-                bookTitle="Kanzul Iman English Translation"
-                variant="subtle"
-                style={{
-                  padding: '12px 20px',
-                  fontWeight: 'bold',
-                  backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                  borderColor: 'rgba(245, 158, 11, 0.4)',
-                  color: 'var(--brand-gold)',
-                }}
-              />
-            )}
           </div>
         </div>
       </div>
@@ -160,7 +125,8 @@ export const BookDetailPage: React.FC = () => {
     return null;
   }
 
-  const pdfUrl = currentBook.pdfData || currentBook.localPdfUrl;
+  const rawPdfUrl = currentBook.pdfData || currentBook.localPdfUrl;
+  const pdfUrl = currentBook.pdfData ? currentBook.pdfData : toAuthenticatedStorageUrl(rawPdfUrl);
 
   const handleDelete = () => {
     if (window.confirm(`Are you sure you want to remove "${currentBook.title}" from your library?`)) {
@@ -171,15 +137,9 @@ export const BookDetailPage: React.FC = () => {
 
   return (
     <div className="book-detail-page" style={{ padding: 'var(--space-6) var(--space-4)', maxWidth: 880, margin: '0 auto' }}>
-      <button
-        type="button"
-        className="btn btn-ghost"
-        onClick={() => navigate('/library')}
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 'var(--space-4)' }}
-      >
-        <ArrowLeft size={16} />
-        <span>Back to Islamic Library</span>
-      </button>
+      <div style={{ marginBottom: 'var(--space-4)' }}>
+        <BackArrowButton to="/library" label="Back to Library" />
+      </div>
 
       <div
         className="card"
@@ -207,7 +167,7 @@ export const BookDetailPage: React.FC = () => {
               }}
             >
               <img
-                src={currentBook.coverImage}
+                src={toAuthenticatedStorageUrl(currentBook.coverImage)}
                 alt={currentBook.title}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
@@ -406,3 +366,9 @@ export const BookDetailPage: React.FC = () => {
     </div>
   );
 };
+
+export const BookDetailPage: React.FC = () => (
+  <LibraryAuthGate>
+    <BookDetailContent />
+  </LibraryAuthGate>
+);

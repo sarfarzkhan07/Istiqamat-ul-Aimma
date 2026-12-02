@@ -1,9 +1,191 @@
-import React, { useEffect, useRef, memo } from 'react';
+import React, { useEffect, useRef, useState, useCallback, memo } from 'react';
+import * as pdfjsLib from 'pdfjs-dist';
+import {
+  Maximize2,
+  Minimize2,
+  Loader2,
+} from 'lucide-react';
 import {
   MIN_MUSHAF_PAGE,
   MAX_MUSHAF_PAGE,
+  QURAN_PDF_URL,
+  getSurahByPage,
+  getJuzByPage,
 } from '../../data/quranData';
-import { QuranApiService } from '../../services/quranApiService';
+
+if (typeof window !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+}
+
+// Module-level PDF document & page proxy cache so switching tabs never reloads the 78MB PDF
+let cachedQuranPdfPromise: Promise<pdfjsLib.PDFDocumentProxy> | null = null;
+const cachedPageProxies = new Map<number, Promise<pdfjsLib.PDFPageProxy>>();
+
+const renderQueue: Array<() => Promise<void>> = [];
+let activeRenders = 0;
+const MAX_CONCURRENT_RENDERS = 2;
+
+function runNextRender(): void {
+  while (activeRenders < MAX_CONCURRENT_RENDERS && renderQueue.length > 0) {
+    const task = renderQueue.shift();
+    if (task) {
+      activeRenders++;
+      task().finally(() => {
+        activeRenders--;
+        runNextRender();
+      });
+    }
+  }
+}
+
+function enqueuePdfRender(task: () => Promise<void>): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    renderQueue.push(async () => {
+      try {
+        await task();
+        resolve();
+      } catch (err) {
+        reject(err);
+      }
+    });
+    runNextRender();
+  });
+}
+
+function getQuranPdfDocument(): Promise<pdfjsLib.PDFDocumentProxy> {
+  if (!cachedQuranPdfPromise) {
+    const loadingTask = pdfjsLib.getDocument({
+      url: encodeURI(QURAN_PDF_URL),
+      rangeChunkSize: 65536 * 8,
+      enableXfa: false,
+    });
+    cachedQuranPdfPromise = loadingTask.promise.catch((err) => {
+      cachedQuranPdfPromise = null;
+      cachedPageProxies.clear();
+      throw err;
+    });
+  }
+  return cachedQuranPdfPromise;
+}
+
+async function getQuranPdfPage(pageNum: number): Promise<pdfjsLib.PDFPageProxy> {
+  const clamped = Math.max(MIN_MUSHAF_PAGE, Math.min(MAX_MUSHAF_PAGE, pageNum));
+  let promise = cachedPageProxies.get(clamped);
+  if (!promise) {
+    promise = getQuranPdfDocument()
+      .then((doc) => doc.getPage(clamped))
+      .catch((err) => {
+        cachedPageProxies.delete(clamped);
+        throw err;
+      });
+    cachedPageProxies.set(clamped, promise);
+  }
+  return promise;
+}
+
+interface PdfPageCanvasProps {
+  pageNumber: number;
+  maxWidthPx: number;
+  maxHeightPx: number;
+  className?: string;
+}
+
+const PdfPageCanvas: React.FC<PdfPageCanvasProps> = memo(
+  ({ pageNumber, maxWidthPx, maxHeightPx, className = '' }) => {
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const [isRendering, setIsRendering] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+      let cancelled = false;
+      let renderTask: pdfjsLib.RenderTask | null = null;
+      setIsRendering(true);
+      setError(null);
+
+      enqueuePdfRender(async () => {
+        if (cancelled) return;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const page = await getQuranPdfPage(pageNumber);
+            if (cancelled) return;
+
+            const canvas = canvasRef.current;
+            if (!canvas) return;
+
+            const baseViewport = page.getViewport({ scale: 1 });
+            const aspect = baseViewport.height / baseViewport.width;
+            const widthFromHeight = Math.floor(maxHeightPx / aspect);
+            const targetCssWidth = Math.max(220, Math.min(maxWidthPx, widthFromHeight));
+            const cssScale = targetCssWidth / baseViewport.width;
+            const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2.25) : 1.5;
+
+            const renderViewport = page.getViewport({ scale: cssScale * dpr });
+            const ctx = canvas.getContext('2d', { alpha: false });
+            if (!ctx) return;
+
+            canvas.width = Math.floor(renderViewport.width);
+            canvas.height = Math.floor(renderViewport.height);
+            canvas.style.width = `${Math.floor(renderViewport.width / dpr)}px`;
+            canvas.style.height = `${Math.floor(renderViewport.height / dpr)}px`;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            renderTask = page.render({
+              canvasContext: ctx,
+              viewport: renderViewport,
+            });
+
+            await renderTask.promise;
+            if (!cancelled) {
+              setIsRendering(false);
+            }
+            return;
+          } catch (err: any) {
+            if (err?.name === 'RenderingCancelledException' || cancelled) return;
+            cachedPageProxies.delete(pageNumber);
+            if (attempt === 1) {
+              setError('Unable to render page');
+              setIsRendering(false);
+            }
+          }
+        }
+      });
+
+      return () => {
+        cancelled = true;
+        if (renderTask) {
+          try {
+            renderTask.cancel();
+          } catch {
+            // ignore cancellation errors
+          }
+        }
+      };
+    }, [pageNumber, maxWidthPx, maxHeightPx]);
+
+    return (
+      <div className={`quran-pdf-page-frame ${className}`} data-page={pageNumber}>
+        {isRendering && (
+          <div className="quran-pdf-page-loading">
+            <Loader2 size={24} className="animate-spin text-emerald-600" />
+            <span>Page {pageNumber}</span>
+          </div>
+        )}
+        {error ? (
+          <div className="quran-pdf-page-error">
+            <span>{error} (Page {pageNumber})</span>
+          </div>
+        ) : (
+          <canvas ref={canvasRef} className="quran-pdf-canvas" />
+        )}
+        <div className="quran-pdf-page-badge">Page {pageNumber}</div>
+      </div>
+    );
+  }
+);
+
+PdfPageCanvas.displayName = 'PdfPageCanvas';
 
 interface QuranApiPageViewerProps {
   currentPage: number;
@@ -12,236 +194,416 @@ interface QuranApiPageViewerProps {
   surahNumber?: number;
 }
 
-// All Pakistani 15-Line Mushaf pages (Pages 2 to 611)
-const ALL_MUSHAF_PAGES = Array.from(
-  { length: MAX_MUSHAF_PAGE - MIN_MUSHAF_PAGE + 1 },
-  (_, i) => MIN_MUSHAF_PAGE + i
-);
-
-const MushafPageViewerComponent: React.FC<QuranApiPageViewerProps> = ({
+export const QuranApiPageViewer: React.FC<QuranApiPageViewerProps> = ({
   currentPage,
-  pageJumpNonce = 0,
   onPageChange,
 }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const activePageRef = useRef<number>(currentPage);
-  const lastHandledNonceRef = useRef<number>(pageJumpNonce);
-  const hasScrolledInitialRef = useRef<boolean>(false);
-  const isProgrammaticScrollRef = useRef<boolean>(false);
-  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const preloadedPagesRef = useRef<Set<number>>(new Set());
+  const viewerRootRef = useRef<HTMLDivElement | null>(null);
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
+  );
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [turnDirection, setTurnDirection] = useState<'next' | 'prev' | null>(null);
+  const [docReady, setDocReady] = useState<boolean>(false);
+  const [docError, setDocError] = useState<string | null>(null);
+  const [containerWidth, setContainerWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1080
+  );
+  const [viewportHeight, setViewportHeight] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerHeight : 820
+  );
 
-  // High-speed device-aware preloader for current and adjacent pages
+  const touchStartXRef = useRef<number | null>(null);
+  const touchStartYRef = useRef<number | null>(null);
+
   useEffect(() => {
-    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 640;
-    const targetSize: 'mobile' | 'desktop' = isMobile ? 'mobile' : 'desktop';
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 768px)');
+    const update = () => {
+      setIsMobile(mq.matches);
+      setViewportHeight(window.innerHeight);
+    };
+    update();
+    mq.addEventListener('change', update);
+    window.addEventListener('resize', update);
+    return () => {
+      mq.removeEventListener('change', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
 
-    // 1. Immediately preload active page image if not already cached
-    const preloadPage = (page: number, highPriority = false) => {
-      if (page < MIN_MUSHAF_PAGE || page > MAX_MUSHAF_PAGE) return;
-      if (preloadedPagesRef.current.has(page)) return;
-      preloadedPagesRef.current.add(page);
-
-      const url = QuranApiService.getMushafPageImageUrl(page, targetSize);
-      const img = new Image();
-      if (highPriority && 'fetchPriority' in img) {
-        (img as any).fetchPriority = 'high';
+  useEffect(() => {
+    const el = viewerRootRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.contentRect.width > 0) {
+          setContainerWidth(Math.floor(entry.contentRect.width));
+        }
       }
-      img.decoding = 'async';
-      img.src = url;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
-      // Also warm up mobile fallback/desktop in Cache API if supported
+  useEffect(() => {
+    let mounted = true;
+    if (typeof window !== 'undefined') {
       if ('caches' in window) {
-        caches.open('quran-mushaf-images-v1').then((cache) => {
-          cache.match(url).then((match) => {
-            if (!match) {
-              fetch(url, { mode: 'no-cors' }).then((res) => {
-                if (res) cache.put(url, res).catch(() => {});
+        caches.keys().then((keys) => {
+          keys.forEach((key) => {
+            caches.open(key).then((cache) => {
+              cache.keys().then((reqs) => {
+                reqs.forEach((req) => {
+                  if (req.url.toLowerCase().includes('.pdf')) {
+                    cache.delete(req).catch(() => {});
+                  }
+                });
               }).catch(() => {});
-            }
+            }).catch(() => {});
           });
         }).catch(() => {});
       }
-    };
-
-    // Preload current page immediately with highest priority
-    preloadPage(currentPage, true);
-
-    // 2. Preload adjacent reading pages during idle time so they don't block current page
-    const timer = setTimeout(() => {
-      const adjacentPages = [
-        currentPage + 1,
-        currentPage - 1,
-        currentPage + 2,
-        currentPage - 2,
-      ];
-      adjacentPages.forEach((p) => preloadPage(p, false));
-    }, 60);
-
-    return () => clearTimeout(timer);
-  }, [currentPage]);
-
-  // Initial scroll to starting page on mount ONLY ONCE (e.g. restoring saved progress)
-  useEffect(() => {
-    if (!hasScrolledInitialRef.current) {
-      hasScrolledInitialRef.current = true;
-      if (currentPage > MIN_MUSHAF_PAGE) {
-        isProgrammaticScrollRef.current = true;
-        const scrollToInitial = () => {
-          const pageEl = document.getElementById(`mushaf-page-${currentPage}`);
-          if (pageEl) {
-            pageEl.scrollIntoView({ block: 'start', behavior: 'auto' });
-          }
-        };
-        scrollToInitial();
-        requestAnimationFrame(scrollToInitial);
-
-        const timer = setTimeout(() => {
-          isProgrammaticScrollRef.current = false;
-        }, 500);
-        return () => clearTimeout(timer);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((r) => r.update().catch(() => {}));
+        }).catch(() => {});
       }
     }
+    getQuranPdfDocument()
+      .then(() => {
+        if (mounted) {
+          setDocReady(true);
+          setDocError(null);
+        }
+      })
+      .catch(() => {
+        if (mounted) {
+          setDocError('Could not load the 13-Line Tajweed Quran PDF.');
+        }
+      });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  // Programmatic scroll ONLY when explicit pageJumpNonce changes (Go To Page, Select Surah, Select Para, Bookmark, Resume)
+  // Pre-warm adjacent PDF page proxies for instant flips
   useEffect(() => {
-    if (pageJumpNonce && pageJumpNonce !== lastHandledNonceRef.current) {
-      lastHandledNonceRef.current = pageJumpNonce;
-      activePageRef.current = currentPage;
-      isProgrammaticScrollRef.current = true;
-
-      if (scrollTimeoutRef.current) {
-        clearTimeout(scrollTimeoutRef.current);
-      }
-
-      const scrollToTarget = () => {
-        const pageEl = document.getElementById(`mushaf-page-${currentPage}`);
-        if (pageEl) {
-          pageEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (!docReady) return;
+    const timer = setTimeout(() => {
+      [-2, -1, 1, 2, 3].forEach((offset) => {
+        const p = currentPage + offset;
+        if (p >= MIN_MUSHAF_PAGE && p <= MAX_MUSHAF_PAGE) {
+          getQuranPdfPage(p).catch(() => {});
         }
-      };
-
-      scrollToTarget();
-      requestAnimationFrame(scrollToTarget);
-
-      scrollTimeoutRef.current = setTimeout(() => {
-        isProgrammaticScrollRef.current = false;
-      }, 700);
-    }
-  }, [pageJumpNonce, currentPage]);
-
-  // Real-time viewport focal-point detector for visible Mushaf page
-  useEffect(() => {
-    let ticking = false;
-
-    const detectVisiblePage = () => {
-      if (isProgrammaticScrollRef.current) return;
-
-      const pageElements = document.querySelectorAll<HTMLElement>('.mushaf-page-item');
-      if (!pageElements.length) return;
-
-      // Focal reading line: 38% from top of window
-      const focalY = window.innerHeight * 0.38;
-      let detectedPage: number | null = null;
-
-      for (let i = 0; i < pageElements.length; i++) {
-        const el = pageElements[i];
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= focalY && rect.bottom > focalY) {
-          const pageNum = parseInt(el.getAttribute('data-page') || '', 10);
-          if (!isNaN(pageNum) && pageNum >= MIN_MUSHAF_PAGE && pageNum <= MAX_MUSHAF_PAGE) {
-            detectedPage = pageNum;
-            break;
-          }
-        }
-      }
-
-      if (!detectedPage) {
-        let minDistance = Infinity;
-        for (let i = 0; i < pageElements.length; i++) {
-          const el = pageElements[i];
-          const rect = el.getBoundingClientRect();
-          const distance = Math.abs(rect.top - focalY);
-          if (distance < minDistance) {
-            minDistance = distance;
-            const pageNum = parseInt(el.getAttribute('data-page') || '', 10);
-            if (!isNaN(pageNum) && pageNum >= MIN_MUSHAF_PAGE && pageNum <= MAX_MUSHAF_PAGE) {
-              detectedPage = pageNum;
-            }
-          }
-        }
-      }
-
-      if (detectedPage && detectedPage !== activePageRef.current) {
-        activePageRef.current = detectedPage;
-        onPageChange(detectedPage);
-      }
-    };
-
-    const handleScroll = () => {
-      if (isProgrammaticScrollRef.current) return;
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        ticking = false;
-        detectVisiblePage();
       });
-    };
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [currentPage, docReady]);
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
+  // Desktop 2-page RTL spread: Page 1 centered cover, Pages 2+ = (even on right, odd on left)
+  const rightPage =
+    currentPage <= 1
+      ? 1
+      : currentPage % 2 === 0
+      ? currentPage
+      : currentPage - 1;
+  const leftPage =
+    currentPage <= 1
+      ? null
+      : rightPage + 1 <= MAX_MUSHAF_PAGE
+      ? rightPage + 1
+      : null;
+
+  const triggerTurnAnimation = useCallback((dir: 'next' | 'prev') => {
+    setTurnDirection(dir);
+    setTimeout(() => setTurnDirection(null), 280);
+  }, []);
+
+  const handleNext = useCallback(() => {
+    if (isMobile) {
+      if (currentPage < MAX_MUSHAF_PAGE) {
+        triggerTurnAnimation('next');
+        onPageChange(currentPage + 1);
+      }
+      return;
+    }
+    if (currentPage <= 1) {
+      triggerTurnAnimation('next');
+      onPageChange(2);
+    } else {
+      const nextSpread = rightPage + 2;
+      if (nextSpread <= MAX_MUSHAF_PAGE) {
+        triggerTurnAnimation('next');
+        onPageChange(nextSpread);
+      }
+    }
+  }, [isMobile, currentPage, rightPage, onPageChange, triggerTurnAnimation]);
+
+  const handlePrev = useCallback(() => {
+    if (isMobile) {
+      if (currentPage > MIN_MUSHAF_PAGE) {
+        triggerTurnAnimation('prev');
+        onPageChange(currentPage - 1);
+      }
+      return;
+    }
+    if (rightPage <= 2) {
+      if (currentPage > 1) {
+        triggerTurnAnimation('prev');
+        onPageChange(1);
+      }
+    } else {
+      triggerTurnAnimation('prev');
+      onPageChange(Math.max(2, rightPage - 2));
+    }
+  }, [isMobile, currentPage, rightPage, onPageChange, triggerTurnAnimation]);
+
+  // Keyboard navigation (RTL Mushaf: ArrowLeft = Next page, ArrowRight = Prev page)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        handleNext();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        handlePrev();
+      }
     };
-  }, [onPageChange]);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleNext, handlePrev]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!isMobile) return;
+    touchStartXRef.current = e.touches[0].clientX;
+    touchStartYRef.current = e.touches[0].clientY;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!isMobile || touchStartXRef.current === null || touchStartYRef.current === null) {
+      return;
+    }
+    const dx = e.changedTouches[0].clientX - touchStartXRef.current;
+    const dy = e.changedTouches[0].clientY - touchStartYRef.current;
+    touchStartXRef.current = null;
+    touchStartYRef.current = null;
+
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0) {
+        handleNext();
+      } else {
+        handlePrev();
+      }
+    }
+  };
+
+  const toggleFullscreen = () => {
+    const el = viewerRootRef.current;
+    if (!el) return;
+    if (!document.fullscreenElement) {
+      el.requestFullscreen().catch(() => {});
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen().catch(() => {});
+      setIsFullscreen(false);
+    }
+  };
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+      setViewportHeight(window.innerHeight);
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const currentSurah = getSurahByPage(currentPage);
+  const currentJuz = getJuzByPage(currentPage);
+
+  // Responsive page dimensions maximizing fill in both normal and fullscreen modes
+  const desktopSideButtonsReserve = 128;
+  const desktopPageMaxWidth = isFullscreen
+    ? Math.max(320, Math.floor((window.innerWidth - 130) / 2))
+    : Math.max(300, Math.floor((containerWidth - desktopSideButtonsReserve) / 2));
+
+  const desktopPageMaxHeight = isFullscreen
+    ? Math.max(480, viewportHeight - 76)
+    : Math.max(540, viewportHeight - 175);
+
+  const mobilePageMaxWidth = isFullscreen
+    ? Math.max(280, window.innerWidth - 10)
+    : Math.max(260, containerWidth - 10);
+
+  const mobilePageMaxHeight = isFullscreen
+    ? Math.max(440, viewportHeight - 82)
+    : Math.max(440, viewportHeight - 215);
+
+  const canPrev = currentPage > MIN_MUSHAF_PAGE;
+  const canNext = isMobile
+    ? currentPage < MAX_MUSHAF_PAGE
+    : leftPage
+    ? leftPage < MAX_MUSHAF_PAGE
+    : rightPage < MAX_MUSHAF_PAGE;
 
   return (
     <div
-      ref={containerRef}
-      className="quran-api-page-viewer select-text flex flex-col items-center w-full"
+      ref={viewerRootRef}
+      className={`quran-book-viewer-root ${isFullscreen ? 'is-fullscreen' : ''}`}
     >
-      {/* Continuous Vertical Scroll Stream of Pakistani 15-Line Mushaf Pages */}
-      <div className="mushaf-page-frame-container w-full max-w-[620px] mx-auto flex flex-col items-center gap-6 py-2 pb-24">
-        {ALL_MUSHAF_PAGES.map((pageNum) => {
-          const isCurrent = pageNum === currentPage;
-          const isNearby = Math.abs(pageNum - currentPage) <= 2;
-          const primaryUrl = QuranApiService.getMushafPageImageUrl(pageNum, 'desktop');
-          const fallbackUrl = QuranApiService.getMushafPageImageFallbackUrl(pageNum);
-          const srcSet = QuranApiService.getMushafPageSrcSet(pageNum);
-
-          return (
-            <div
-              key={pageNum}
-              id={`mushaf-page-${pageNum}`}
-              data-page={pageNum}
-              className="mushaf-page-item w-full max-w-[620px] mx-auto relative flex flex-col items-center"
+      {/* Main Book Stage (Starts immediately with zero top toolbar clutter) */}
+      {docError ? (
+        <div className="quran-pdf-error-box">
+          <p>{docError}</p>
+        </div>
+      ) : !docReady ? (
+        <div className="quran-pdf-loading-box">
+          <Loader2 size={32} className="animate-spin text-emerald-600" />
+          <p>Loading 13-Line Color-Coded Tajweed Quran...</p>
+        </div>
+      ) : (
+        <div
+          className="quran-book-stage"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          {/* Desktop Left Side Button = Next (text only) */}
+          {!isMobile && (
+            <button
+              type="button"
+              className="quran-book-nav-btn quran-book-nav-left"
+              onClick={handleNext}
+              disabled={!canNext}
+              title="Next Page (Arrow Left)"
+              aria-label="Next Page"
             >
-              {/* Mushaf Page Image Container */}
-              <div className="mushaf-image-container relative w-full flex justify-center items-center rounded-xl">
-                <img
-                  src={primaryUrl}
-                  srcSet={srcSet}
-                  sizes="(max-width: 640px) 100vw, 620px"
-                  alt={`Pakistani Hafiz Quran Mushaf Page ${pageNum}`}
-                  loading={isNearby ? 'eager' : 'lazy'}
-                  decoding="async"
-                  fetchPriority={isCurrent ? 'high' : isNearby ? 'auto' : 'low'}
-                  onError={(e) => {
-                    const img = e.currentTarget;
-                    if (img.src !== fallbackUrl) {
-                      img.srcset = '';
-                      img.src = fallbackUrl;
-                    }
-                  }}
-                  className="mushaf-img-responsive"
+              Next
+            </button>
+          )}
+
+          {/* Book Spread Container */}
+          <div
+            className={`quran-book-spread ${
+              !isMobile && leftPage ? 'is-double-spread' : 'is-single-spread'
+            } ${turnDirection === 'next' ? 'anim-turn-next' : ''} ${
+              turnDirection === 'prev' ? 'anim-turn-prev' : ''
+            }`}
+          >
+            {isMobile ? (
+              <div className="quran-book-leaf is-single">
+                <PdfPageCanvas
+                  key={`m-${currentPage}`}
+                  pageNumber={currentPage}
+                  maxWidthPx={mobilePageMaxWidth}
+                  maxHeightPx={mobilePageMaxHeight}
                 />
               </div>
+            ) : currentPage <= 1 ? (
+              <div className="quran-book-leaf is-cover">
+                <PdfPageCanvas
+                  key="d-cover-1"
+                  pageNumber={1}
+                  maxWidthPx={desktopPageMaxWidth}
+                  maxHeightPx={desktopPageMaxHeight}
+                />
+              </div>
+            ) : (
+              <>
+                <div className="quran-book-leaf is-left-page">
+                  {leftPage ? (
+                    <PdfPageCanvas
+                      key={`d-l-${leftPage}`}
+                      pageNumber={leftPage}
+                      maxWidthPx={desktopPageMaxWidth}
+                      maxHeightPx={desktopPageMaxHeight}
+                    />
+                  ) : (
+                    <div className="quran-book-end-leaf">
+                      <span>صدق الله العظيم</span>
+                    </div>
+                  )}
+                </div>
+                <div className="quran-book-spine" aria-hidden="true" />
+                <div className="quran-book-leaf is-right-page">
+                  <PdfPageCanvas
+                    key={`d-r-${rightPage}`}
+                    pageNumber={rightPage}
+                    maxWidthPx={desktopPageMaxWidth}
+                    maxHeightPx={desktopPageMaxHeight}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Desktop Right Side Button = Previous (text only) */}
+          {!isMobile && (
+            <button
+              type="button"
+              className="quran-book-nav-btn quran-book-nav-right"
+              onClick={handlePrev}
+              disabled={!canPrev}
+              title="Previous Page (Arrow Right)"
+              aria-label="Previous Page"
+            >
+              Previous
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Bottom Navigation + Current Page Info Bar */}
+      {docReady && (
+        <div className="quran-book-bottom-dock">
+          <div className="quran-book-bottom-bar">
+            <button
+              type="button"
+              className="quran-bottom-turn-btn"
+              onClick={handlePrev}
+              disabled={!canPrev}
+            >
+              Previous
+            </button>
+
+            <div className="quran-book-status-info quran-bottom-meta-pills">
+              <span className="quran-book-surah-pill">
+                {currentSurah.arabicName} • {currentSurah.name}
+              </span>
+              <span className="quran-book-para-pill">
+                Para {currentJuz.number} ({currentJuz.arabicName})
+              </span>
+              <span className="quran-book-page-pill">
+                {!isMobile && leftPage
+                  ? `Pages ${rightPage}–${leftPage} / ${MAX_MUSHAF_PAGE}`
+                  : `Page ${currentPage} / ${MAX_MUSHAF_PAGE}`}
+              </span>
             </div>
-          );
-        })}
-      </div>
+
+            <div className="quran-bottom-right-actions">
+              <button
+                type="button"
+                className="quran-tool-btn"
+                onClick={toggleFullscreen}
+                title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                aria-label="Toggle Fullscreen"
+              >
+                {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              </button>
+              <button
+                type="button"
+                className="quran-bottom-turn-btn"
+                onClick={handleNext}
+                disabled={!canNext}
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
-
-export const QuranApiPageViewer = memo(MushafPageViewerComponent);
