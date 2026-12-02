@@ -75,18 +75,17 @@ describe('Library AI Conversation History Store (Lazy Persistence Lifecycle)', (
     expect(parsed[0].title).toBe('Wudu ke kitne faraiz hain?');
   });
 
-  it('supports image query fallback title if user sends image without text', () => {
+  it('falls back to New Chat title if text is whitespace-only', () => {
     const convId = useLibraryAiStore.getState().addMessage(null, {
-      id: 'msg_img',
+      id: 'msg_blank',
       sender: 'user',
-      text: '',
-      images: [{ id: 'img1', url: 'data:image/png;base64,123' }],
+      text: '   ',
       timestamp: Date.now(),
     });
 
     const activeConv = useLibraryAiStore.getState().getActiveConversation();
     expect(activeConv?.id).toBe(convId);
-    expect(activeConv?.title).toBe('Image Reference Query');
+    expect(activeConv?.title).toBe('New Chat');
   });
 
   it('saves subsequent messages in the same active conversation', () => {

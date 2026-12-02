@@ -9,17 +9,10 @@ export interface LibraryAiSourceCitation {
   readerUrl?: string;
 }
 
-export interface ChatMessageImage {
-  id: string;
-  url: string;
-  name?: string;
-}
-
 export interface ChatMessage {
   id: string;
   sender: 'user' | 'assistant';
   text: string;
-  images?: ChatMessageImage[];
   timestamp: number;
   sources?: LibraryAiSourceCitation[];
 }
@@ -43,13 +36,10 @@ const generateId = (prefix: string = 'conv') => {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 };
 
-const createTitleFromText = (text: string, hasImages?: boolean): string => {
+const createTitleFromText = (text: string): string => {
   const clean = text.trim().replace(/\s+/g, ' ');
   if (clean) {
     return clean.length > 36 ? `${clean.substring(0, 36)}...` : clean;
-  }
-  if (hasImages) {
-    return 'Image Reference Query';
   }
   return 'New Chat';
 };
@@ -180,7 +170,7 @@ export const useLibraryAiStore = create<LibraryAiState>((set, get) => ({
       targetConvId = conversationId || generateId('conv');
       const newTitle =
         message.sender === 'user'
-          ? createTitleFromText(message.text, !!message.images?.length)
+          ? createTitleFromText(message.text)
           : 'New Chat';
 
       const newConv: LibraryAiConversation = {
@@ -199,7 +189,7 @@ export const useLibraryAiStore = create<LibraryAiState>((set, get) => ({
 
       let newTitle = target.title;
       if ((!newTitle || newTitle === 'New Chat') && message.sender === 'user') {
-        newTitle = createTitleFromText(message.text, !!message.images?.length);
+        newTitle = createTitleFromText(message.text);
       }
 
       const updatedConv: LibraryAiConversation = {

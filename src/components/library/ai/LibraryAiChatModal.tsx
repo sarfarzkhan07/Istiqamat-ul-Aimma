@@ -18,7 +18,6 @@ import {
 import {
   useLibraryAiStore,
   ChatMessage,
-  ChatMessageImage,
   LibraryAiConversation,
   LibraryAiSourceCitation,
 } from '../../../stores/useLibraryAiStore';
@@ -28,7 +27,7 @@ import {
   resolveBookReaderUrl,
 } from '../../../services/libraryAiLanguageService';
 
-export type { ChatMessage, ChatMessageImage, LibraryAiConversation, LibraryAiSourceCitation };
+export type { ChatMessage, LibraryAiConversation, LibraryAiSourceCitation };
 
 interface LibraryAiChatModalProps {
   isOpen: boolean;
@@ -570,7 +569,7 @@ export const LibraryAiChatModal: React.FC<LibraryAiChatModalProps> = ({ isOpen, 
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Sparkles size={16} color="var(--brand-gold, #f59e0b)" />
+            
             <h3
               style={{
                 margin: 0,
@@ -791,44 +790,6 @@ export const LibraryAiChatModal: React.FC<LibraryAiChatModalProps> = ({ isOpen, 
                       textAlign: isMsgUrdu ? 'right' : 'left',
                     }}
                   >
-                    {/* Attached Images */}
-                    {msg.images && msg.images.length > 0 && (
-                      <div
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns:
-                            msg.images.length === 1 ? '1fr' : 'repeat(auto-fit, minmax(100px, 1fr))',
-                          gap: 6,
-                          marginBottom: msg.text ? 8 : 0,
-                          maxWidth: msg.images.length === 1 ? 220 : 280,
-                        }}
-                      >
-                        {msg.images.map((img: ChatMessageImage) => (
-                          <div
-                            key={img.id}
-                            style={{
-                              borderRadius: 'var(--radius-md, 8px)',
-                              overflow: 'hidden',
-                              border: '1px solid rgba(245, 158, 11, 0.4)',
-                              backgroundColor: '#000',
-                            }}
-                          >
-                            <img
-                              src={img.url}
-                              alt={img.name || 'Book page reference'}
-                              style={{
-                                width: '100%',
-                                height: msg.images!.length === 1 ? 'auto' : 90,
-                                maxHeight: 160,
-                                objectFit: msg.images!.length === 1 ? 'contain' : 'cover',
-                                display: 'block',
-                              }}
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
                     {/* 1. Complete AI Answer (Rendered first) */}
                     {msg.text && (
                       <div

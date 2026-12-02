@@ -893,56 +893,25 @@ function searchWebsiteFeatures(cleanQuery: string, normQuery: string, tokens: st
   };
 }
 
-function buildNoVisionSupportResponse(lang: SupportedLanguage): AiResponseResult {
-  if (lang === 'urdu') {
-    return {
-      responseText:
-        'نوٹ: یہ اسسٹنٹ ویب سائٹ کے اندر لوکل طور پر کام کرتا ہے اور اس سے کوئی بیرونی Vision AI API منسلک نہیں ہے، اس لیے یہ تصویر کے اندر لکھا متن پڑھ نہیں سکتا۔ درست جواب کے لیے براہِ کرم صفحے کا موضوع، سورت، حدیث نمبر یا کتاب کا نام لکھ کر دریافت فرمائیں۔',
-      language: 'urdu',
-      isRtl: true,
-      sources: undefined,
-    };
-  }
-  if (lang === 'english') {
-    return {
-      responseText:
-        'Note: This assistant runs locally on website data without an external Vision AI API, so it cannot read text inside uploaded images. To get a verified answer without guessing, please type the Surah, Hadith, Dua, or book topic from this website.',
-      language: 'english',
-      isRtl: false,
-      sources: undefined,
-    };
-  }
-  return {
-    responseText:
-      'Note: Ye assistant bina kisi external Vision API ke locally website data par chalta hai, is liye upload ki gayi image ko read nahi kar sakta. Sahi jawab ke liye barah-e-karam image ka topic, Surah, Hadith number ya kitab ka naam likh kar poochein.',
-    language: 'roman_urdu',
-    isRtl: false,
-    sources: undefined,
-  };
-}
-
 /**
  * Generates an authentic, strictly website-grounded response in English, Urdu, or Roman Urdu.
  *
  * Strict Anti-Hallucination Rules:
  * 1. Runs 100% locally using actual website datasets & live library catalog (no external AI API).
  * 2. Greetings (Salam, Thanks, Hello) reply politely with ZERO citations.
- * 3. Uploaded images are NEVER fabricated into fake page matches without an external Vision API.
- * 4. Answers ONLY from content verified to exist on this website, with real working routes.
- * 5. Unmatched questions return an honest "not found in this website" message with zero citations.
+ * 3. Answers ONLY from content verified to exist on this website, with real working routes.
+ * 4. Unmatched questions return an honest "not found in this website" message with zero citations.
  */
 export const generateMultilingualAiResponse = (
   inputText: string,
-  attachedImagesCount: number = 0,
   libraryBooksOverride?: IslamicBook[]
 ): AiResponseResult => {
   const text = inputText.trim();
   const lang = detectLanguage(text);
   const intent = identifyIntent(text);
-  const hasImages = attachedImagesCount > 0;
 
   // 1. SALAM / GREETING
-  if (intent.isSalam && !hasImages) {
+  if (intent.isSalam) {
     if (lang === 'urdu') {
       return {
         responseText: 'وَعَلَيْكُمُ السَّلَامُ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ۔ اللہ تعالیٰ آپ کو خوش رکھے۔ آپ اس ویب سائٹ کی کتب (کنز الایمان، قرآن پاک، صحیح بخاری احادیث)، دعاؤں یا نماز و قضا فیچرز کے بارے میں کیا معلوم کرنا چاہتے ہیں؟',
@@ -967,7 +936,7 @@ export const generateMultilingualAiResponse = (
   }
 
   // 2. EXPRESSIONS OF GRATITUDE
-  if (intent.isThanks && !hasImages) {
+  if (intent.isThanks) {
     if (lang === 'urdu') {
       return {
         responseText: 'جزاکم اللہ خیراً۔ اگر آپ اس ویب سائٹ سے کسی سورت، حدیث، دعا یا کتاب کے بارے میں مزید پوچھنا چاہیں تو ضرور دریافت فرمائیں۔',
@@ -992,7 +961,7 @@ export const generateMultilingualAiResponse = (
   }
 
   // 3. GENERAL CONVERSATIONAL GREETINGS
-  if (intent.isGreeting && !hasImages) {
+  if (intent.isGreeting) {
     if (lang === 'urdu') {
       return {
         responseText: 'الحمد للہ، میں بخیر ہوں۔ میں اس ویب سائٹ کا لوکل اسسٹنٹ ہوں اور صرف اس ویب سائٹ میں موجود مستند مواد (کنز الایمان، قرآن پاک، صحیح بخاری، اذکار و دعائیں، اسماء الحسنیٰ، لائبریری کتب اور نماز/قضا فیچرز) سے جوابات دیتا ہوں۔',
@@ -1021,15 +990,8 @@ export const generateMultilingualAiResponse = (
   const normQuery = normalizeQueryText(text);
   const tokens = extractTokens(text);
 
-  // 4. VAGUE / SHORT OR IMAGE-ONLY QUERIES
-  const hasDefaultImagePlaceholder =
-    /^(اس تصویر \/ صفحے کا حوالہ|Is image \/ page ka hawala)/i.test(text);
-
-  if (text.length < 3 || (hasImages && (tokens.length === 0 || hasDefaultImagePlaceholder))) {
-    if (hasImages) {
-      return buildNoVisionSupportResponse(lang);
-    }
-
+  // 4. VAGUE / SHORT QUERIES
+  if (text.length < 3) {
     if (lang === 'urdu') {
       return {
         responseText: 'آپ اس ویب سائٹ کی کس سورت، حدیث، دعا، کتاب یا فیچر کے بارے میں پوچھنا چاہتے ہیں؟',
@@ -1067,9 +1029,6 @@ export const generateMultilingualAiResponse = (
 
   // 6. STRICT NOT FOUND FALLBACK (ZERO HALLUCINATION)
   if (candidates.length === 0) {
-    if (hasImages) {
-      return buildNoVisionSupportResponse(lang);
-    }
     if (lang === 'urdu') {
       return {
         responseText:
@@ -1097,22 +1056,12 @@ export const generateMultilingualAiResponse = (
   }
 
   const best = candidates[0];
-  let finalText =
+  const finalText =
     lang === 'urdu'
       ? best.answerUrdu
       : lang === 'english'
       ? best.answerEnglish
       : best.answerRoman;
-
-  if (hasImages) {
-    const imageDisclaimer =
-      lang === 'urdu'
-        ? '\n\n*(نوٹ: تصویر کے بغیر، صرف آپ کے تحریری سوال کی بنیاد پر ویب سائٹ سے جواب دیا گیا ہے۔)*'
-        : lang === 'english'
-        ? '\n\n*(Note: This local assistant cannot read image pixels; answer is strictly from your typed query against website content.)*'
-        : '\n\n*(Note: Local assistant image read nahi kar sakta; jawab sirf aapke likhe hue sawal ke mutabiq website se diya gaya hai.)*';
-    finalText += imageDisclaimer;
-  }
 
   // Deduplicate verified website citations (max 3)
   const seenUrls = new Set<string>();

@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'fs';
+import path from 'path';
 import {
   detectLanguage,
   generateMultilingualAiResponse,
@@ -149,7 +151,6 @@ describe('Library AI Chatbot — Local Website-Grounded Retrieval & Anti-Halluci
 
       const result = generateMultilingualAiResponse(
         'Do you have Seerat-e-Mustafa book in the library?',
-        0,
         customBooks
       );
       expect(result.sources).toBeDefined();
@@ -188,18 +189,12 @@ describe('Library AI Chatbot — Local Website-Grounded Retrieval & Anti-Halluci
       expect(english.sources).toBeUndefined();
     });
 
-    it('never fabricates image OCR/vision matches when images are attached without text', () => {
-      const romanImg = generateMultilingualAiResponse('', 1);
-      expect(romanImg.responseText).toContain('image ko read nahi kar sakta');
-      expect(romanImg.sources).toBeUndefined();
+    it('UI composer completely excludes camera, gallery, file upload, and mic buttons (Send button only)', () => {
+      const modalPath = path.resolve(__dirname, '../components/library/ai/LibraryAiChatModal.tsx');
+      const modalContent = fs.readFileSync(modalPath, 'utf8');
 
-      const urduImg = generateMultilingualAiResponse('یہ صفحہ پڑھ کر بتائیں', 1);
-      expect(urduImg.responseText).toContain('تصویر کے اندر لکھا متن پڑھ نہیں سکتا');
-      expect(urduImg.sources).toBeUndefined();
-
-      const engImg = generateMultilingualAiResponse('Read this attached page image', 1);
-      expect(engImg.responseText).toContain('cannot read text inside uploaded images');
-      expect(engImg.sources).toBeUndefined();
+      expect(modalContent).not.toMatch(/Camera|ImageIcon|MicOff|galleryInputRef|cameraInputRef|accept="image\/\*"/);
+      expect(modalContent).toContain('aria-label="Send Query"');
     });
 
     it('resolveBookReaderUrl never returns broken legacy routes like /library/bahar-e-shariat/read', () => {

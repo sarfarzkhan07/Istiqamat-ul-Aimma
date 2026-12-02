@@ -1,6 +1,6 @@
 // Islamic Prayer Service Worker (Phase 5 - Web Push & PWA Offline Support)
 
-const CACHE_NAME = 'islamic-prayer-v8';
+const CACHE_NAME = 'islamic-prayer-v9';
 const QURAN_IMAGE_CACHE = 'quran-mushaf-images-v2';
 
 self.addEventListener('install', (event) => {
