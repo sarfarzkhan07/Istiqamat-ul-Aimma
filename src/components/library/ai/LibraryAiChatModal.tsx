@@ -1274,12 +1274,12 @@ export const LibraryAiChatModal: React.FC<LibraryAiChatModalProps> = ({ isOpen, 
                   lineHeight: 1.45,
                 }}
               >
-                Ask questions from our authentic Sunni Islamic Library in English, Urdu (اردو), or
-                Roman Urdu.
+                Answers strictly from verified content on this website (Kanzul Iman, Holy Quran,
+                Sahih al-Bukhari, Azkar &amp; Duas, Asma-ul-Husna, Library Books &amp; Prayer Tools).
               </p>
             </div>
 
-            {/* Quick suggested prompt chips */}
+            {/* Quick suggested prompt chips grounded strictly in this website */}
             <div
               style={{
                 display: 'flex',
@@ -1290,7 +1290,7 @@ export const LibraryAiChatModal: React.FC<LibraryAiChatModalProps> = ({ isOpen, 
             >
               <button
                 type="button"
-                onClick={() => handleSend('وضو کے فرائض کیا ہیں؟')}
+                onClick={() => handleSend('سورۃ یٰسین کنز الایمان میں کس صفحے پر ہے؟')}
                 style={{
                   padding: '7px 10px',
                   borderRadius: 'var(--radius-md, 8px)',
@@ -1304,12 +1304,12 @@ export const LibraryAiChatModal: React.FC<LibraryAiChatModalProps> = ({ isOpen, 
                   transition: 'all var(--transition-fast, 150ms)',
                 }}
               >
-                وضو کے فرائض کیا ہیں؟ (بہارِ شریعت)
+                سورۃ یٰسین کنز الایمان میں کس صفحے پر ہے؟
               </button>
 
               <button
                 type="button"
-                onClick={() => handleSend('Wudu ke kitne faraiz hain?')}
+                onClick={() => handleSend('Durood-e-Taj aur 20 Qurani Duain dikhayein')}
                 style={{
                   padding: '7px 10px',
                   borderRadius: 'var(--radius-md, 8px)',
@@ -1322,12 +1322,12 @@ export const LibraryAiChatModal: React.FC<LibraryAiChatModalProps> = ({ isOpen, 
                   transition: 'all var(--transition-fast, 150ms)',
                 }}
               >
-                Wudu ke kitne faraiz hain? (Roman Urdu)
+                Durood-e-Taj aur 20 Qurani Duain dikhayein (Roman Urdu)
               </button>
 
               <button
                 type="button"
-                onClick={() => handleSend('What are the conditions of Namaz?')}
+                onClick={() => handleSend('Show Sahih Bukhari Hadith on intentions or Qaza rules')}
                 style={{
                   padding: '7px 10px',
                   borderRadius: 'var(--radius-md, 8px)',
@@ -1340,7 +1340,7 @@ export const LibraryAiChatModal: React.FC<LibraryAiChatModalProps> = ({ isOpen, 
                   transition: 'all var(--transition-fast, 150ms)',
                 }}
               >
-                What are the conditions of Namaz? (English)
+                Show Sahih Bukhari Hadith on intentions (English)
               </button>
             </div>
           </div>
@@ -1471,8 +1471,14 @@ export const LibraryAiChatModal: React.FC<LibraryAiChatModalProps> = ({ isOpen, 
                           }}
                         >
                           {msg.sources.map((src: LibraryAiSourceCitation, sIdx: number) => {
-                            const printedNum = src.printedPage || src.page || 1;
+                            const printedNum = src.printedPage || src.page;
                             const targetUrl = resolveBookReaderUrl(src);
+                            const labelParts = [
+                              src.bookTitle,
+                              src.volume ? `Jild ${src.volume}` : null,
+                              src.sectionLabel || null,
+                              printedNum ? `Printed Page ${printedNum}` : null,
+                            ].filter(Boolean);
 
                             return (
                               <button
@@ -1480,11 +1486,11 @@ export const LibraryAiChatModal: React.FC<LibraryAiChatModalProps> = ({ isOpen, 
                                 type="button"
                                 onClick={() => {
                                   navigate(targetUrl);
-                                  onClose(); // Automatically open direct into the reader page
+                                  onClose();
                                 }}
                                 className="library-ai-source-pill"
-                                title={`Open ${src.bookTitle} at printed page ${printedNum}`}
-                                aria-label={`Open ${src.bookTitle} at printed page ${printedNum}`}
+                                title={`Open ${labelParts.join(' - ')}`}
+                                aria-label={`Open ${labelParts.join(' - ')}`}
                                 style={{
                                   fontSize: '0.74rem',
                                   fontWeight: 600,
@@ -1503,12 +1509,10 @@ export const LibraryAiChatModal: React.FC<LibraryAiChatModalProps> = ({ isOpen, 
                                 }}
                               >
                                 <span
-                                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textAlign: 'left' }}
                                 >
                                   <BookOpen size={13} style={{ flexShrink: 0 }} />
-                                  <span>
-                                    {src.bookTitle} {src.volume ? `- Jild ${src.volume}` : ''} - Printed Page {printedNum}
-                                  </span>
+                                  <span>{labelParts.join(' • ')}</span>
                                 </span>
                                 <span
                                   style={{
@@ -1524,7 +1528,7 @@ export const LibraryAiChatModal: React.FC<LibraryAiChatModalProps> = ({ isOpen, 
                                     flexShrink: 0,
                                   }}
                                 >
-                                  <span>Open Page {printedNum}</span>
+                                  <span>{printedNum ? `Open Page ${printedNum}` : 'Open'}</span>
                                   <ExternalLink size={10} />
                                 </span>
                               </button>
@@ -1601,7 +1605,7 @@ export const LibraryAiChatModal: React.FC<LibraryAiChatModalProps> = ({ isOpen, 
                     marginLeft: 4,
                   }}
                 >
-                  Searching authentic Islamic Library books...
+                  Searching verified website content...
                 </span>
               </div>
             )}
@@ -1866,7 +1870,7 @@ export const LibraryAiChatModal: React.FC<LibraryAiChatModalProps> = ({ isOpen, 
             lineHeight: 1.2,
           }}
         >
-          AI references authentic library volumes. For formal Fatwa, consult authentic Sunni Muftis.
+          Local search grounded strictly in this website&apos;s verified books &amp; data (no external AI API). For formal Fatwa, consult Sunni scholars.
         </div>
       </div>
     </div>

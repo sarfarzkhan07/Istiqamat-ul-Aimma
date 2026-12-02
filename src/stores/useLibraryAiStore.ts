@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 export interface LibraryAiSourceCitation {
   bookTitle: string;
+  sectionLabel?: string;
   volume?: string | number;
   page?: number;
   printedPage?: number;

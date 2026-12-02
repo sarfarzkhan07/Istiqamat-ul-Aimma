@@ -160,7 +160,7 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
             <div>
               <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                 Login or Register to Calculate Qaza Namaz
-              </div>
+              </div>PPWRITE_API_KEYz
               <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
                 Sign in or create an account with your birthdate and gender to calculate obligatory prayers since Baligh (Female: 8 yrs / Male: 15 yrs).
               </div>
