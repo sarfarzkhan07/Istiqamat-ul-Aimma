@@ -962,7 +962,7 @@ export const QuranPage: React.FC = () => {
             <div className="flex flex-col gap-4">
               {/* Search Bar & Tabs */}
               <div className="flex items-center justify-between gap-4 flex-wrap">
-                <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
+                <div style={{ position: 'relative', flex: '1 1 200px', minWidth: 'min(200px, 100%)' }}>
                   <Search
                     size={18}
                     style={{

@@ -1194,14 +1194,14 @@ div[data-nextjs-dialog="true"] {
   }
   .top-header {
     height: 54px;
-    padding: 0 var(--space-4);
-    gap: var(--space-2);
+    padding: 0 16px;
+    gap: 8px;
     justify-content: space-between !important;
   }
-  .content-container { padding: var(--space-4); }
-  .grid-2 { grid-template-columns: 1fr; }
-  .grid-3 { grid-template-columns: 1fr; }
-  .grid-4 { grid-template-columns: 1fr; }
+  .content-container { padding: 14px 16px; }
+  .grid-2 { grid-template-columns: 1fr; gap: 12px; }
+  .grid-3 { grid-template-columns: 1fr; gap: 12px; }
+  .grid-4 { grid-template-columns: 1fr; gap: 12px; }
 
   /* Mobile Navbar: hide desktop breadcrumb trail and desktop-only actions, preserve Calendar */
   .header-actions-desktop-only,
@@ -1290,9 +1290,9 @@ div[data-nextjs-dialog="true"] {
 }
 
 @media (max-width: 480px) {
-  .content-container { padding: 14px; }
-  .top-header { height: 56px; padding: 0 var(--space-3); gap: var(--space-2); }
-  .card { padding: var(--space-4); border-radius: var(--radius-lg); }
+  .content-container { padding: 12px; }
+  .top-header { height: 54px; padding: 0 12px; gap: 8px; }
+  .card { padding: 14px 12px; border-radius: var(--radius-lg); }
 
   .mobile-nav-btn {
     padding: var(--space-1) 1px;
@@ -1328,7 +1328,7 @@ div[data-nextjs-dialog="true"] {
 }
 
 @media (max-width: 390px) {
-  .content-container { padding: 12px; }
+  .content-container { padding: 12px 10px; }
   .top-header { padding: 0 10px; }
   .header-location-pill {
     max-width: 120px;
@@ -1366,7 +1366,7 @@ div[data-nextjs-dialog="true"] {
 }
 
 @media (max-width: 360px) {
-  .content-container { padding: 12px 10px; }
+  .content-container { padding: 10px; }
   .card { padding: 12px 10px; }
   .header-location-pill {
     max-width: 95px;

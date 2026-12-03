@@ -561,7 +561,7 @@ export const PostBookPage: React.FC = () => {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, flex: 1, minWidth: 280 }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, flex: 1, minWidth: 'min(260px, 100%)' }}>
               {appwriteSaveState?.saved ? (
                 <CheckCircle2 size={36} color="#10b981" style={{ flexShrink: 0, marginTop: 2 }} />
               ) : (
@@ -772,7 +772,7 @@ export const PostBookPage: React.FC = () => {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+              <div className="postbook-form-grid-2">
                 <div>
                   <label
                     style={{
@@ -1311,7 +1311,7 @@ export const PostBookPage: React.FC = () => {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+              <div className="postbook-form-grid-2">
                 <div>
                   <label
                     style={{
@@ -1381,7 +1381,7 @@ export const PostBookPage: React.FC = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 'var(--space-3)' }}>
+              <div className="postbook-form-grid-1-2">
                 <div>
                   <label
                     style={{

@@ -37,6 +37,7 @@ export const DashboardPage: React.FC = () => {
 
       {/* Quick Companion Shortcuts & Unified Footer */}
       <footer
+        className="dashboard-footer-card"
         style={{
           display: 'flex',
           flexDirection: 'column',

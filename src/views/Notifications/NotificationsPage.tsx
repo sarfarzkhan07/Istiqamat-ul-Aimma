@@ -298,7 +298,7 @@ Azaan at exact prayer times.
               border: '1px solid var(--border-subtle)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flex: 1, minWidth: 220 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flex: '1 1 200px', minWidth: 'min(200px, 100%)' }}>
               <Volume2 size={18} style={{ color: 'var(--brand-primary)', flexShrink: 0 }} />
               <div style={{ flex: 1 }}>
                 <div className="flex-between" style={{ marginBottom: 4 }}>

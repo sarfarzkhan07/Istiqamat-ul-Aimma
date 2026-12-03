@@ -27,6 +27,7 @@ export const JumuahPage: React.FC = () => {
       {/* Surah Al-Kahf Featured Card (Reminder card & Mark as read button removed per specifications) */}
       <Card
         highlighted
+        className="jumuah-hero-card"
         style={{
           borderLeft: '4px solid var(--brand-gold)',
           display: 'flex',

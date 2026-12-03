@@ -389,6 +389,7 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
           return (
             <Card
               key={item.key}
+              className="qaza-prayer-row"
               style={{
                 display: 'flex',
                 alignItems: 'center',

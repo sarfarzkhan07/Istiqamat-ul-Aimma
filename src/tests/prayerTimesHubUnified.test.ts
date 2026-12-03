@@ -70,5 +70,8 @@ describe('Prayer Times, Namaz Tracker & Prayer History Unified Hub', () => {
     expect(cssContent).toContain('.pt-smart-card');
     expect(cssContent).toContain('.pt-smart-card.active');
     expect(cssContent).toContain('.pt-hub-tabs-container');
+    expect(cssContent).toContain('.pt-date-stepper-group');
+    expect(cssContent).toContain('.pt-toolbar-actions-group');
+    expect(cssContent).toContain('.pt-prayer-row-times');
   });
 });

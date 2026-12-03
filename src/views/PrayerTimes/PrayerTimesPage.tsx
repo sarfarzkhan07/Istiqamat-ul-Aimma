@@ -290,55 +290,38 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
       <Card
         className="pt-header-hero-card pt-hub-tabs-container"
         style={{
-          padding: '8px 10px',
+          padding: '10px 14px',
           background: 'var(--bg-card)',
           borderRadius: 'var(--radius-xl, 14px)',
           boxShadow: 'var(--neu-shadow-raised-sm)',
           display: 'flex',
           flexDirection: 'column',
-          gap: 6,
+          gap: 8,
           width: '100%',
           boxSizing: 'border-box',
           textAlign: 'left',
         }}
       >
-        {/* Compact Bar: 2 clean tight rows on mobile, 1 sleek row on desktop */}
-        <div
-          className="pt-toolbar-grid"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 6,
-            width: '100%',
-          }}
-        >
-          {/* Row 1: Madhhab selector + City Location (Page switcher moved to Sidebar Namaz dropdown) */}
-          <div
-            className="pt-toolbar-row-1"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 8,
-              width: '100%',
-            }}
-          >
+        {/* Compact Bar: clean multi-row layout on mobile, 1 sleek row on desktop */}
+        <div className="pt-toolbar-grid">
+          {/* Row 1: Madhhab selector + City Location */}
+          <div className="pt-toolbar-row-1">
             <select
               value={madhhab}
               onChange={(e) => setMadhhab(e.target.value as SunniMadhhab)}
               aria-label="Madhhab"
               className="pt-clean-select-dropdown"
               style={{
-                flex: '1 1 auto',
-                minWidth: 110,
-                maxWidth: 165,
-                height: 32,
-                padding: '0 8px',
+                flex: '1 1 120px',
+                minWidth: 0,
+                maxWidth: 185,
+                height: 34,
+                padding: '0 10px',
                 borderRadius: 10,
                 backgroundColor: 'var(--bg-surface-elevated)',
                 color: 'var(--text-primary)',
                 border: '1px solid var(--border-default)',
-                fontSize: '0.78rem',
+                fontSize: '0.80rem',
                 fontWeight: 600,
                 cursor: 'pointer',
                 outline: 'none',
@@ -360,9 +343,9 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 5,
-                height: 32,
-                padding: '0 10px',
-                fontSize: '0.78rem',
+                height: 34,
+                padding: '0 12px',
+                fontSize: '0.80rem',
                 fontWeight: 600,
                 borderRadius: 10,
                 border: '1px solid var(--border-default)',
@@ -371,12 +354,13 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
+                maxWidth: '58%',
                 boxShadow: 'var(--neu-shadow-raised-sm)',
                 transition: 'all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1)',
               }}
             >
               <MapPin size={13} style={{ color: 'var(--text-gold, #B8860B)', flexShrink: 0 }} />
-              <span style={{ maxWidth: 95, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {timetable.location.city || 'Mumbai'}
               </span>
               <ChevronDown size={11} style={{ opacity: 0.65, flexShrink: 0 }} />
@@ -384,51 +368,20 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
           </div>
 
           {/* Row 2: Date Stepper + Calendar + Auto GPS */}
-          <div
-            className="pt-toolbar-row-2"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 6,
-              width: '100%',
-            }}
-          >
+          <div className="pt-toolbar-row-2">
             {/* Date navigation */}
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flex: '1 1 auto', minWidth: 0 }}>
+            <div className="pt-date-stepper-group">
               <button
                 type="button"
                 className="btn-icon btn-icon-sm pt-date-nav-btn"
                 onClick={() => shiftDay(-1)}
                 aria-label="Previous day"
-                style={{ width: 32, height: 32, borderRadius: 10, padding: 0, flexShrink: 0 }}
+                style={{ width: 34, height: 34, borderRadius: 10, padding: 0, flexShrink: 0 }}
               >
                 <ChevronLeft size={16} />
               </button>
 
-              <div
-                style={{
-                  fontSize: '0.80rem',
-                  fontWeight: 700,
-                  color: 'var(--text-primary)',
-                  height: 32,
-                  padding: '0 12px',
-                  borderRadius: 10,
-                  backgroundColor: 'var(--bg-surface-elevated)',
-                  border: '1px solid var(--border-default)',
-                  boxShadow: 'var(--neu-shadow-inset-sm)',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  textAlign: 'center',
-                  flex: '1 1 auto',
-                  minWidth: 0,
-                  boxSizing: 'border-box',
-                }}
-              >
+              <div className="pt-date-display-pill">
                 {formattedShortDate}
               </div>
 
@@ -437,7 +390,7 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
                   type="button"
                   onClick={() => setSelectedDate(new Date())}
                   className="btn btn-outline btn-sm pt-date-nav-today-btn"
-                  style={{ height: 32, padding: '0 10px', fontSize: '0.74rem', borderRadius: 10, flexShrink: 0 }}
+                  style={{ height: 34, padding: '0 10px', fontSize: '0.75rem', borderRadius: 10, flexShrink: 0 }}
                 >
                   Today
                 </button>
@@ -448,59 +401,61 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
                 className="btn-icon btn-icon-sm pt-date-nav-btn"
                 onClick={() => shiftDay(1)}
                 aria-label="Next day"
-                style={{ width: 32, height: 32, borderRadius: 10, padding: 0, flexShrink: 0 }}
+                style={{ width: 34, height: 34, borderRadius: 10, padding: 0, flexShrink: 0 }}
               >
                 <ChevronRight size={16} />
               </button>
             </div>
 
-            {/* Calendar toggle button */}
-            <button
-              type="button"
-              onClick={() => setIsCalendarOpen((p) => !p)}
-              className={`btn btn-sm ${isCalendarOpen ? 'btn-primary' : 'btn-outline'}`}
-              style={{ height: 32, padding: '0 12px', fontSize: '0.76rem', gap: 6, borderRadius: 10, flexShrink: 0, display: 'inline-flex', alignItems: 'center' }}
-              aria-expanded={isCalendarOpen}
-              aria-label="Toggle calendar"
-            >
-              <CalendarIcon size={14} />
-              <span>Calendar</span>
-            </button>
+            <div className="pt-toolbar-actions-group">
+              {/* Calendar toggle button */}
+              <button
+                type="button"
+                onClick={() => setIsCalendarOpen((p) => !p)}
+                className={`btn btn-sm ${isCalendarOpen ? 'btn-primary' : 'btn-outline'}`}
+                style={{ height: 34, padding: '0 12px', fontSize: '0.78rem', gap: 6, borderRadius: 10, flexShrink: 0, display: 'inline-flex', alignItems: 'center' }}
+                aria-expanded={isCalendarOpen}
+                aria-label="Toggle calendar"
+              >
+                <CalendarIcon size={14} />
+                <span>Calendar</span>
+              </button>
 
-            {/* Auto GPS pill */}
-            <button
-              type="button"
-              className="pt-hero-gps-pill-btn"
-              onClick={handleAutoGps}
-              disabled={isDetectingLocation}
-              aria-label="Detect my location"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                height: 32,
-                padding: '0 12px',
-                fontSize: '0.76rem',
-                fontWeight: 600,
-                borderRadius: 10,
-                background: 'rgba(16, 185, 129, 0.12)',
-                border: '1px solid rgba(16, 185, 129, 0.3)',
-                color: '#10B981',
-                cursor: isDetectingLocation ? 'progress' : 'pointer',
-                opacity: isDetectingLocation ? 0.7 : 1,
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-                boxShadow: 'var(--neu-shadow-raised-sm)',
-                transition: 'all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1)',
-              }}
-            >
-              {isDetectingLocation ? (
-                <RefreshCw size={12} className="animate-spin" />
-              ) : (
-                <MapPin size={12} />
-              )}
-              <span>{isDetectingLocation ? '...' : 'Auto GPS'}</span>
-            </button>
+              {/* Auto GPS pill */}
+              <button
+                type="button"
+                className="pt-hero-gps-pill-btn"
+                onClick={handleAutoGps}
+                disabled={isDetectingLocation}
+                aria-label="Detect my location"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  height: 34,
+                  padding: '0 12px',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  borderRadius: 10,
+                  background: 'rgba(16, 185, 129, 0.12)',
+                  border: '1px solid rgba(16, 185, 129, 0.3)',
+                  color: '#10B981',
+                  cursor: isDetectingLocation ? 'progress' : 'pointer',
+                  opacity: isDetectingLocation ? 0.7 : 1,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                  boxShadow: 'var(--neu-shadow-raised-sm)',
+                  transition: 'all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1)',
+                }}
+              >
+                {isDetectingLocation ? (
+                  <RefreshCw size={12} className="animate-spin" />
+                ) : (
+                  <MapPin size={12} />
+                )}
+                <span>{isDetectingLocation ? '...' : 'Auto GPS'}</span>
+              </button>
+            </div>
           </div>
         </div>
       </Card>
@@ -609,6 +564,7 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
 
             {/* Middle Row: Left (Prayer Name & Window) • Right (Time Remaining Countdown) */}
             <div
+              className="pt-hero-main-row"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -665,6 +621,7 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
 
               {/* Main Countdown Time remaining positioned cleanly to the right side */}
               <div
+                className="pt-hero-countdown-box"
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
@@ -675,6 +632,7 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
                   backgroundColor: 'rgba(0, 0, 0, 0.40)',
                   boxShadow: 'inset 2px 2px 8px rgba(0,0,0,0.45)',
                   whiteSpace: 'nowrap',
+                  boxSizing: 'border-box',
                 }}
               >
                 <div
@@ -784,21 +742,15 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
                     key={pKey}
                     className={`pt-prayer-row ${isCurrent ? 'is-current-active' : ''}`}
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '14px 18px',
                       borderRadius: 'var(--radius-xl, 16px)',
                       backgroundColor: isCurrent ? 'rgba(212, 175, 55, 0.08)' : 'var(--bg-card)',
                       border: isCurrent ? '1.5px solid #D4AF37' : '1px solid var(--border-default)',
                       boxShadow: isCurrent
                         ? '0 4px 14px -2px rgba(212, 175, 55, 0.22), var(--neu-shadow-raised-sm)'
                         : 'var(--neu-shadow-raised-sm)',
-                      flexWrap: 'wrap',
-                      gap: 12,
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 160 }}>
+                    <div className="pt-prayer-row-info">
                       <div
                         style={{
                           width: 38,
@@ -852,16 +804,7 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
                       </div>
                     </div>
 
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 20,
-                        flex: 1,
-                        justifyContent: 'center',
-                        minWidth: 180,
-                      }}
-                    >
+                    <div className="pt-prayer-row-times">
                       <div style={{ textAlign: 'center' }}>
                         <div
                           style={{
@@ -914,14 +857,7 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
                       </div>
                     </div>
 
-                    <div
-                      style={{
-                        minWidth: 120,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'flex-end',
-                      }}
-                    >
+                    <div className="pt-prayer-row-action">
                       <button
                         type="button"
                         onClick={() =>
@@ -1051,7 +987,7 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                         <div style={{ textAlign: 'right' }}>
                           <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginRight: 6 }}>
                             Start

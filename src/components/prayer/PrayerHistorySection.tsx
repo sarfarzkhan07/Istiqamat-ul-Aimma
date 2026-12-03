@@ -660,7 +660,7 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 12 }}>
+          <div className="history-streak-deciles-grid">
             {[
               { day: 10, label: '10 Days', subtitle: 'First Decile' },
               { day: 20, label: '20 Days', subtitle: 'Halfway Mark' },
