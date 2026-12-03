@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient, SESSION_COOKIE_NAME } from '@/lib/appwrite-server';
+import { sanitizeAuthErrorMessage } from '@/lib/authError';
 
 export async function POST(req: NextRequest) {
   const { email, password } = await req.json();
@@ -20,7 +21,7 @@ export async function POST(req: NextRequest) {
       console.error('[login] CRITICAL: session.secret empty. API key missing sessions.write scope.');
       return NextResponse.json(
         {
-          error: 'Appwrite returned empty session secret. Add sessions.write scope to APPWRITE_API_KEY.',
+          error: 'Unable to complete sign in right now. Please try again shortly.',
           type: 'empty_secret',
         },
         { status: 500 }
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error('[login] error:', err?.type, err?.code, err?.message);
     return NextResponse.json(
-      { error: err?.message || 'Login failed', type: err?.type },
+      { error: sanitizeAuthErrorMessage(err, 'Login failed. Please check your credentials and try again.'), type: err?.type },
       { status: err?.code || 401 }
     );
   }

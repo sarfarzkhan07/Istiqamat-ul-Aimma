@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSessionClient, SESSION_COOKIE_NAME } from '@/lib/appwrite-server';
+import { sanitizeAuthErrorMessage } from '@/lib/authError';
 
 export async function PATCH(req: NextRequest) {
   const secret = req.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -21,7 +22,7 @@ export async function PATCH(req: NextRequest) {
   } catch (err: any) {
     console.error('[change-password] error:', err?.type, err?.code, err?.message);
     return NextResponse.json(
-      { error: err?.message || 'Failed', type: err?.type },
+      { error: sanitizeAuthErrorMessage(err, 'Failed to change password.'), type: err?.type },
       { status: err?.code || 400 }
     );
   }

@@ -6,6 +6,7 @@ import {
   SESSION_COOKIE_NAME,
   upsertServerUserDocument,
 } from '@/lib/appwrite-server';
+import { sanitizeAuthErrorMessage } from '@/lib/authError';
 import { calculateQazaBacklogFromBirthdate } from '@/utils/qazaCalculator';
 import {
   APPWRITE_DATABASE_ID,
@@ -60,9 +61,10 @@ export async function POST(req: NextRequest) {
     console.log('[register] session.secret length:', session.secret?.length);
 
     if (!session.secret) {
+      console.error('[register] CRITICAL: session.secret empty. API key missing sessions.write scope.');
       return NextResponse.json(
         {
-          error: 'Account created but empty session secret. Add sessions.write scope to APPWRITE_API_KEY.',
+          error: 'Account created, please try signing in.',
           type: 'empty_secret',
         },
         { status: 500 }
@@ -192,7 +194,7 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error('[register] error:', err?.type, err?.code, err?.message);
     return NextResponse.json(
-      { error: err?.message || 'Registration failed', type: err?.type },
+      { error: sanitizeAuthErrorMessage(err, 'Registration failed. Please check your details and try again.'), type: err?.type },
       { status: err?.code || 400 }
     );
   }

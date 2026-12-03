@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuthStore, MASTER_ADMIN_EMAIL } from '../../stores/useAuthStore';
 import { fetchUserTrackerFromAppwrite, fetchUserTasbeehFromAppwrite } from '../../services/appwriteSyncService';
 import {
@@ -102,19 +103,19 @@ export const AuthModal: React.FC = () => {
 
   const isMasterAttempt = email.toLowerCase().trim() === MASTER_ADMIN_EMAIL.toLowerCase().trim();
 
-  return (
+  const modalContent = (
     <div
       className="modal-overlay"
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.65)',
+        backgroundColor: 'rgba(0, 0, 0, 0.55)',
         backdropFilter: 'blur(5px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 9999,
-        padding: '16px',
+        padding: '12px',
         animation: 'fadeIn 0.2s ease',
       }}
       onClick={closeAuthModal}
@@ -123,12 +124,12 @@ export const AuthModal: React.FC = () => {
         className="auth-modal-dialog"
         style={{
           width: '100%',
-          maxWidth: 440,
-          maxHeight: '92vh',
+          maxWidth: 420,
+          maxHeight: '92dvh',
           overflowY: 'auto',
-          backgroundColor: 'var(--bg-card, #14231b)',
+          backgroundColor: 'var(--bg-card, #EAF0EB)',
           borderRadius: 22,
-          padding: '24px 22px',
+          padding: '22px 20px',
           boxShadow: '0 20px 40px -10px rgba(0, 0, 0, 0.32), 0 2px 8px rgba(0, 0, 0, 0.06)',
           border: '1px solid var(--border-default, rgba(30, 58, 47, 0.12))',
           position: 'relative',
@@ -172,13 +173,13 @@ export const AuthModal: React.FC = () => {
           >
             {isMasterAttempt ? <ShieldCheck size={24} style={{ color: 'var(--brand-gold, #D4AF37)' }} /> : <User size={24} />}
           </div>
-          <h3 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 6px', color: 'var(--text-primary)' }}>
-            {authModalMode === 'login' ? 'Sign In to Islamic Prayer' : 'Create an Account'}
+          <h3 style={{ fontSize: '1.22rem', fontWeight: 700, margin: '0 0 6px', color: 'var(--text-primary)' }}>
+            {authModalMode === 'login' ? 'Sign In' : 'Create Account'}
           </h3>
           <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0 }}>
             {authModalMode === 'login'
-              ? 'Restore and sync your Namaz progress, streaks & Qaza across all devices.'
-              : 'Join to save your prayer records & manage your personal spiritual journey.'}
+              ? 'Sync your Namaz, Qaza & streaks across devices.'
+              : 'Save your Namaz & Qaza progress.'}
           </p>
         </div>
 
@@ -190,14 +191,14 @@ export const AuthModal: React.FC = () => {
               alignItems: 'center',
               justifyContent: 'center',
               gap: 8,
-              backgroundColor: 'rgba(212, 175, 55, 0.12)',
-              border: '1px solid rgba(212, 175, 55, 0.4)',
-              color: '#D4AF37',
+              backgroundColor: 'rgba(197, 160, 89, 0.14)',
+              border: '1px solid rgba(197, 160, 89, 0.40)',
+              color: 'var(--text-gold, #8C6A2A)',
               padding: '10px 14px',
               borderRadius: 12,
-              fontSize: '0.82rem',
+              fontSize: '0.80rem',
               fontWeight: 700,
-              marginBottom: 18,
+              marginBottom: 16,
               textAlign: 'center',
             }}
           >
@@ -399,9 +400,9 @@ export const AuthModal: React.FC = () => {
                     style={{
                       padding: '8px 10px',
                       borderRadius: 10,
-                      border: gender === 'female' ? '2px solid var(--brand-gold, #D4AF37)' : '1px solid var(--border-subtle)',
-                      backgroundColor: gender === 'female' ? 'rgba(212, 175, 55, 0.14)' : 'var(--bg-surface)',
-                      color: gender === 'female' ? 'var(--brand-gold, #D4AF37)' : 'var(--text-secondary)',
+                      border: gender === 'female' ? '2px solid var(--brand-gold, #C5A059)' : '1px solid var(--border-default, rgba(30, 58, 47, 0.12))',
+                      backgroundColor: gender === 'female' ? 'rgba(197, 160, 89, 0.16)' : 'var(--bg-surface)',
+                      color: gender === 'female' ? 'var(--text-gold, #8C6A2A)' : 'var(--text-secondary)',
                       cursor: 'pointer',
                       fontWeight: 700,
                       fontSize: '0.76rem',
@@ -422,9 +423,9 @@ export const AuthModal: React.FC = () => {
                     style={{
                       padding: '8px 10px',
                       borderRadius: 10,
-                      border: gender === 'male' ? '2px solid var(--brand-gold, #D4AF37)' : '1px solid var(--border-subtle)',
-                      backgroundColor: gender === 'male' ? 'rgba(212, 175, 55, 0.14)' : 'var(--bg-surface)',
-                      color: gender === 'male' ? 'var(--brand-gold, #D4AF37)' : 'var(--text-secondary)',
+                      border: gender === 'male' ? '2px solid var(--brand-gold, #C5A059)' : '1px solid var(--border-default, rgba(30, 58, 47, 0.12))',
+                      backgroundColor: gender === 'male' ? 'rgba(197, 160, 89, 0.16)' : 'var(--bg-surface)',
+                      color: gender === 'male' ? 'var(--text-gold, #8C6A2A)' : 'var(--text-secondary)',
                       cursor: 'pointer',
                       fontWeight: 700,
                       fontSize: '0.76rem',
@@ -453,7 +454,7 @@ export const AuthModal: React.FC = () => {
                   }}
                 >
                   Bulugh: <strong style={{ color: 'var(--text-primary)' }}>{registerCalcPreview.bulughDate}</strong> ({balighAge} yrs) •{' '}
-                  <strong style={{ color: 'var(--brand-gold, #D4AF37)' }}>{registerCalcPreview.elapsedDays.toLocaleString()} days</strong> ({registerCalcPreview.totalPrayers.toLocaleString()} Qaza prayers initialized on save)
+                  <strong style={{ color: 'var(--text-gold, #8C6A2A)' }}>{registerCalcPreview.totalPrayers.toLocaleString()} Qaza prayers</strong>
                 </div>
               )}
             </>
@@ -491,18 +492,18 @@ export const AuthModal: React.FC = () => {
             <div
               style={{
                 padding: '8px 12px',
-                backgroundColor: 'rgba(212, 175, 55, 0.12)',
-                border: '1px solid rgba(212, 175, 55, 0.3)',
+                backgroundColor: 'rgba(197, 160, 89, 0.12)',
+                border: '1px solid rgba(197, 160, 89, 0.35)',
                 borderRadius: 10,
                 fontSize: '0.74rem',
-                color: 'var(--brand-gold, #D4AF37)',
+                color: 'var(--text-gold, #8C6A2A)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 6,
               }}
             >
               <ShieldCheck size={14} />
-              <span>Logging in with Master Admin address. Library publishing & deletion unlocked!</span>
+              <span>Admin account detected.</span>
             </div>
           )}
 
@@ -537,13 +538,9 @@ export const AuthModal: React.FC = () => {
             )}
           </button>
         </form>
-
-        <div style={{ textAlign: 'center', marginTop: 16 }}>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            Data is securely stored in Appwrite Cloud. Guest usage is always preserved locally.
-          </span>
-        </div>
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { Models } from 'appwrite';
 import { calculateQazaBacklogFromBirthdate } from '../utils/qazaCalculator';
 import { normalizeGenderAndBalighAge } from '../utils/qazaProfile';
+import { sanitizeAuthErrorMessage } from '../lib/authError';
 
 export const MASTER_ADMIN_EMAIL =
   (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_MASTER_ADMIN_EMAIL) ||
@@ -255,10 +256,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        const msg =
-          body?.type === 'user_invalid_credentials'
-            ? 'Invalid email or password.'
-            : body?.error || 'Login failed.';
+        const msg = sanitizeAuthErrorMessage(
+          { type: body?.type, message: body?.error },
+          'Login failed.'
+        );
         set({ error: msg, isLoading: false });
         return false;
       }
@@ -336,15 +337,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       const regBody = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (regBody?.type === 'user_password_pwned') {
-          set({ error: 'This password has appeared in a data breach. Please choose a different one.', isLoading: false });
-          return false;
-        }
-        if (regBody?.type === 'user_already_exists') {
-          set({ error: 'An account with this email already exists.', isLoading: false });
-          return false;
-        }
-        set({ error: regBody?.error || 'Registration failed.', isLoading: false });
+        const msg = sanitizeAuthErrorMessage(
+          { type: regBody?.type, message: regBody?.error },
+          'Registration failed.'
+        );
+        set({ error: msg, isLoading: false });
         return false;
       }
 
@@ -554,15 +551,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        if (body?.type === 'user_password_pwned') {
-          set({ changePasswordError: 'This password has appeared in a data breach. Please choose a different one.' });
-          return false;
-        }
-        if (body?.type === 'user_invalid_credentials' || res.status === 401) {
-          set({ changePasswordError: 'Current password is incorrect.' });
-          return false;
-        }
-        set({ changePasswordError: body?.error || 'Failed to change password.' });
+        const msg =
+          res.status === 401
+            ? 'Current password is incorrect.'
+            : sanitizeAuthErrorMessage({ type: body?.type, message: body?.error }, 'Failed to change password.');
+        set({ changePasswordError: msg });
         return false;
       }
       set({ changePasswordSuccess: 'Password updated successfully.' });
@@ -585,7 +578,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        set({ error: body?.error || 'Recovery email failed.', isLoading: false });
+        set({
+          error: sanitizeAuthErrorMessage({ type: body?.type, message: body?.error }, 'Recovery email failed.'),
+          isLoading: false,
+        });
         return false;
       }
       set({ isLoading: false, authToastMessage: 'Recovery email sent. Check your inbox.' });
@@ -607,11 +603,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        if (body?.type === 'user_password_pwned') {
-          set({ error: 'This password has appeared in a data breach. Please choose a different one.', isLoading: false });
-          return false;
-        }
-        set({ error: body?.error || 'Password reset failed.', isLoading: false });
+        set({
+          error: sanitizeAuthErrorMessage({ type: body?.type, message: body?.error }, 'Password reset failed.'),
+          isLoading: false,
+        });
         return false;
       }
       set({ isLoading: false, authToastMessage: 'Password reset. You can now sign in.' });

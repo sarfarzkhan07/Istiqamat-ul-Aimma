@@ -187,7 +187,7 @@ const pageStyle: React.CSSProperties = {
   alignItems: 'center',
   justifyContent: 'center',
   padding: 24,
-  backgroundColor: 'var(--bg-page, #0d1a14)',
+  backgroundColor: 'var(--bg-app, #EAF0EB)',
 };
 
 const cardStyle: React.CSSProperties = {
@@ -195,6 +195,6 @@ const cardStyle: React.CSSProperties = {
   width: '100%',
   padding: '32px 28px',
   borderRadius: 20,
-  backgroundColor: 'var(--bg-card, #14231b)',
+  backgroundColor: 'var(--bg-card, #EAF0EB)',
   border: '1px solid var(--border-default, rgba(30,58,47,0.15))',
 };

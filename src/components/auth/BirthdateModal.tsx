@@ -99,7 +99,7 @@ export const BirthdateModal: React.FC = () => {
         style={{
           width: '100%',
           maxWidth: 440,
-          backgroundColor: 'var(--bg-card, #14231b)',
+          backgroundColor: 'var(--bg-card, #EAF0EB)',
           borderRadius: 22,
           padding: '28px 24px',
           boxShadow: '0 20px 45px -10px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.08)',

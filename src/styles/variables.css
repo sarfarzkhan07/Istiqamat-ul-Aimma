@@ -137,6 +137,51 @@
 }
 
 /* ==========================================================================
+   LIGHT THEME (Default — Neumorphic 3D Soft Mist & Sage Sanctuary)
+   ========================================================================== */
+:root,
+html[data-theme="light"] {
+  --bg-app: #EAF0EB;
+  --bg-surface: #EAF0EB;
+  --bg-surface-elevated: #F0F5F0;
+  --bg-surface-hover: #E3E9E3;
+  --bg-card: #EAF0EB;
+  --bg-card-hover: #EAF0EB;
+  --bg-glass: rgba(234, 240, 235, 0.92);
+
+  /* Borders eliminated on cards for authentic Neumorphism */
+  --border-subtle: transparent;
+  --border-default: rgba(30, 58, 47, 0.06);
+  --border-strong: rgba(30, 58, 47, 0.15);
+  --border-highlight: rgba(197, 160, 89, 0.40);
+
+  --text-primary: #182C22;
+  --text-secondary: #4A6356;
+  --text-muted: #6E877B;
+  --text-accent: #1E3A2F;
+  --text-gold: #B8860B;
+  --text-inverse: #ffffff;
+
+  /* Neumorphic 3D Dual-Direction Soft Shadows (Clean, subtle, zero blinding white halo) */
+  --neu-shadow-raised: 0 3px 10px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --neu-shadow-raised-sm: 0 2px 5px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --neu-shadow-raised-lg: 0 8px 20px rgba(0, 0, 0, 0.07), 0 2px 4px rgba(0, 0, 0, 0.03);
+  --neu-shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.04);
+  --neu-shadow-inset-sm: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+  --neu-shadow-hover: 0 5px 14px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.02);
+  --neu-shadow-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+
+  --shadow-sm: var(--neu-shadow-raised-sm);
+  --shadow-md: var(--neu-shadow-raised);
+  --shadow-lg: var(--neu-shadow-raised-lg);
+  --shadow-xl: var(--neu-shadow-raised-lg);
+  --shadow-glow: 0 0 16px rgba(30, 58, 47, 0.06);
+  --shadow-gold-glow: 0 0 16px rgba(197, 160, 89, 0.10);
+
+  --backdrop-blur: blur(12px);
+}
+
+/* ==========================================================================
    DARK THEME (Neumorphic 3D Botanical Sanctuary)
    ========================================================================== */
 html[data-theme="dark"] {
@@ -188,50 +233,6 @@ html[data-theme="dark"] {
   --shadow-xl: var(--neu-shadow-raised-lg);
   --shadow-glow: 0 0 16px rgba(30, 58, 47, 0.25);
   --shadow-gold-glow: 0 0 16px rgba(197, 160, 89, 0.20);
-
-  --backdrop-blur: blur(12px);
-}
-
-/* ==========================================================================
-   LIGHT THEME (Neumorphic 3D Soft Mist & Sage Sanctuary)
-   ========================================================================== */
-html[data-theme="light"] {
-  --bg-app: #EAF0EB;
-  --bg-surface: #EAF0EB;
-  --bg-surface-elevated: #F0F5F0;
-  --bg-surface-hover: #E3E9E3;
-  --bg-card: #EAF0EB;
-  --bg-card-hover: #EAF0EB;
-  --bg-glass: rgba(234, 240, 235, 0.92);
-
-  /* Borders eliminated on cards for authentic Neumorphism */
-  --border-subtle: transparent;
-  --border-default: rgba(30, 58, 47, 0.06);
-  --border-strong: rgba(30, 58, 47, 0.15);
-  --border-highlight: rgba(197, 160, 89, 0.40);
-
-  --text-primary: #182C22;
-  --text-secondary: #4A6356;
-  --text-muted: #6E877B;
-  --text-accent: #1E3A2F;
-  --text-gold: #B8860B;
-  --text-inverse: #ffffff;
-
-  /* Neumorphic 3D Dual-Direction Soft Shadows (Clean, subtle, zero blinding white halo) */
-  --neu-shadow-raised: 0 3px 10px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
-  --neu-shadow-raised-sm: 0 2px 5px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
-  --neu-shadow-raised-lg: 0 8px 20px rgba(0, 0, 0, 0.07), 0 2px 4px rgba(0, 0, 0, 0.03);
-  --neu-shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.04);
-  --neu-shadow-inset-sm: inset 0 1px 2px rgba(0, 0, 0, 0.03);
-  --neu-shadow-hover: 0 5px 14px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.02);
-  --neu-shadow-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.06);
-
-  --shadow-sm: var(--neu-shadow-raised-sm);
-  --shadow-md: var(--neu-shadow-raised);
-  --shadow-lg: var(--neu-shadow-raised-lg);
-  --shadow-xl: var(--neu-shadow-raised-lg);
-  --shadow-glow: 0 0 16px rgba(30, 58, 47, 0.06);
-  --shadow-gold-glow: 0 0 16px rgba(197, 160, 89, 0.10);
 
   --backdrop-blur: blur(12px);
 }

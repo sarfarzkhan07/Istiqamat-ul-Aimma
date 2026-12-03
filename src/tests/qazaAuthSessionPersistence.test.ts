@@ -243,7 +243,8 @@ describe('Qaza Namaz Session & Registration Database Persistence', () => {
     expect(authModalCode).toContain('calculateQazaBacklogFromBirthdate');
 
     // QazaTrackerSection prompts login/register for guests before DOB entry
-    expect(qazaSectionCode).toContain('Login or Register to Calculate Qaza Backlog');
+    expect(qazaSectionCode).toContain('Sign In to Track Qaza Namaz');
+    expect(qazaSectionCode).not.toContain('PPWRITE_API_KEYz');
     expect(qazaSectionCode).toContain('openLoginModal');
     expect(qazaSectionCode).toContain('openRegisterModal');
     expect(qazaSectionCode).toContain('requireAuth(() => openBirthdateModal()');

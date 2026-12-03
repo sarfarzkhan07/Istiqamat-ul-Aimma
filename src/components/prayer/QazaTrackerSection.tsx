@@ -147,38 +147,39 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '12px 18px',
+            padding: '14px 16px',
             borderRadius: 14,
-            backgroundColor: 'rgba(212, 175, 55, 0.12)',
-            border: '1px solid rgba(212, 175, 55, 0.35)',
+            backgroundColor: 'rgba(197, 160, 89, 0.12)',
+            border: '1px solid rgba(197, 160, 89, 0.35)',
             flexWrap: 'wrap',
-            gap: 10,
+            gap: 12,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Calendar size={18} style={{ color: '#D4AF37', flexShrink: 0 }} />
-            <div>
-              <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                Login or Register to Calculate Qaza Namaz
-              </div>PPWRITE_API_KEYz
-              <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                Sign in or create an account with your birthdate and gender to calculate obligatory prayers since Baligh (Female: 8 yrs / Male: 15 yrs).
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flex: '1 1 220px', minWidth: 0 }}>
+            <Calendar size={18} style={{ color: 'var(--brand-gold, #C5A059)', flexShrink: 0, marginTop: 2 }} />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.3 }}>
+                Sign In to Track Qaza Namaz
+              </div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.4 }}>
+                Calculate missed prayers from Baligh (Female: 8 yrs / Male: 15 yrs).
               </div>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <button
               type="button"
-              onClick={() => openLoginModal('Please login or register to calculate and save your Qaza backlog from Date of Birth.')}
+              onClick={() => openLoginModal('Sign in or register to calculate and save your Qaza Namaz.')}
               className="btn btn-sm"
               style={{
-                backgroundColor: '#D4AF37',
+                backgroundColor: 'var(--brand-gold, #C5A059)',
                 color: '#0A1712',
                 fontWeight: 700,
-                padding: '6px 14px',
-                borderRadius: 8,
+                padding: '7px 14px',
+                borderRadius: 9,
                 border: 'none',
                 cursor: 'pointer',
+                whiteSpace: 'nowrap',
               }}
             >
               Sign In
@@ -189,9 +190,10 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
               className="btn btn-outline btn-sm"
               style={{
                 fontWeight: 700,
-                padding: '6px 14px',
-                borderRadius: 8,
+                padding: '7px 14px',
+                borderRadius: 9,
                 cursor: 'pointer',
+                whiteSpace: 'nowrap',
               }}
             >
               Register

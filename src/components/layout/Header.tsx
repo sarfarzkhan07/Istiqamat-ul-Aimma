@@ -188,7 +188,7 @@ export const Header: React.FC = () => {
                     width: 220,
                     padding: 12,
                     borderRadius: 16,
-                    backgroundColor: 'var(--bg-card, #14231b)',
+                    backgroundColor: 'var(--bg-card, #EAF0EB)',
                     boxShadow: '0 12px 30px rgba(0, 0, 0, 0.45)',
                     zIndex: 1000,
                     border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.1))',

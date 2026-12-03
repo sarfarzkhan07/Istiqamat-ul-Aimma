@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/appwrite-server';
+import { sanitizeAuthErrorMessage } from '@/lib/authError';
 
 export async function POST(req: NextRequest) {
   const { email, url } = await req.json();
@@ -13,7 +14,7 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error('[recovery POST] error:', err?.type, err?.code, err?.message);
     return NextResponse.json(
-      { error: err?.message || 'Recovery failed', type: err?.type },
+      { error: sanitizeAuthErrorMessage(err, 'Unable to send recovery email right now.'), type: err?.type },
       { status: err?.code || 400 }
     );
   }
@@ -31,7 +32,7 @@ export async function PUT(req: NextRequest) {
   } catch (err: any) {
     console.error('[recovery PUT] error:', err?.type, err?.code, err?.message);
     return NextResponse.json(
-      { error: err?.message || 'Reset failed', type: err?.type },
+      { error: sanitizeAuthErrorMessage(err, 'Unable to reset password right now.'), type: err?.type },
       { status: err?.code || 400 }
     );
   }
