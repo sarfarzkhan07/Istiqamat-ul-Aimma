@@ -2,28 +2,19 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import '../styles/main.css';
 
+const SITE_URL = 'https://istiqamat-ul-aimma.vercel.app';
+const TITLE = 'Istiqamat ul Aimma: Prayer Times & Quran'; // 40 chars
+const DESC =
+  'Islamic web app with accurate prayer times, Quran recitation, Hadith and Fiqh library, Qibla compass and Hijri calendar. Guided by the Four Imams.'; // 146 chars
+
 export const metadata: Metadata = {
-  title: 'Istiqamat ul Aimma | Guided by the Four Imams, refined for a disciplined life',
-  description: 'Istiqamat ul Aimma - Guided by the Four Imams, refined for a disciplined life. Complete authentic Islamic web application with high-precision prayer times, Quran recitation, multi-volume Hadith & Fiqh library, Qibla compass, and Islamic tools.',
-  keywords: [
-    'Istiqamat ul Aimma',
-    'Guided by the Four Imams',
-    'Islamic Prayer',
-    'Namaz Tracker',
-    'Noble Quran',
-    'Kanzul Iman',
-    'Hadith Library',
-    'Sahih Bukhari',
-    'Sahih Muslim',
-    'Fatawa-e-Razviya',
-    'Bahar-e-Shariat',
-    'Sunan Abu Dawood',
-    'Jami at-Tirmidhi',
-    'Qibla Compass',
-    'Hijri Calendar',
-    'Ramadan Times',
-    'Islamic Azkar',
-  ],
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESC,
+  alternates: { canonical: '/' },
+  verification: {
+    google: 'G4muWwNw7pOZyAVrl-8HsKE9Za8Tr3SGforNTTiLZ5g',
+  },
   authors: [{ name: 'Istiqamat ul Aimma Team' }],
   manifest: '/manifest.json',
   icons: {
@@ -32,16 +23,17 @@ export const metadata: Metadata = {
     apple: '/favicon.svg',
   },
   openGraph: {
-    title: 'Istiqamat ul Aimma | Guided by the Four Imams, refined for a disciplined life',
-    description: 'Guided by the Four Imams, refined for a disciplined life. High-precision prayer times, Quran recitation, multi-volume authentic Hadith & Fiqh library, and Islamic tools.',
+    title: TITLE,
+    description: DESC,
+    url: SITE_URL,
     siteName: 'Istiqamat ul Aimma',
     locale: 'en_US',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Istiqamat ul Aimma | Guided by the Four Imams, refined for a disciplined life',
-    description: 'Guided by the Four Imams, refined for a disciplined life. High-precision prayer times, Quran recitation, multi-volume authentic Hadith & Fiqh library, and Islamic tools.',
+    title: TITLE,
+    description: DESC,
   },
 };
 
@@ -52,6 +44,17 @@ export const viewport: Viewport = {
   themeColor: '#EAF0EB',
 };
 
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'Istiqamat ul Aimma',
+  url: SITE_URL,
+  description: DESC,
+  applicationCategory: 'LifestyleApplication',
+  operatingSystem: 'Any',
+  inLanguage: 'en',
+};
+
 export default function RootLayout({
   children,
 }: {
@@ -60,16 +63,17 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
-        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <script
           dangerouslySetInnerHTML={{
             __html: `try{var t=localStorage.getItem('islamic_prayer_theme');document.documentElement.setAttribute('data-theme',(t==='dark'||t==='light')?t:'light');}catch(e){}`,
           }}
         />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
       </head>
-      <body suppressHydrationWarning>
-        {children}
-      </body>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }
