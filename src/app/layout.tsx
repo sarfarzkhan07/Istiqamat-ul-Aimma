@@ -3,9 +3,9 @@ import './globals.css';
 import '../styles/main.css';
 
 const SITE_URL = 'https://istiqamat-ul-aimma.vercel.app';
-const TITLE = 'Istiqamat ul Aimma: Prayer Times & Quran'; // 40 chars
+const TITLE = 'Istiqamat ul Aimma: Prayer Times & Quran';
 const DESC =
-  'Islamic web app with accurate prayer times, Quran recitation, Hadith and Fiqh library, Qibla compass and Hijri calendar. Guided by the Four Imams.'; // 146 chars
+  'Islamic web app with accurate prayer times, Quran recitation, Hadith and Fiqh library, Qibla compass and Hijri calendar. Guided by the Four Imams.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
