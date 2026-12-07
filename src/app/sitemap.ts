@@ -1,10 +1,13 @@
 import type { MetadataRoute } from 'next';
 
+const BASE = 'https://istiqamat-ul-aimma.vercel.app';
+
+// Har batch ke baad yahan naye paths add karte jayenge
+const routes = ['', '/prayer-times', '/quran', '/library'];
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    {
-      url: 'https://istiqamat-ul-aimma.vercel.app',
-      lastModified: new Date(),
-    },
-  ];
+  return routes.map((r) => ({
+    url: `${BASE}${r}`,
+    lastModified: new Date(),
+  }));
 }
