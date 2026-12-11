@@ -258,14 +258,16 @@ export async function fetchUserTrackerFromAppwrite(): Promise<boolean> {
         }
       }
 
-      useTrackerStore.setState((prev) => ({
-        recordsByDate: { ...prev.recordsByDate, ...recordsByDate },
-        safarQazaByDate: { ...prev.safarQazaByDate, ...safarQazaByDate },
-      }));
+      useTrackerStore.setState({
+        recordsByDate,
+        safarQazaByDate,
+      });
     } else {
       useTrackerStore.setState({
         recordsByDate: {},
         safarQazaByDate: {},
+        qazaCompletionsByDate: {},
+        qazaLogs: [],
       });
     }
 
@@ -279,11 +281,11 @@ export async function fetchUserTrackerFromAppwrite(): Promise<boolean> {
           dailyTarget: 3,
           totalCompleted: 0,
         };
-        useTrackerStore.getState().setQazaCounts(initializedSummary);
-        await saveQazaSummaryToAppwrite(useTrackerStore.getState().qazaSummary).catch(() => {});
+        useTrackerStore.getState().hydrateQazaSummaryFromServer(initializedSummary);
+        await saveQazaSummaryToAppwrite(initializedSummary).catch(() => {});
         return;
       }
-      useTrackerStore.getState().setQazaCounts({
+      useTrackerStore.getState().hydrateQazaSummaryFromServer({
         fajr: 0,
         zuhr: 0,
         asr: 0,

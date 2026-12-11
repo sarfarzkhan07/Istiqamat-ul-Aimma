@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSessionClient, SESSION_COOKIE_NAME } from '@/lib/appwrite-server';
+import { hydrateDecryptedStorageDocument } from '@/lib/recordCrypto';
 import { calculateQazaBacklogFromBirthdate } from '@/utils/qazaCalculator';
 import {
   APPWRITE_DATABASE_ID,
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
     const user = await account.get();
 
     // Hydrate saved DOB/gender profile and Qaza summary alongside the session
-    const [profileDoc, qazaDoc] = await Promise.all([
+    const [profileDoc, rawQazaDoc] = await Promise.all([
       databases
         .getDocument(APPWRITE_DATABASE_ID, APPWRITE_USER_PROFILES_COLLECTION_ID, user.$id)
         .catch(() => null),
@@ -32,6 +33,20 @@ export async function GET(req: NextRequest) {
         .getDocument(APPWRITE_DATABASE_ID, APPWRITE_QAZA_COLLECTION_ID, formatQazaDocId(user.$id))
         .catch(() => null),
     ]);
+
+    const qazaDoc = rawQazaDoc
+      ? (() => {
+          try {
+            return hydrateDecryptedStorageDocument(
+              APPWRITE_QAZA_COLLECTION_ID,
+              rawQazaDoc as Record<string, any>,
+              user.$id
+            );
+          } catch {
+            return null;
+          }
+        })()
+      : null;
 
     const rawBirthdate =
       (typeof (profileDoc as any)?.birthdate === 'string' && (profileDoc as any).birthdate.trim()) ||

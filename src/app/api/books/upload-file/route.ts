@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
       const mbSize = (buffer.length / (1024 * 1024)).toFixed(1);
       return NextResponse.json(
         {
-          error: `File size (${mbSize} MB) exceeds Appwrite Cloud bucket limit of 48 MB. Please compress or optimize the PDF.`,
+          error: `File size (${mbSize} MB) exceeds Appwrite Cloud bucket limit of 47.6 MB (50 MB decimal). Please compress or optimize the PDF.`,
         },
         { status: 413 }
       );

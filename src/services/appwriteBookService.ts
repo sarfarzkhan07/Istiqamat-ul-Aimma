@@ -1,3 +1,4 @@
+import { Client as BrowserAppwriteClient, Storage as BrowserAppwriteStorage } from 'appwrite';
 import { appwriteDatabases, DATABASE_ID, BOOKS_COLLECTION_ID } from '../lib/appwrite';
 import { IslamicBook } from '../types/library.types';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -38,11 +39,73 @@ export function toAuthenticatedStorageUrl(rawUrl?: string): string {
   return rawUrl;
 }
 
+export const MAX_APPWRITE_BOOK_BYTES = 50 * 1000 * 1000; // 50,000,000 bytes Appwrite Cloud bucket cap (~47.6 MB)
+const DIRECT_CHUNK_UPLOAD_THRESHOLD_BYTES = 3 * 1024 * 1024; // Avoid Vercel 4.5 MB serverless body limit
+
+async function uploadBookFileDirectChunked(
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<{ fileId: string; fileUrl: string; downloadUrl: string }> {
+  const sessionRes = await fetch('/api/books/upload-session', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fileName: file.name,
+      fileSize: file.size,
+      mimeType: file.type,
+    }),
+  });
+
+  const sessionJson = await sessionRes.json().catch(() => ({}));
+  if (!sessionRes.ok || !sessionJson?.jwt) {
+    throw new Error(sessionJson?.error || `Failed to initialize upload session (HTTP ${sessionRes.status})`);
+  }
+
+  const endpoint = sessionJson.endpoint || APPWRITE_CONFIG.ENDPOINT;
+  const projectId = sessionJson.projectId || APPWRITE_CONFIG.PROJECT_ID;
+  const bucketId = sessionJson.bucketId || APPWRITE_CONFIG.BUCKET_ID;
+  const targetFileId = sessionJson.fileId;
+
+  const client = new BrowserAppwriteClient()
+    .setEndpoint(endpoint)
+    .setProject(projectId)
+    .setJWT(sessionJson.jwt);
+
+  const storage = new BrowserAppwriteStorage(client);
+  const cleanFileName = file.name.replace(/[^\w\s.-]/gi, '_') || 'islamic_book.pdf';
+  const normalizedFile = new File([file], cleanFileName, {
+    type: file.type || 'application/octet-stream',
+  });
+
+  const uploaded = await storage.createFile({
+    bucketId,
+    fileId: targetFileId,
+    file: normalizedFile,
+    onProgress: (progress) => {
+      if (onProgress && typeof progress?.progress === 'number') {
+        onProgress(Math.min(100, Math.round(progress.progress)));
+      }
+    },
+  });
+
+  const fileUrl = `${endpoint}/storage/buckets/${bucketId}/files/${uploaded.$id}/view?project=${projectId}`;
+  const downloadUrl = `${endpoint}/storage/buckets/${bucketId}/files/${uploaded.$id}/download?project=${projectId}`;
+
+  return {
+    fileId: uploaded.$id,
+    fileUrl,
+    downloadUrl,
+  };
+}
+
 /**
- * Uploads a book file (PDF document or Cover Photo) to Appwrite Cloud Storage (Master Admin only)
+ * Uploads a book file (PDF document or Cover Photo) to Appwrite Cloud Storage (Master Admin only).
+ * Files > 3 MiB upload in 5 MB chunks directly to Appwrite via Master Admin JWT so files up to 47.6 MB bypass Vercel's 4.5 MB body cap.
  */
 export async function uploadBookFileToAppwrite(
-  file: File
+  file: File,
+  onProgress?: (percent: number) => void
 ): Promise<{ fileId: string; fileUrl: string; downloadUrl: string }> {
   if (!requireAuth()) {
     throw new Error('Authentication required. Please login to upload files.');
@@ -50,6 +113,21 @@ export async function uploadBookFileToAppwrite(
   const { isMasterAdmin } = useAuthStore.getState();
   if (!isMasterAdmin) {
     throw new Error('Only Master Admin can upload book files.');
+  }
+
+  if (file.size > MAX_APPWRITE_BOOK_BYTES) {
+    const mbSize = (file.size / (1024 * 1024)).toFixed(1);
+    throw new Error(
+      `File size (${mbSize} MB) exceeds Appwrite Storage bucket limit of 47.6 MB (50 MB decimal). Please compress or split the PDF.`
+    );
+  }
+
+  if (
+    typeof window !== 'undefined' &&
+    process?.env?.NODE_ENV !== 'test' &&
+    file.size > DIRECT_CHUNK_UPLOAD_THRESHOLD_BYTES
+  ) {
+    return await uploadBookFileDirectChunked(file, onProgress);
   }
 
   const formData = new FormData();
@@ -61,11 +139,16 @@ export async function uploadBookFileToAppwrite(
     body: formData,
   });
 
+  if (response.status === 413 && typeof window !== 'undefined' && process?.env?.NODE_ENV !== 'test') {
+    return await uploadBookFileDirectChunked(file, onProgress);
+  }
+
   if (!response.ok) {
     const errorBody = await response.json().catch(() => ({}));
     throw new Error(errorBody.error || `Failed to upload file to Appwrite storage (HTTP ${response.status})`);
   }
 
+  onProgress?.(100);
   const result = await response.json();
   return {
     fileId: result.fileId,
@@ -103,6 +186,10 @@ export async function saveBookToAppwrite(
     };
   }
 
+  const rawCover = typeof book.coverImage === 'string' ? book.coverImage.trim() : '';
+  const safeCoverUrl =
+    rawCover && !rawCover.startsWith('data:') && rawCover.length <= 1000 ? rawCover : '';
+
   const docPayload: Record<string, any> = {
     bookId: book.id || `book_${Date.now()}`,
     title: book.title || '',
@@ -110,7 +197,7 @@ export async function saveBookToAppwrite(
     volume: String(book.volumeCount || 1),
     category: book.category || 'other',
     pdfFileUrl: book.localPdfUrl || '',
-    coverImageUrl: book.coverImage || '',
+    coverImageUrl: safeCoverUrl,
   };
 
   try {

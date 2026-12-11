@@ -111,10 +111,8 @@ async function hydrateAuthenticatedSession(
     | undefined;
   const serverQaza = currentUser?.qaza as Record<string, number> | null | undefined;
 
-  const localBirthdate =
-    typeof localStorage !== 'undefined' ? localStorage.getItem('user_birthdate_' + currentUser.$id) : null;
   const userBirthdate =
-    serverProfile?.birthdate || (currentUser.prefs as any)?.birthdate || localBirthdate || null;
+    serverProfile?.birthdate || (currentUser.prefs as any)?.birthdate || null;
   const userBalighAge = resolveUserBalighAge(currentUser);
 
   if (userBirthdate) {
@@ -134,13 +132,24 @@ async function hydrateAuthenticatedSession(
     error: null,
   });
 
-  if (serverQaza) {
-    import('./useTrackerStore')
-      .then(({ useTrackerStore }) => {
+  import('./useTrackerStore')
+    .then(({ useTrackerStore }) => {
+      if (serverQaza) {
         useTrackerStore.getState().hydrateQazaSummaryFromServer(serverQaza);
-      })
-      .catch(() => {});
-  }
+      } else {
+        useTrackerStore.getState().hydrateQazaSummaryFromServer({
+          fajr: 0,
+          zuhr: 0,
+          asr: 0,
+          maghrib: 0,
+          isha: 0,
+          witr: 0,
+          dailyTarget: 3,
+          totalCompleted: 0,
+        });
+      }
+    })
+    .catch(() => {});
 
   pullPrefs();
 
@@ -175,10 +184,10 @@ async function hydrateAuthenticatedSession(
 
     await fetchUserTrackerFromAppwrite().catch(() => {});
     const tasbeeh = await fetchUserTasbeehFromAppwrite().catch(() => null);
-    if (tasbeeh && typeof tasbeeh.count === 'number') {
-      const { useAzkarStore } = await import('./useAzkarStore');
-      useAzkarStore.setState({ digitalTasbeehCount: tasbeeh.count });
-    }
+    const { useAzkarStore } = await import('./useAzkarStore');
+    useAzkarStore.setState({
+      digitalTasbeehCount: tasbeeh && typeof tasbeeh.count === 'number' ? tasbeeh.count : 0,
+    });
   } catch {}
 }
 
@@ -201,7 +210,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   changePasswordSuccess: null,
 
   checkSession: async () => {
-    const wasAuthenticated = get().isAuthenticated;
     set({ isLoading: true, error: null });
     try {
       const res = await fetch('/api/auth/me', { method: 'GET', credentials: 'include' });
@@ -215,11 +223,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           isBirthdateModalOpen: false,
           isLoading: false,
         });
-        if (wasAuthenticated) {
-          import('./useTrackerStore')
-            .then(({ resetTrackerState }) => resetTrackerState())
-            .catch(() => {});
-        }
+        import('./useTrackerStore')
+          .then(({ resetTrackerState }) => resetTrackerState())
+          .catch(() => {});
+        import('./useAzkarStore')
+          .then(({ useAzkarStore }) => useAzkarStore.setState({ digitalTasbeehCount: 0 }))
+          .catch(() => {});
         return;
       }
       const currentUser = await res.json();

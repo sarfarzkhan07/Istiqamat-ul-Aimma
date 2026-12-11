@@ -50,6 +50,14 @@ export const QazaTrackerSection: React.FC<QazaTrackerSectionProps> = ({ embedded
   const isHanafi = madhhab === 'hanafi';
   const todayStr = getLocalDateKey();
 
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      import('../../services/appwriteSyncService.js')
+        .then(({ fetchUserTrackerFromAppwrite }) => fetchUserTrackerFromAppwrite())
+        .catch(() => {});
+    }
+  }, [authLoading, isAuthenticated]);
+
   // If authenticated user truly has no birthdate in DB, prompt BirthdateModal
   useEffect(() => {
     if (!authLoading && isAuthenticated && !birthdate) {

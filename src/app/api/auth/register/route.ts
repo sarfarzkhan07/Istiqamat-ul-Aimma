@@ -7,6 +7,7 @@ import {
   upsertServerUserDocument,
 } from '@/lib/appwrite-server';
 import { sanitizeAuthErrorMessage } from '@/lib/authError';
+import { buildEncryptedStorageDocument } from '@/lib/recordCrypto';
 import { calculateQazaBacklogFromBirthdate } from '@/utils/qazaCalculator';
 import {
   APPWRITE_DATABASE_ID,
@@ -106,6 +107,12 @@ export async function POST(req: NextRequest) {
         updatedAt: new Date().toISOString(),
       };
 
+      const qazaDbDoc = buildEncryptedStorageDocument(
+        APPWRITE_QAZA_COLLECTION_ID,
+        session.userId,
+        qazaPayload
+      );
+
       const userProfileDoc = {
         userId: session.userId,
         name: displayName,
@@ -149,7 +156,7 @@ export async function POST(req: NextRequest) {
           APPWRITE_DATABASE_ID,
           APPWRITE_QAZA_COLLECTION_ID,
           formatQazaDocId(session.userId),
-          qazaPayload,
+          qazaDbDoc,
           session.userId
         ),
         sessionAccount.updatePrefs({

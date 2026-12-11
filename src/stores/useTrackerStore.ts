@@ -97,12 +97,6 @@ const STORAGE_KEY = 'islamic_prayer_tracker_v1';
 const MIGRATION_KEY = 'islamic_prayer_tracker_migrations_v1';
 const TOMBSTONE_KEY = 'islamic_prayer_tracker_tombstones_v1';
 
-/** Flip to false to disable the one-time purge of fabricated seed data. */
-const PURGE_SEEDED_HISTORY = true;
-
-/** A run of at least this many consecutive all-ADA days is treated as seeded. */
-const MIN_SEEDED_RUN = 10;
-
 /** Real defaults: no prayers owed, nothing completed. */
 const DEFAULT_QAZA: QazaSummaryState = {
   fajr: 0,
@@ -117,29 +111,9 @@ const DEFAULT_QAZA: QazaSummaryState = {
 
 const OBLIGATORY_PRAYERS = ['fajr', 'zuhr', 'asr', 'maghrib', 'isha'];
 
-/** Signatures written by the old getDefaultRecords() / DEFAULT_QAZA. */
-const SEEDED_ALL_ADA: Record<string, TrackerStatus> = {
-  fajr: 'ADA', zuhr: 'ADA', asr: 'ADA', maghrib: 'ADA', isha: 'ADA',
-};
-const SEEDED_TODAY: Record<string, TrackerStatus> = {
-  fajr: 'ADA', zuhr: 'ADA', asr: 'ADA', maghrib: 'ADA', isha: 'NONE',
-};
-const SEEDED_QAZA: QazaSummaryState = {
-  fajr: 12, zuhr: 8, asr: 15, maghrib: 4, isha: 19, witr: 19,
-  dailyTarget: 3, totalCompleted: 24,
-};
-
 /* ------------------------------------------------------------------ *
  *  Persistence
  * ------------------------------------------------------------------ */
-
-function loadStoredTracker(): Partial<TrackerState> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as Partial<TrackerState>;
-  } catch {}
-  return {};
-}
 
 type QazaPrayerKey = keyof Omit<QazaSummaryState, 'dailyTarget' | 'totalCompleted'>;
 
@@ -222,28 +196,24 @@ export function getQazaRepaymentsForDate(
   }));
 }
 
+function clearStoredTrackerCache() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(MIGRATION_KEY);
+      localStorage.removeItem(TOMBSTONE_KEY);
+    }
+  } catch {}
+}
+
 function saveStoredTracker(state: TrackerState, specificDates?: string | string[]) {
   try {
-    const toSave = {
-      recordsByDate: state.recordsByDate,
-      safarQazaByDate: state.safarQazaByDate,
-      qazaCompletionsByDate: state.qazaCompletionsByDate,
-      qazaSummary: state.qazaSummary,
-      qazaLogs: state.qazaLogs,
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
     triggerCloudSync(state, specificDates);
   } catch {}
 }
 
 export function resetTrackerState() {
-  if (typeof localStorage !== 'undefined') {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(MIGRATION_KEY);
-      localStorage.removeItem(TOMBSTONE_KEY);
-    } catch {}
-  }
+  clearStoredTrackerCache();
   useTrackerStore.setState({
     recordsByDate: {},
     safarQazaByDate: {},
@@ -271,121 +241,12 @@ function loadTombstones(): Set<string> {
 
 const tombstones = loadTombstones();
 
-function addTombstones(dates: string[]) {
-  if (!dates.length) return;
-  for (const d of dates) tombstones.add(d);
-  try {
-    localStorage.setItem(TOMBSTONE_KEY, JSON.stringify([...tombstones]));
-  } catch {}
-}
-
 export function isTombstoned(date: string): boolean {
   return tombstones.has(date);
 }
 
 export function getTombstonedDates(): string[] {
   return [...tombstones];
-}
-
-/* ------------------------------------------------------------------ *
- *  One-time migration: remove fabricated history
- * ------------------------------------------------------------------ */
-
-interface MigrationFlags {
-  seededHistoryPurged?: boolean;
-}
-
-function loadMigrationFlags(): MigrationFlags {
-  try {
-    const raw = localStorage.getItem(MIGRATION_KEY);
-    return raw ? (JSON.parse(raw) as MigrationFlags) : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveMigrationFlags(flags: MigrationFlags) {
-  try {
-    localStorage.setItem(MIGRATION_KEY, JSON.stringify(flags));
-  } catch {}
-}
-
-const sameSignature = (
-  rec: Record<string, TrackerStatus> | undefined,
-  sig: Record<string, TrackerStatus>,
-): boolean => {
-  if (!rec) return false;
-  const a = Object.keys(rec);
-  const b = Object.keys(sig);
-  if (a.length !== b.length) return false;
-  return b.every((k) => rec[k] === sig[k]);
-};
-
-const hasOwnMarkers = (
-  date: string,
-  safar: Record<string, Record<string, boolean>>,
-  completions: Record<string, Record<string, QazaCompletionRecord>>,
-): boolean =>
-  Object.keys(safar[date] || {}).length > 0 ||
-  Object.keys(completions[date] || {}).length > 0;
-
-/**
- * Deletes only records that exactly match the old fabricated defaults:
- *  - a run of >= MIN_SEEDED_RUN consecutive days, all five prayers exactly ADA, and
- *  - the seeded "today" record {ADA,ADA,ADA,ADA,NONE}, only when such a run exists,
- * and in both cases only when the day has no safar flags and no qaza completions.
- *
- * A user who genuinely marked all five prayers on a single day keeps that day;
- * they would have to have marked all five, for ten consecutive days, and never
- * touched safar or qaza, to be misidentified.
- */
-function purgeSeededHistory(
-  records: Record<string, Record<string, TrackerStatus>>,
-  safar: Record<string, Record<string, boolean>>,
-  completions: Record<string, Record<string, QazaCompletionRecord>>,
-): { records: Record<string, Record<string, TrackerStatus>>; removed: string[] } {
-  const candidates = Object.keys(records)
-    .filter(
-      (date) =>
-        sameSignature(records[date], SEEDED_ALL_ADA) && !hasOwnMarkers(date, safar, completions),
-    )
-    .sort();
-
-  const runs: string[][] = [];
-  for (const d of candidates) {
-    const last = runs[runs.length - 1];
-    if (last && daysBetweenKeys(last[last.length - 1], d) === 1) last.push(d);
-    else runs.push([d]);
-  }
-
-  const removed = runs.filter((r) => r.length >= MIN_SEEDED_RUN).flat();
-
-  if (removed.length > 0) {
-    for (const date of Object.keys(records)) {
-      if (removed.includes(date)) continue;
-      if (!sameSignature(records[date], SEEDED_TODAY)) continue;
-      if (hasOwnMarkers(date, safar, completions)) continue;
-      removed.push(date);
-    }
-  }
-
-  const next = { ...records };
-  for (const d of removed) delete next[d];
-  return { records: next, removed };
-}
-
-function isSeededQaza(summary: QazaSummaryState, logs: QazaLogEntry[]): boolean {
-  const matches =
-    summary.fajr === SEEDED_QAZA.fajr &&
-    summary.zuhr === SEEDED_QAZA.zuhr &&
-    summary.asr === SEEDED_QAZA.asr &&
-    summary.maghrib === SEEDED_QAZA.maghrib &&
-    summary.isha === SEEDED_QAZA.isha &&
-    summary.witr === SEEDED_QAZA.witr &&
-    summary.totalCompleted === SEEDED_QAZA.totalCompleted;
-  if (!matches) return false;
-  // Only the two fabricated log entries, or none at all.
-  return logs.every((l) => l.id === 'log-1' || l.id === 'log-2');
 }
 
 /* ------------------------------------------------------------------ *
@@ -440,48 +301,14 @@ export function triggerCloudSync(state: TrackerState, specificDates?: string | s
 }
 
 /* ------------------------------------------------------------------ *
- *  Bootstrap
+ *  Bootstrap (Database-backed: always start clean; hydrate from DB)
  * ------------------------------------------------------------------ */
 
-const initial = loadStoredTracker();
+clearStoredTrackerCache();
 
-let bootRecords = initial.recordsByDate ?? {};
-let bootQaza = initial.qazaSummary ?? DEFAULT_QAZA;
-let bootLogs = initial.qazaLogs ?? [];
-
-if (PURGE_SEEDED_HISTORY && typeof window !== 'undefined') {
-  const flags = loadMigrationFlags();
-  if (!flags.seededHistoryPurged) {
-    const { records, removed } = purgeSeededHistory(
-      bootRecords,
-      initial.safarQazaByDate ?? {},
-      initial.qazaCompletionsByDate ?? {},
-    );
-    bootRecords = records;
-    if (removed.length) {
-      addTombstones(removed);
-      console.info(`[tracker] Purged ${removed.length} seeded prayer day(s).`);
-    }
-    if (isSeededQaza(bootQaza, bootLogs)) {
-      bootQaza = { ...DEFAULT_QAZA };
-      bootLogs = [];
-      console.info('[tracker] Reset seeded qaza defaults.');
-    }
-    saveMigrationFlags({ ...flags, seededHistoryPurged: true });
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          recordsByDate: bootRecords,
-          safarQazaByDate: initial.safarQazaByDate ?? {},
-          qazaCompletionsByDate: initial.qazaCompletionsByDate ?? {},
-          qazaSummary: bootQaza,
-          qazaLogs: bootLogs,
-        }),
-      );
-    } catch {}
-  }
-}
+const bootRecords: Record<string, Record<string, TrackerStatus>> = {};
+const bootQaza: QazaSummaryState = { ...DEFAULT_QAZA };
+const bootLogs: QazaLogEntry[] = [];
 
 /* ------------------------------------------------------------------ *
  *  Store
@@ -489,8 +316,8 @@ if (PURGE_SEEDED_HISTORY && typeof window !== 'undefined') {
 
 export const useTrackerStore = create<TrackerState>((set, get) => ({
   recordsByDate: bootRecords,
-  safarQazaByDate: initial.safarQazaByDate ?? {},
-  qazaCompletionsByDate: initial.qazaCompletionsByDate ?? {},
+  safarQazaByDate: {},
+  qazaCompletionsByDate: {},
   qazaSummary: bootQaza,
   qazaLogs: bootLogs,
 
@@ -917,23 +744,12 @@ export const useTrackerStore = create<TrackerState>((set, get) => ({
   },
 
   hydrateQazaSummaryFromServer: (counts) => {
-    set((state) => {
-      const updated = { ...state.qazaSummary, ...counts };
-      const newState: TrackerState = { ...state, qazaSummary: updated };
-      try {
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({
-            recordsByDate: newState.recordsByDate,
-            safarQazaByDate: newState.safarQazaByDate,
-            qazaCompletionsByDate: newState.qazaCompletionsByDate,
-            qazaSummary: newState.qazaSummary,
-            qazaLogs: newState.qazaLogs,
-          }),
-        );
-      } catch {}
-      return newState;
-    });
+    set(() => ({
+      qazaSummary: {
+        ...DEFAULT_QAZA,
+        ...counts,
+      },
+    }));
   },
 
   setDailyTarget: (target) => {

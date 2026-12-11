@@ -258,4 +258,49 @@ describe('Qaza Namaz Session & Registration Database Persistence', () => {
     expect(meRouteCode).toContain('APPWRITE_USER_PROFILES_COLLECTION_ID');
     expect(meRouteCode).toContain('APPWRITE_QAZA_COLLECTION_ID');
   });
+
+  it('5. Authoritatively replaces stale local prayer/qaza state when hydrating empty or updated DB session', async () => {
+    useTrackerStore.setState({
+      recordsByDate: { '2026-01-01': { fajr: 'ADA' } },
+      qazaSummary: {
+        fajr: 999,
+        zuhr: 999,
+        asr: 999,
+        maghrib: 999,
+        isha: 999,
+        witr: 999,
+        dailyTarget: 3,
+        totalCompleted: 88,
+      },
+    });
+
+    vi.spyOn(syncService, 'fetchUserProfileFromAppwrite').mockResolvedValue(null);
+    vi.spyOn(syncService, 'fetchUserTrackerFromAppwrite').mockResolvedValue(true);
+    vi.spyOn(syncService, 'fetchUserTasbeehFromAppwrite').mockResolvedValue(null);
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith('/api/auth/me')) {
+        return new Response(
+          JSON.stringify({
+            $id: 'user_db_truth_1',
+            email: 'truth@example.com',
+            name: 'Truth',
+            labels: [],
+            prefs: {},
+            profile: null,
+            qaza: null,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await useAuthStore.getState().checkSession();
+
+    const qaza = useTrackerStore.getState().qazaSummary;
+    expect(qaza.fajr).toBe(0);
+    expect(qaza.totalCompleted).toBe(0);
+  });
 });

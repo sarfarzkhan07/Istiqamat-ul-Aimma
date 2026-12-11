@@ -19,8 +19,10 @@ import { useLibraryStore } from '../../stores/useLibraryStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { IslamicBook, LibraryCategory } from '../../types/library.types';
 import {
+  MAX_APPWRITE_BOOK_BYTES,
   uploadBookFileToAppwrite,
   saveBookToAppwrite,
+  toAuthenticatedStorageUrl,
 } from '../../services/appwriteBookService';
 import { BackArrowButton } from '../../components/common/BackArrowButton';
 
@@ -115,9 +117,9 @@ export const PostBookPage: React.FC = () => {
       return;
     }
 
-    if (file.size > 48 * 1024 * 1024) {
+    if (file.size > MAX_APPWRITE_BOOK_BYTES) {
       setErrorMsg(
-        `Selected PDF is ${(file.size / (1024 * 1024)).toFixed(1)} MB. Appwrite Storage bucket limit is 48 MB. Please choose an optimized PDF under 48 MB.`
+        `Selected PDF is ${(file.size / (1024 * 1024)).toFixed(1)} MB. Appwrite Storage bucket limit is 47.6 MB (50 MB decimal). Please choose an optimized PDF under 47.6 MB.`
       );
       return;
     }
@@ -211,20 +213,27 @@ export const PostBookPage: React.FC = () => {
       // 1. Upload PDF to Appwrite Cloud Storage (Bucket: 6ac4dcc1000cf2754514)
       if (pdfFile) {
         const mb = (pdfFile.size / (1024 * 1024)).toFixed(1);
-        setUploadProgressMsg(`Uploading PDF (${mb} MB) directly to Appwrite Storage (Bucket: 6ac4dcc1000cf2754514)...`);
-        const uploaded = await uploadBookFileToAppwrite(pdfFile);
+        setUploadProgressMsg(`Uploading PDF (${mb} MB) to Appwrite Storage...`);
+        const uploaded = await uploadBookFileToAppwrite(pdfFile, (pct) => {
+          setUploadProgressMsg(`Uploading PDF (${mb} MB): ${pct}%...`);
+        });
         finalPdfUrl = uploaded.fileUrl;
       }
 
       // 2. Upload Cover Image to Appwrite Cloud Storage (Bucket: 6ac4dcc1000cf2754514)
       if (coverFile) {
-        setUploadProgressMsg('Uploading Cover Photo to Appwrite Storage (Bucket: 6ac4dcc1000cf2754514)...');
+        setUploadProgressMsg('Uploading Cover Photo to Appwrite Storage...');
         try {
           const uploadedCover = await uploadBookFileToAppwrite(coverFile);
           finalCoverUrl = uploadedCover.fileUrl;
         } catch (uploadCoverErr: any) {
-          console.warn('Cover upload warning, proceeding with preview:', uploadCoverErr);
+          console.warn('Cover upload warning, continuing without uploaded cover:', uploadCoverErr);
+          if (finalCoverUrl && finalCoverUrl.startsWith('data:')) {
+            finalCoverUrl = '';
+          }
         }
+      } else if (finalCoverUrl && finalCoverUrl.startsWith('data:')) {
+        finalCoverUrl = '';
       }
 
       const slugId =
@@ -313,7 +322,20 @@ export const PostBookPage: React.FC = () => {
         newBook.appwriteDocId = createdDocId;
       }
       if (isSaved) {
-        addBook(newBook);
+        const uiPdfUrl = toAuthenticatedStorageUrl(finalPdfUrl) || finalPdfUrl;
+        const uiCoverUrl = toAuthenticatedStorageUrl(finalCoverUrl) || finalCoverUrl;
+        const uiBook: IslamicBook = {
+          ...newBook,
+          coverImage: uiCoverUrl || undefined,
+          localPdfUrl: uiPdfUrl || undefined,
+          volumes: newBook.volumes?.map((v) => ({
+            ...v,
+            coverImage: uiCoverUrl || undefined,
+            localPdfUrl: uiPdfUrl || undefined,
+          })),
+        };
+        addBook(uiBook);
+        useLibraryStore.getState().syncWithAppwrite().catch(() => {});
       }
       setSuccessBook(newBook);
     } catch (err: any) {

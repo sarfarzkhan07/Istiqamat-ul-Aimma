@@ -167,12 +167,7 @@ async function setup() {
   const prayerLogAttrs = [
     { key: 'userId', type: 'string', size: 36, required: true },
     { key: 'date', type: 'string', size: 10, required: true },
-    { key: 'fajr', type: 'string', size: 10, required: false },
-    { key: 'zuhr', type: 'string', size: 10, required: false },
-    { key: 'asr', type: 'string', size: 10, required: false },
-    { key: 'maghrib', type: 'string', size: 10, required: false },
-    { key: 'isha', type: 'string', size: 10, required: false },
-    { key: 'safarQazaFlags', type: 'string', size: 255, required: false },
+    { key: 'encryptedPayload', type: 'string', size: 2048, required: false },
     { key: 'updatedAt', type: 'string', size: 35, required: false },
   ];
 
@@ -212,23 +207,51 @@ async function setup() {
     }
   }
 
-  const qazaIntAttrs = ['fajr', 'zuhr', 'asr', 'maghrib', 'isha', 'witr', 'dailyTarget', 'totalCompleted'];
   try {
     await databases.createStringAttribute(databaseId, qazaCollectionId, 'userId', 36, true);
     await wait(500);
   } catch {}
 
-  for (const k of qazaIntAttrs) {
-    try {
-      await databases.createIntegerAttribute(databaseId, qazaCollectionId, k, false);
-      console.log(`   ➕ Created Column: "${k}" (integer) in ${qazaCollectionId}`);
-      await wait(500);
-    } catch {}
-  }
+  try {
+    await databases.createStringAttribute(databaseId, qazaCollectionId, 'encryptedPayload', 2048, false);
+    await wait(500);
+  } catch {}
 
   try {
     await databases.createStringAttribute(databaseId, qazaCollectionId, 'updatedAt', 35, false);
   } catch {}
+
+  // 7. AUTOMATICALLY CREATE ENCRYPTED TASBEEH COLLECTION & COLUMNS
+  const tasbeehCollectionId = process.env.NEXT_PUBLIC_APPWRITE_TASBEEH_COLLECTION_ID || 'tasbeeh';
+  console.log(`\n7️⃣  Checking / Creating Collection: "${tasbeehCollectionId}"...`);
+  try {
+    await databases.getCollection(databaseId, tasbeehCollectionId);
+    console.log(`   ✅ Collection "${tasbeehCollectionId}" already exists!`);
+  } catch (err) {
+    try {
+      await databases.createCollection(
+        databaseId,
+        tasbeehCollectionId,
+        'User Tasbeeh Counter',
+        [Permission.read(Role.users()), Permission.create(Role.users()), Permission.update(Role.users()), Permission.delete(Role.users())],
+        true
+      );
+      console.log(`   ✅ Created Collection "${tasbeehCollectionId}" successfully!`);
+    } catch (colErr) {
+      console.warn(`   ⚠️ Collection notice: ${colErr.message}`);
+    }
+  }
+
+  for (const attr of [
+    { key: 'userId', size: 36, required: true },
+    { key: 'encryptedPayload', size: 2048, required: false },
+    { key: 'updatedAt', size: 35, required: false },
+  ]) {
+    try {
+      await databases.createStringAttribute(databaseId, tasbeehCollectionId, attr.key, attr.size, attr.required);
+      await wait(500);
+    } catch {}
+  }
 
   console.log('\n====================================================');
   console.log('🎉 ALL APPWRITE DATABASE COLLECTIONS & COLUMNS READY!');
@@ -237,6 +260,7 @@ async function setup() {
   console.log('   - Books Collection: ' + collectionId);
   console.log('   - Prayer Logs Collection: ' + prayerLogsCollectionId);
   console.log('   - Qaza Summary Collection: ' + qazaCollectionId);
+  console.log('   - Tasbeeh Collection: ' + tasbeehCollectionId);
   console.log('====================================================\n');
 }
 

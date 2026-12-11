@@ -30,7 +30,6 @@ interface AzkarState {
 
 const LOCAL_AZKAR_FAVORITES_KEY = 'islamic_prayer_azkar_favorites';
 const LOCAL_AZKAR_COUNTERS_KEY = 'islamic_prayer_azkar_counters';
-const LOCAL_TASBEEH_COUNT_KEY = 'islamic_prayer_tasbeeh_count';
 
 function getStoredFavorites(): string[] {
   try {
@@ -53,19 +52,6 @@ function getStoredCounters(): Record<string, number> {
   return {};
 }
 
-function getStoredTasbeehCount(): number {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const raw = localStorage.getItem(LOCAL_TASBEEH_COUNT_KEY);
-      if (raw !== null) {
-        const val = Number(raw);
-        if (!isNaN(val) && val >= 0) return val;
-      }
-    }
-  } catch {}
-  return 0;
-}
-
 let tasbeehDebounceTimer: any = null;
 function triggerTasbeehStoreSync(count: number) {
   if (typeof window === 'undefined') return;
@@ -84,7 +70,7 @@ export const useAzkarStore = create<AzkarState>((set, get) => ({
   selectedCategory: 'all',
   favorites: getStoredFavorites(),
   counters: getStoredCounters(),
-  digitalTasbeehCount: getStoredTasbeehCount(),
+  digitalTasbeehCount: 0,
   digitalTasbeehTarget: 33,
   searchTerm: '',
 
@@ -135,11 +121,6 @@ export const useAzkarStore = create<AzkarState>((set, get) => ({
       }
     }
     set({ digitalTasbeehCount: next });
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(LOCAL_TASBEEH_COUNT_KEY, String(next));
-      }
-    } catch {}
 
     // Debounced sync to Appwrite if authenticated
     triggerTasbeehStoreSync(next);
@@ -151,11 +132,6 @@ export const useAzkarStore = create<AzkarState>((set, get) => ({
       clearTimeout(tasbeehDebounceTimer);
     }
     set({ digitalTasbeehCount: 0 });
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(LOCAL_TASBEEH_COUNT_KEY, '0');
-      }
-    } catch {}
     import('../services/appwriteSyncService')
       .then(({ resetTasbeehInAppwrite }) => {
         resetTasbeehInAppwrite().catch(() => {});

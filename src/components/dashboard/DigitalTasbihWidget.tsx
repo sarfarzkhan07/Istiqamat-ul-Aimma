@@ -8,20 +8,9 @@ import {
   fetchUserTasbeehFromAppwrite,
 } from '../../services/appwriteSyncService';
 
-const LOCAL_STORAGE_KEY = 'islamic_prayer_tasbeeh_count';
-
 export const DigitalTasbihWidget: React.FC = () => {
   const { isAuthenticated, user } = useAuthStore();
   const [count, setCount] = useState<number>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
-        if (stored !== null) {
-          const val = Number(stored);
-          if (!isNaN(val) && val >= 0) return val;
-        }
-      } catch {}
-    }
     return 0;
   });
 
@@ -29,30 +18,30 @@ export const DigitalTasbihWidget: React.FC = () => {
   const latestCountRef = useRef<number>(count);
   const debounceTimerRef = useRef<any>(null);
 
-  // Sync ref and local cache with count state
+  // Keep ref in sync with count state
   useEffect(() => {
     latestCountRef.current = count;
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, String(count));
-      } catch {}
-    }
   }, [count]);
 
-  // On load (logged-in): fetch latest count from Appwrite database and restore
+  // On load (logged-in): fetch latest count from Appwrite database and restore (0 if empty DB)
   useEffect(() => {
     if (isAuthenticated && user) {
       let isSubscribed = true;
       fetchUserTasbeehFromAppwrite('SubhanAllahi wa bihamdihi')
         .then((res) => {
-          if (isSubscribed && res && typeof res.count === 'number') {
+          if (!isSubscribed) return;
+          if (res && typeof res.count === 'number') {
             setCount(res.count);
+          } else {
+            setCount(0);
           }
         })
         .catch(() => {});
       return () => {
         isSubscribed = false;
       };
+    } else {
+      setCount(0);
     }
   }, [isAuthenticated, user]);
 

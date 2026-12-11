@@ -1,4 +1,4 @@
-import { Client, Account, Databases, Storage, Permission, Role } from 'node-appwrite';
+import { Client, Account, Databases, Storage, Users, Permission, Role } from 'node-appwrite';
 
 const ENDPOINT = process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || 'https://fra.cloud.appwrite.io/v1';
 const PROJECT = process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || '6ac4dc11002b87819755';
@@ -70,6 +70,9 @@ export function createAdminClient() {
     get storage() {
       return new Storage(client);
     },
+    get users() {
+      return new Users(client);
+    },
   };
 }
 
@@ -87,6 +90,9 @@ export function createSessionClient(sessionSecret: string) {
     },
     get storage() {
       return new Storage(client);
+    },
+    get users() {
+      return new Users(client);
     },
   };
 }

@@ -27,15 +27,16 @@ export async function GET(req: NextRequest) {
 
   try {
     const { account, storage } = createSessionClient(secret);
+    const currentUser = await account.get().catch(() => null);
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Invalid session' }, { status: 401 });
+    }
 
-    if (wantDownload) {
-      const currentUser = await account.get().catch(() => null);
-      if (!isMasterAdminUser(currentUser)) {
-        return NextResponse.json(
-          { error: 'Only Master Admin can download source PDFs.' },
-          { status: 403 }
-        );
-      }
+    if (wantDownload && !isMasterAdminUser(currentUser)) {
+      return NextResponse.json(
+        { error: 'Only Master Admin can download source PDFs.' },
+        { status: 403 }
+      );
     }
 
     const [meta, fileBuffer] = await Promise.all([
