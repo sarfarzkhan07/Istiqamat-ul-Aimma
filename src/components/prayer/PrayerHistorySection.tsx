@@ -609,12 +609,10 @@ export const PrayerHistorySection: React.FC<PrayerHistorySectionProps> = ({
                 <h4 className="history-streak-title">
                   40-Day Namaz Streak Challenge
                 </h4>
-                <span className="font-arabic" style={{ fontSize: '0.92rem', color: 'var(--brand-gold, #D4AF37)', fontWeight: 700 }}>
-                  (چلہ استقامت نماز — Chilla Istiqamat)
-                </span>
+               
               </div>
               <div className="history-streak-subtitle">
-                Takbeer-e-Oola Milestone • Target: 40 Consecutive Days of Prayer Fulfillment
+                Takbeer-e-Oola • Target: 40 Days of Prayer Fulfillment
               </div>
             </div>
           </div>

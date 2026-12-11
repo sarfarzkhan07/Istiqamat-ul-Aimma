@@ -9,8 +9,8 @@ const DynamicApp = dynamic(() => import('../App'), {
   loading: () => <AppLoadingScreen />,
 });
 
-const MIN_SPLASH_MS = 1400;
-const FADE_OUT_MS = 320;
+const MIN_SPLASH_MS = 260;
+const FADE_OUT_MS = 220;
 
 export default function ClientApp() {
   const [appReady, setAppReady] = useState(false);
@@ -38,7 +38,7 @@ export default function ClientApp() {
 
   return (
     <>
-      {appReady && <DynamicApp />}
+      <DynamicApp />
       {showSplash && (
         <div
           className={`sanctuary-splash-overlay ${fadingOut ? 'is-fading-out' : ''}`}

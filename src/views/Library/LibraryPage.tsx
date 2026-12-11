@@ -1,12 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   BookOpen,
   Sparkles,
-  Bookmark,
   Search,
-  Trash2,
-  ExternalLink,
   PlusCircle,
 } from 'lucide-react';
 import { useLibraryStore } from '../../stores/useLibraryStore';
@@ -16,20 +13,34 @@ import { LibrarySearchBar } from '../../components/library/LibrarySearchBar';
 import { LibraryAiChatModal } from '../../components/library/ai';
 import { LibraryAuthGate } from '../../components/library/LibraryAuthGate';
 
+function getShelfColumnCount(width: number): number {
+  if (width >= 1440) return 5;
+  if (width > 1024) return 4;
+  if (width > 640) return 3;
+  return 2;
+}
+
 export const LibraryPage: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated, isMasterAdmin } = useAuthStore();
-  const [activeTab, setActiveTab] = useState<'catalog' | 'posted' | 'bookmarks'>('catalog');
+  const [activeTab, setActiveTab] = useState<'catalog' | 'posted'>('catalog');
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
+  const [shelfCols, setShelfCols] = useState<number>(() =>
+    typeof window !== 'undefined' ? getShelfColumnCount(window.innerWidth) : 4
+  );
+
+  useEffect(() => {
+    const updateCols = () => setShelfCols(getShelfColumnCount(window.innerWidth));
+    updateCols();
+    window.addEventListener('resize', updateCols);
+    return () => window.removeEventListener('resize', updateCols);
+  }, []);
 
   const {
     books,
     getFilteredBooks,
     searchQuery,
-    bookmarks,
-    removeBookmark,
     clearSearch,
-    deleteBook,
     syncWithAppwrite,
   } = useLibraryStore();
 
@@ -53,13 +64,6 @@ export const LibraryPage: React.FC = () => {
   const allFiltered = getFilteredBooks();
   const totalPostedBooksCount = books.filter((b) => b.isUserUploaded).length;
   const userPostedBooks = allFiltered.filter((b) => b.isUserUploaded);
-  const validBookIdSet = new Set(books.map((b) => b.id));
-  const visibleBookmarks = bookmarks.filter(
-    (bm) =>
-      validBookIdSet.has(bm.bookId) ||
-      bm.bookId === 'holy-quran' ||
-      bm.bookId === 'kanzul-iman'
-  );
 
   useEffect(() => {
     if (activeTab === 'posted' && totalPostedBooksCount === 0) {
@@ -71,6 +75,14 @@ export const LibraryPage: React.FC = () => {
     activeTab === 'posted'
       ? userPostedBooks
       : allFiltered;
+
+  const bookShelves = useMemo(() => {
+    const rows: typeof filteredBooks[] = [];
+    for (let i = 0; i < filteredBooks.length; i += shelfCols) {
+      rows.push(filteredBooks.slice(i, i + shelfCols));
+    }
+    return rows;
+  }, [filteredBooks, shelfCols]);
 
   return (
     <LibraryAuthGate>
@@ -146,28 +158,6 @@ export const LibraryPage: React.FC = () => {
           >
             <Sparkles size={16} color="#FFFFFF" />
             <span style={{ color: '#FFFFFF' }}>Ask Library AI</span>
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setActiveTab(activeTab === 'bookmarks' ? 'catalog' : 'bookmarks')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              height: 42,
-              padding: '0 16px',
-              fontSize: '0.88rem',
-              fontWeight: 700,
-              backgroundColor: activeTab === 'bookmarks' ? 'rgba(197, 160, 89, 0.25)' : 'rgba(255, 255, 255, 0.10)',
-              borderColor: 'rgba(255, 255, 255, 0.24)',
-              color: '#FFFFFF',
-              borderRadius: 10,
-            }}
-          >
-            <Bookmark size={16} color="#FFFFFF" />
-            <span style={{ color: '#FFFFFF' }}>Saved Bookmarks ({visibleBookmarks.length})</span>
           </button>
         </div>
       </div>
@@ -250,179 +240,46 @@ export const LibraryPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Bookmarks View */}
-      {activeTab === 'bookmarks' && (
-        <div>
-          {visibleBookmarks.length === 0 ? (
-            <div
-              className="card"
-              style={{
-                padding: 'var(--space-8)',
-                textAlign: 'center',
-                color: 'var(--text-muted)',
-              }}
-            >
-              <Bookmark size={36} style={{ margin: '0 auto var(--space-3)', opacity: 0.4 }} />
-              <h3 style={{ color: 'var(--text-primary)', marginBottom: 'var(--space-2)' }}>
-                No Saved Library Bookmarks Yet
-              </h3>
-              <p style={{ maxWidth: 420, margin: '0 auto var(--space-4)', fontSize: '0.9rem' }}>
-                While reading Kanzul Iman or any Hadith/Fiqh book, click the bookmark icon on any
-                Ayah or chapter to save your place here for quick access.
-              </p>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => setActiveTab('catalog')}
-              >
-                Browse Islamic Library
-              </button>
-            </div>
-          ) : (
-            <div className="library-book-grid">
-              {visibleBookmarks.map((bm) => (
-                <div
-                  key={bm.id}
-                  className="card card-hover"
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    padding: 20,
-                    borderRadius: 18,
-                    height: '100%',
-                    boxSizing: 'border-box',
-                    gap: 12,
-                  }}
-                >
-                  <div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        marginBottom: 'var(--space-2)',
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: '0.75rem',
-                          padding: '2px 8px',
-                          borderRadius: 4,
-                          backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                          color: 'var(--brand-primary)',
-                          fontWeight: 'var(--weight-semibold)',
-                        }}
-                      >
-                        {bm.bookTitle}
-                      </span>
-                      <button
-                        type="button"
-                        className="btn-icon btn-icon-sm"
-                        onClick={() => removeBookmark(bm.id)}
-                        title="Remove bookmark"
-                        aria-label="Remove bookmark"
-                      >
-                        <Trash2 size={14} style={{ color: 'var(--text-muted)' }} />
-                      </button>
-                    </div>
-
-                    <h4
-                      style={{
-                        fontSize: '0.98rem',
-                        fontWeight: 'var(--weight-semibold)',
-                        color: 'var(--text-primary)',
-                        marginBottom: 4,
-                      }}
-                    >
-                      {bm.chapterTitle}
-                    </h4>
-
-                    <div className="text-xs text-muted" style={{ marginBottom: 6 }}>
-                      By {bm.author} {bm.volumeNumber && `• Vol ${bm.volumeNumber}`}
-                    </div>
-
-                    {bm.snippet && (
-                      <p
-                        style={{
-                          fontSize: '0.82rem',
-                          color: 'var(--text-secondary)',
-                          lineHeight: 1.4,
-                          fontStyle: 'italic',
-                          display: '-webkit-box',
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: 'vertical',
-                          overflow: 'hidden',
-                        }}
-                      >
-                        "{bm.snippet}"
-                      </p>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-primary"
-                    onClick={() => {
-                      if (bm.bookId === 'kanzul-iman') {
-                        const surahMatch = bm.chapterId.match(/surah-(\d+)/);
-                        const surahNum = surahMatch ? surahMatch[1] : '1';
-                        navigate(`/library/kanzul-iman/read?surah=${surahNum}`);
-                      } else {
-                        navigate(
-                          `/library/${bm.bookId}/read?vol=${bm.volumeNumber || 1}&ch=${bm.chapterId}`
-                        );
-                      }
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
-                    }}
-                  >
-                    <span>Continue Reading</span>
-                    <ExternalLink size={14} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
       {/* Catalog View */}
-      {activeTab !== 'bookmarks' && (
-        <div>
-          {filteredBooks.length === 0 ? (
-            <div
-              className="card"
-              style={{
-                padding: 'var(--space-8)',
-                textAlign: 'center',
-                color: 'var(--text-muted)',
-              }}
-            >
-              <Search size={36} style={{ margin: '0 auto var(--space-3)', opacity: 0.4 }} />
-              <h3 style={{ color: 'var(--text-primary)', marginBottom: 'var(--space-2)' }}>
-                No Results Found Matching "{searchQuery}"
-              </h3>
-              <p style={{ maxWidth: 420, margin: '0 auto var(--space-4)', fontSize: '0.9rem' }}>
-                Try searching for "Kanzul Iman", "Quran", "Imam Ahmad Raza", or clear your search to view the book.
-              </p>
-              <button type="button" className="btn btn-primary" onClick={clearSearch}>
-                Reset Search
-              </button>
-            </div>
-          ) : (
-            <div className="library-book-grid">
-              {filteredBooks.map((book) => (
-                <BookCard key={book.id} book={book} onDelete={deleteBook} />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      <div>
+        {filteredBooks.length === 0 ? (
+          <div
+            className="card"
+            style={{
+              padding: 'var(--space-8)',
+              textAlign: 'center',
+              color: 'var(--text-muted)',
+            }}
+          >
+            <Search size={36} style={{ margin: '0 auto var(--space-3)', opacity: 0.4 }} />
+            <h3 style={{ color: 'var(--text-primary)', marginBottom: 'var(--space-2)' }}>
+              No Results Found Matching "{searchQuery}"
+            </h3>
+            <p style={{ maxWidth: 420, margin: '0 auto var(--space-4)', fontSize: '0.9rem' }}>
+              Try searching for "Kanzul Iman", "Quran", "Imam Ahmad Raza", or clear your search to view the book.
+            </p>
+            <button type="button" className="btn btn-primary" onClick={clearSearch}>
+              Reset Search
+            </button>
+          </div>
+        ) : (
+          <div className="library-shelves-stack">
+            {bookShelves.map((shelfBooks, shelfIdx) => (
+              <div key={`shelf-${shelfIdx}`} className="library-shelf-row">
+                <div className="library-book-grid">
+                  {shelfBooks.map((book) => (
+                    <BookCard
+                      key={book.id}
+                      book={book}
+                    />
+                  ))}
+                </div>
+                <div className="library-shelf-ledge" aria-hidden="true" />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Library AI Assistant Chat Modal / Panel */}
       <LibraryAiChatModal

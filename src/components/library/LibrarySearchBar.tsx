@@ -1,15 +1,23 @@
-import React from 'react';
-import { Search, X, Filter } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Search, X, SlidersHorizontal, ChevronDown, Check, RotateCcw } from 'lucide-react';
 import { useLibraryStore } from '../../stores/useLibraryStore';
+import { LibraryCategory } from '../../types/library.types';
 
 export const LibrarySearchBar: React.FC = () => {
   const {
+    books,
+    categories,
     searchQuery,
     setSearchQuery,
+    selectedCategory,
+    setSelectedCategory,
     selectedLanguage,
     setSelectedLanguage,
     clearSearch,
   } = useLibraryStore();
+
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   const languages = [
     { id: 'all', label: 'All Languages' },
@@ -17,6 +25,47 @@ export const LibrarySearchBar: React.FC = () => {
     { id: 'Urdu', label: 'Urdu' },
     { id: 'English', label: 'English' },
   ];
+
+  // Only list categories that actually exist in the current catalog
+  const availableCategories = useMemo(() => {
+    const present = new Set(books.map((b) => b.category));
+    return categories.filter((c) => c.id === 'all' || present.has(c.id));
+  }, [books, categories]);
+
+  const activeFilterCount =
+    (selectedLanguage !== 'all' ? 1 : 0) + (selectedCategory !== 'all' ? 1 : 0);
+
+  // Close filter dropdown on outside click or Escape key
+  useEffect(() => {
+    if (!isFilterOpen) return;
+
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setIsFilterOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFilterOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isFilterOpen]);
+
+  const activeButtonLabel =
+    selectedLanguage !== 'all'
+      ? selectedLanguage
+      : selectedCategory !== 'all'
+        ? availableCategories.find((c) => c.id === selectedCategory)?.name || 'Filter'
+        : 'Filter';
 
   return (
     <div
@@ -26,8 +75,8 @@ export const LibrarySearchBar: React.FC = () => {
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 16,
-        flexWrap: 'wrap',
-        marginBottom: 24,
+        flexWrap: 'nowrap',
+        marginBottom: 20,
         width: '100%',
         boxSizing: 'border-box',
       }}
@@ -36,8 +85,8 @@ export const LibrarySearchBar: React.FC = () => {
       <div
         style={{
           position: 'relative',
-          flex: '1 1 280px',
-          minWidth: 260,
+          flex: '1 1 auto',
+          minWidth: 0,
         }}
       >
         <Search
@@ -64,7 +113,7 @@ export const LibrarySearchBar: React.FC = () => {
             height: 44,
             borderRadius: 'var(--radius-xl, 18px)',
             backgroundColor: 'var(--bg-card)',
-            border: 'none',
+            border: '1px solid var(--border-default)',
             boxShadow: 'var(--neu-shadow-inset-sm)',
             color: 'var(--text-primary)',
             fontSize: '0.92rem',
@@ -93,76 +142,129 @@ export const LibrarySearchBar: React.FC = () => {
         )}
       </div>
 
-      {/* Language Filter */}
+      {/* Filter Dropdown Button Right Beside Search Input */}
       <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          flexWrap: 'wrap',
-        }}
+        ref={dropdownRef}
+        className="library-filter-dropdown-wrap"
+        style={{ position: 'relative', flexShrink: 0 }}
       >
-        <div
+        <button
+          type="button"
+          onClick={() => setIsFilterOpen((prev) => !prev)}
+          aria-expanded={isFilterOpen}
+          aria-haspopup="menu"
+          className={`library-filter-trigger ${activeFilterCount > 0 ? 'is-active' : ''}`}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            backgroundColor: 'var(--bg-card)',
-            border: 'none',
-            boxShadow: 'var(--neu-shadow-inset-sm)',
-            borderRadius: 'var(--radius-lg, 12px)',
-            padding: 4,
+            gap: 8,
             height: 44,
-            boxSizing: 'border-box',
-            gap: 2,
+            padding: '0 14px',
+            borderRadius: 'var(--radius-xl, 18px)',
+            backgroundColor:
+              activeFilterCount > 0 ? 'var(--brand-primary)' : 'var(--bg-card)',
+            color: activeFilterCount > 0 ? '#FFFFFF' : 'var(--text-primary)',
+            border: '1px solid var(--border-default)',
+            boxShadow:
+              activeFilterCount > 0
+                ? 'var(--neu-shadow-raised-sm)'
+                : 'var(--neu-shadow-inset-sm)',
+            fontSize: '0.86rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+            transition: 'all 0.16s ease',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', padding: '0 8px', color: 'var(--text-muted)' }}>
-            <Filter size={15} />
-          </div>
-          {languages.map((lang) => (
-            <button
-              key={lang.id}
-              type="button"
-              onClick={() => setSelectedLanguage(lang.id)}
-              style={{
-                height: 36,
-                padding: '0 12px',
-                borderRadius: 'var(--radius-md, 8px)',
-                fontSize: '0.80rem',
-                fontWeight:
-                  selectedLanguage === lang.id
-                    ? 'var(--weight-semibold, 600)'
-                    : 'var(--weight-normal, 400)',
-                backgroundColor:
-                  selectedLanguage === lang.id
-                    ? 'var(--brand-primary)'
-                    : 'transparent',
-                color:
-                  selectedLanguage === lang.id ? '#ffffff' : 'var(--text-secondary)',
-                border: 'none',
-                boxShadow:
-                  selectedLanguage === lang.id
-                    ? 'var(--neu-shadow-raised-sm)'
-                    : 'none',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {lang.label}
-            </button>
-          ))}
-        </div>
+          <SlidersHorizontal size={15} />
+          <span>{activeButtonLabel}</span>
+          {activeFilterCount > 1 && (
+            <span className="library-filter-badge">{activeFilterCount}</span>
+          )}
+          <ChevronDown
+            size={15}
+            style={{
+              transform: isFilterOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+              transition: 'transform 0.18s ease',
+              opacity: 0.8,
+            }}
+          />
+        </button>
 
-        {(searchQuery || selectedLanguage !== 'all') && (
-          <button
-            type="button"
-            className="btn btn-sm btn-outline"
-            onClick={clearSearch}
-            style={{ height: 44, fontSize: '0.80rem', padding: '0 14px', borderRadius: 12 }}
+        {isFilterOpen && (
+          <div
+            className="library-filter-menu"
+            role="menu"
+            aria-label="Book filters"
           >
-            Reset
-          </button>
+            <div className="library-filter-section">
+              <div className="library-filter-section-title">Language</div>
+              <div className="library-filter-options">
+                {languages.map((lang) => {
+                  const isSelected = selectedLanguage === lang.id;
+                  return (
+                    <button
+                      key={lang.id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={isSelected}
+                      className={`library-filter-option ${isSelected ? 'is-selected' : ''}`}
+                      onClick={() => {
+                        setSelectedLanguage(lang.id);
+                        setIsFilterOpen(false);
+                      }}
+                    >
+                      <span>{lang.label}</span>
+                      {isSelected && <Check size={14} />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {availableCategories.length > 2 && (
+              <div className="library-filter-section">
+                <div className="library-filter-section-title">Category</div>
+                <div className="library-filter-options">
+                  {availableCategories.map((cat) => {
+                    const isSelected = selectedCategory === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={isSelected}
+                        className={`library-filter-option ${isSelected ? 'is-selected' : ''}`}
+                        onClick={() => {
+                          setSelectedCategory(cat.id as LibraryCategory);
+                          setIsFilterOpen(false);
+                        }}
+                      >
+                        <span>{cat.id === 'all' ? 'All Categories' : cat.name}</span>
+                        {isSelected && <Check size={14} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {(searchQuery || activeFilterCount > 0) && (
+              <div className="library-filter-footer">
+                <button
+                  type="button"
+                  className="library-filter-reset-btn"
+                  onClick={() => {
+                    clearSearch();
+                    setIsFilterOpen(false);
+                  }}
+                >
+                  <RotateCcw size={13} />
+                  <span>Reset Filters</span>
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </div>
     </div>

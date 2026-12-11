@@ -219,10 +219,10 @@ const BookDetailContent: React.FC = () => {
             </div>
           )}
 
-          {/* Writer Name */}
+          {/* Author Name */}
           <div style={{ color: 'var(--brand-gold)', fontSize: '1.05rem', fontWeight: 600, marginBottom: 'var(--space-4)' }}>
-            Writer: {currentBook.author}
-            {currentBook.compiler && ` • Compiler: ${currentBook.compiler}`}
+            {currentBook.author}
+            {currentBook.compiler && ` • ${currentBook.compiler}`}
           </div>
 
           {/* Metadata badges */}

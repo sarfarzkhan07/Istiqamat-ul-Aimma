@@ -14,10 +14,6 @@ export const AppLoadingScreen: React.FC<AppLoadingScreenProps> = ({
       <div className="sanctuary-loader-card">
         <div className="sanctuary-loader-arch-line" aria-hidden="true" />
 
-        <p className="sanctuary-loader-bismillah" dir="rtl" lang="ar" aria-hidden="true">
-          بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-        </p>
-
         <p className="sanctuary-loader-title">Istiqamat ul Aimma</p>
         <p className="sanctuary-loader-subtitle">
           Guided by the Four Imams, refined for a disciplined life

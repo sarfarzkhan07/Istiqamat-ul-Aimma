@@ -17,7 +17,7 @@ describe('Phase 4: Islamic Library UI Refinement (Symmetry, Grid, Spacing & Layo
     expect(cssContent).toMatch(/@media\s*\(min-width:\s*1440px\)[\s\S]*?grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
     // Tablet: 3 columns with 12px gap
     expect(cssContent).toMatch(/@media\s*\(max-width:\s*1024px\)[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
-    // Mobile: 2 compact books per line
+    // Mobile: 2 books per line on shelf
     expect(cssContent).toMatch(/@media\s*\(max-width:\s*640px\)[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
     // Stretch items to ensure equal row height
     expect(cssContent).toContain('align-items: stretch;');
@@ -33,15 +33,18 @@ describe('Phase 4: Islamic Library UI Refinement (Symmetry, Grid, Spacing & Layo
     expect(cardContent).toContain("height: '100%'");
     expect(cardContent).toContain("justifyContent: 'space-between'");
 
-    // Compact responsive classes
+    // Compact responsive classes (English book title + author only, no Urdu/Writer label/POSTED badge)
     expect(cardContent).toContain('className="book-card-cover-wrap"');
     expect(cardContent).toContain('className="book-card-title"');
-    expect(cardContent).toContain('className="font-urdu book-card-urdu"');
+    expect(cardContent).not.toContain('urduTitle');
     expect(cardContent).toContain('className="book-card-author"');
 
-    // No pinned / special book badge on BookCard
+    // No pinned / special / POSTED badge or "Writer:" prefix on BookCard
     expect(cardContent).not.toContain('Pinned');
     expect(cardContent).not.toContain('Special Book');
+    expect(cardContent).not.toContain('POSTED');
+    expect(cardContent).not.toContain('Writer:');
+    expect(cssContent).toContain('.library-shelf-ledge');
 
     // CSS enforces 2-line title clamp and writer ellipsis truncation
     expect(cssContent).toContain('-webkit-line-clamp: 2;');
@@ -49,14 +52,16 @@ describe('Phase 4: Islamic Library UI Refinement (Symmetry, Grid, Spacing & Layo
     expect(cssContent).toContain('white-space: nowrap;');
   });
 
-  it('3. Verifies LibrarySearchBar aligns to the 44px height and uniform spacing scale', () => {
+  it('3. Verifies LibrarySearchBar aligns to the 44px height with side-by-side filter dropdown', () => {
     const searchPath = path.join(rootDir, 'src/components/library/LibrarySearchBar.tsx');
     const searchContent = fs.readFileSync(searchPath, 'utf-8');
 
-    // Input height
+    // Input & filter dropdown button height
     expect(searchContent).toContain('height: 44');
-    // Filter container height
-    expect(searchContent).toContain('height: 44');
+    // Filter button stays beside search input cleanly
+    expect(searchContent).toContain("flexWrap: 'nowrap'");
+    expect(searchContent).toContain('library-filter-trigger');
+    expect(searchContent).toContain('library-filter-menu');
     // Gap 16px
     expect(searchContent).toContain('gap: 16');
   });
