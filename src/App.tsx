@@ -5,6 +5,7 @@ import { useThemeStore } from './stores/useThemeStore';
 import { azaanScheduler } from './core/azaan/azaanScheduler';
 import { useLocationStore } from './stores/useLocationStore';
 import { AzaanPlaybackOverlay } from './components/audio/AzaanPlaybackOverlay';
+import { NightlyQazaReminderPopup } from './components/prayer/NightlyQazaReminderPopup';
 
 export const App: React.FC = () => {
   const { theme } = useThemeStore();
@@ -35,6 +36,7 @@ export const App: React.FC = () => {
       <AppRoutes />
       {/* Global adhan / reminder playback banner - rendered on every route */}
       <AzaanPlaybackOverlay />
+      <NightlyQazaReminderPopup />
     </BrowserRouter>
   );
 };

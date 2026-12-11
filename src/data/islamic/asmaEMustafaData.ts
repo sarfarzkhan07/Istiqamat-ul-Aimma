@@ -8,6 +8,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'مُحَمَّدٌ ﷺ',
     transliteration: 'Muhammad ﷺ',
     urdu: 'جس کی بار بار اور کثرت سے تعریف کی جائے',
+    romanUrdu: 'Jis ki baar baar aur kasrat se tareef ki jaye',
     reference: "Qur'an - Surah Al-Imran 3:144; Surah Al-Ahzab 33:40; Surah Muhammad 47:2; Surah Al-Fath 48:29",
   },
   {
@@ -17,6 +18,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'أَحْمَدُ ﷺ',
     transliteration: 'Ahmad ﷺ',
     urdu: 'اللہ کی سب سے زیادہ حمد و تعریف کرنے والا',
+    romanUrdu: 'Allah ki sab se zyada hamd o tareef karne wale',
     reference: "Qur'an - Surah As-Saff 61:6; Sahih al-Bukhari 4896; Sahih Muslim 2354",
   },
   {
@@ -26,6 +28,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمَاحِي ﷺ',
     transliteration: 'Al-Mahi ﷺ',
     urdu: 'کفر اور شرک کو مٹا دینے والا',
+    romanUrdu: 'Kufr aur shirk ko mita dene wale',
     reference: "Sahih al-Bukhari 4896; Sahih Muslim 2354",
   },
   {
@@ -35,6 +38,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْحَاشِرُ ﷺ',
     transliteration: 'Al-Hashir ﷺ',
     urdu: 'جن کے قدموں کے پاس روزِ قیامت لوگوں کو جمع کیا جائے گا',
+    romanUrdu: 'Jin ke qadmon ke paas Roz-e-Qiyamat logon ko jama kiya jayega',
     reference: "Sahih al-Bukhari 4896; Sahih Muslim 2354",
   },
   {
@@ -44,6 +48,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْعَاقِبُ ﷺ',
     transliteration: "Al-'Aqib ﷺ",
     urdu: 'سب کے آخر میں آنے والے جن کے بعد کوئی نبی نہیں',
+    romanUrdu: 'Sab ke aakhir mein aane wale jin ke baad koi Nabi nahi',
     reference: "Sahih al-Bukhari 4896; Sahih Muslim 2354",
   },
   {
@@ -53,6 +58,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'خَاتَمُ النَّبِيِّينَ ﷺ',
     transliteration: 'Khatam an-Nabiyyin ﷺ',
     urdu: 'انبیاء کے سلسلے کو ختم فرمانے والے آخری نبی',
+    romanUrdu: 'Anbiya ke silsile ko khatam farmane wale aakhiri Nabi',
     reference: "Qur'an - Surah Al-Ahzab 33:40; Sahih Muslim 2286",
   },
   {
@@ -62,6 +68,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'رَحْمَةٌ لِّلْعَالَمِينَ ﷺ',
     transliteration: "Rahmatun lil-'Alamin ﷺ",
     urdu: 'تمام جہانوں کے لیے مجسم رحمت',
+    romanUrdu: 'Tamam jahanon ke liye mujassam rehmat',
     reference: "Qur'an - Surah Al-Anbiya 21:107",
   },
   {
@@ -71,6 +78,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'النَّبِيُّ الْأُمِّيُّ ﷺ',
     transliteration: 'An-Nabi al-Ummi ﷺ',
     urdu: 'وہ نبی جنہوں نے کسی انسان سے نہیں بلکہ براہِ راست اللہ سے علم پایا',
+    romanUrdu: 'Woh Nabi jinhon ne kisi insan se nahi balki barah-e-raast Allah se ilm paya',
     reference: "Qur'an - Surah Al-A'raf 7:157, 7:158",
   },
   {
@@ -80,6 +88,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الشَّاهِدُ ﷺ',
     transliteration: 'Ash-Shahid ﷺ',
     urdu: 'حق کے گواہ اور مشاہدہ فرمانے والے',
+    romanUrdu: 'Haq ke gawah aur mushahida farmane wale',
     reference: "Qur'an - Surah Al-Ahzab 33:45; Surah Al-Fath 48:8",
   },
   {
@@ -89,6 +98,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُبَشِّرُ ﷺ',
     transliteration: 'Al-Mubashshir ﷺ',
     urdu: 'ایمان والوں کو جنت اور مغفرت کی بشارت دینے والے',
+    romanUrdu: 'Imaan walon ko Jannat aur maghfirat ki bisharat dene wale',
     reference: "Qur'an - Surah Al-Ahzab 33:45; Surah Al-Baqarah 2:119",
   },
   {
@@ -98,6 +108,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'النَّذِيرُ ﷺ',
     transliteration: 'An-Nadhir ﷺ',
     urdu: 'عذابِ الٰہی اور برائی کے انجام سے ڈرانے والے',
+    romanUrdu: 'Azab-e-Ilahi aur burai ke anjam se darane wale',
     reference: "Qur'an - Surah Al-Ahzab 33:45; Surah Fatir 35:24",
   },
   {
@@ -107,6 +118,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الدَّاعِي إِلَى اللَّهِ ﷺ',
     transliteration: "Ad-Da'i ila Allah ﷺ",
     urdu: 'اللہ کی طرف بلانے والے رہنما',
+    romanUrdu: 'Allah ki taraf bulane wale rehnuma',
     reference: "Qur'an - Surah Al-Ahzab 33:46; Surah Fussilat 41:33",
   },
   {
@@ -116,6 +128,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'السِّرَاجُ الْمُنِيرُ ﷺ',
     transliteration: 'As-Siraj al-Munir ﷺ',
     urdu: 'روشن چراغ جو تاریکیوں کو دور فرما دے',
+    romanUrdu: 'Roshan chiragh jo tarikiyon ko door farma de',
     reference: "Qur'an - Surah Al-Ahzab 33:46",
   },
   {
@@ -125,6 +138,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُزَّمِّلُ ﷺ',
     transliteration: 'Al-Muzzammil ﷺ',
     urdu: 'کملی میں لپٹنے والے پیارے نبی',
+    romanUrdu: 'Kamli mein lipatne wale pyare Nabi',
     reference: "Qur'an - Surah Al-Muzzammil 73:1",
   },
   {
@@ -134,6 +148,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُدَّثِّرُ ﷺ',
     transliteration: 'Al-Muddaththir ﷺ',
     urdu: 'چادر اوڑھنے والے',
+    romanUrdu: 'Chadar odhne wale',
     reference: "Qur'an - Surah Al-Muddaththir 74:1",
   },
   {
@@ -143,6 +158,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'نَبِيُّ الرَّحْمَةِ ﷺ',
     transliteration: 'Nabiyy-ur-Rahmah ﷺ',
     urdu: 'رحمت والے نبی',
+    romanUrdu: 'Rehmat wale Nabi',
     reference: "Sahih Muslim 2355; Musnad Ahmad 19525",
   },
   {
@@ -152,6 +168,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'نَبِيُّ التَّوْبَةِ ﷺ',
     transliteration: 'Nabiyy-ut-Tawbah ﷺ',
     urdu: 'توبہ اور بخشش کا راستہ دکھانے والے نبی',
+    romanUrdu: 'Tauba aur bakhshish ka rasta dikhane wale Nabi',
     reference: "Sahih Muslim 2355; Musnad Ahmad 19525",
   },
   {
@@ -161,6 +178,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُتَوَكِّلُ ﷺ',
     transliteration: 'Al-Mutawakkil ﷺ',
     urdu: 'اللہ پر کامل بھروسہ رکھنے والے',
+    romanUrdu: 'Allah par kaamil bharosa rakhne wale',
     reference: "Sahih al-Bukhari 2125, 4838",
   },
   {
@@ -170,6 +188,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْأَمِينُ ﷺ',
     transliteration: 'Al-Amin ﷺ',
     urdu: 'نہایت دیانت دار اور امانت دار',
+    romanUrdu: 'Nihayat diyanatdar aur amanatdar',
     reference: "Sahih al-Bukhari 3851; As-Sirah an-Nabawiyyah (Ibn Hisham)",
   },
   {
@@ -179,6 +198,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الصَّادِقُ ﷺ',
     transliteration: 'As-Sadiq ﷺ',
     urdu: 'سراپا سچائی اور صداقت والے',
+    romanUrdu: 'Sarapa sachai aur sadaqat wale',
     reference: "Sahih al-Bukhari 4770; Sahih Muslim 208",
   },
   {
@@ -188,6 +208,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُصْطَفَى ﷺ',
     transliteration: 'Al-Mustafa ﷺ',
     urdu: 'اللہ کے برگزیدہ اور منتخب فرمائے ہوئے',
+    romanUrdu: 'Allah ke barguzida aur muntakhab farmaye hue',
     reference: "Sahih Muslim 2276; Sunan at-Tirmidhi 3605",
   },
   {
@@ -197,6 +218,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُخْتَارُ ﷺ',
     transliteration: 'Al-Mukhtar ﷺ',
     urdu: 'پسندیدہ اور چنے ہوئے',
+    romanUrdu: 'Pasandida aur chune hue',
     reference: "Sahih al-Bukhari 3557; Sahih Muslim 2276",
   },
   {
@@ -206,6 +228,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'سَيِّدُ وَلَدِ آدَمَ ﷺ',
     transliteration: 'Sayyid Walad Adam ﷺ',
     urdu: 'تمام اولادِ آدم کے سردار',
+    romanUrdu: 'Tamam Aulad-e-Adam ke Sardar',
     reference: "Sahih Muslim 2278; Jami' at-Tirmidhi 3148",
   },
   {
@@ -215,6 +238,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'صَاحِبُ الْمَقَامِ الْمَحْمُودِ ﷺ',
     transliteration: 'Sahib al-Maqam al-Mahmud ﷺ',
     urdu: 'مقامِ محمود کی عظیم الشان منزلت والے',
+    romanUrdu: 'Maqam-e-Mahmud ki azeem-ush-shan manzilat wale',
     reference: "Qur'an - Surah Al-Isra 17:79; Sahih al-Bukhari 4718",
   },
   {
@@ -224,6 +248,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'صَاحِبُ الْكَوْثَرِ ﷺ',
     transliteration: 'Sahib al-Kawthar ﷺ',
     urdu: 'حوضِ کوثر اور خیرِ کثیر عطا کیے گئے نبی',
+    romanUrdu: 'Hauz-e-Kauthar aur khair-e-kaseer ata kiye gaye Nabi',
     reference: "Qur'an - Surah Al-Kawthar 108:1; Sahih al-Bukhari 4964",
   },
   {
@@ -233,6 +258,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'شَفِيعُ الْمُذْنِبِينَ ﷺ',
     transliteration: "Shafi'-ul-Mudhnibin ﷺ",
     urdu: 'روزِ محشر گناہ گاروں کی شفاعت فرمانے والے',
+    romanUrdu: "Roz-e-Mehshar gunahgaron ki shafa'at farmane wale",
     reference: "Jami' at-Tirmidhi 2435; Sunan Abi Dawud 4739; Sahih al-Bukhari 4712",
   },
   {
@@ -242,6 +268,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'رَءُوفٌ رَّحِيمٌ ﷺ',
     transliteration: "Ra'ufun Rahim ﷺ",
     urdu: 'ایمان والوں کے لیے نہایت شفیق اور مہربان',
+    romanUrdu: 'Imaan walon ke liye nihayat shafeeq aur meherban',
     reference: "Qur'an - Surah At-Tawbah 9:128; Sahih Muslim 202",
   },
   {
@@ -251,6 +278,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْهَادِي ﷺ',
     transliteration: 'Al-Hadi ﷺ',
     urdu: 'صراطِ مستقیم کی رہنمائی فرمانے والے',
+    romanUrdu: 'Sirat-e-Mustaqeem ki rehnumayi farmane wale',
     reference: "Qur'an - Surah Ash-Shura 42:52; Sahih al-Bukhari 4838",
   },
   {
@@ -260,6 +288,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُذَكِّرُ ﷺ',
     transliteration: 'Al-Mudhakkir ﷺ',
     urdu: 'نصیحت اور یاد دہانی کرانے والے',
+    romanUrdu: 'Nasihat aur yaad-dahani karane wale',
     reference: "Qur'an - Surah Al-Ghashiyah 88:21; Sahih Muslim 2355",
   },
   {
@@ -269,6 +298,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْقَاسِمُ ﷺ',
     transliteration: 'Al-Qasim ﷺ',
     urdu: 'تقسیم فرمانے والے',
+    romanUrdu: 'Taqseem farmane wale',
     reference: "Sahih al-Bukhari 71, 3116; Sahih Muslim 1037",
   },
   {
@@ -278,6 +308,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُقَفَّى ﷺ',
     transliteration: 'Al-Muqaffa ﷺ',
     urdu: 'تمام انبیاء کے بعد ان کے نقشِ قدم پر تشریف لانے والے',
+    romanUrdu: 'Tamam Anbiya ke baad un ke naqsh-e-qadam par tashreef lane wale',
     reference: "Sahih Muslim 2355; Musnad Ahmad 19525",
   },
   {
@@ -287,6 +318,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'نَبِيُّ الْمَلَاحِمِ ﷺ',
     transliteration: 'Nabiyy-ul-Malahim ﷺ',
     urdu: 'حق اور باطل کے معرکوں کے قائد و رہبر',
+    romanUrdu: "Haq aur batil ke ma'rkon ke qaid o rehbar",
     reference: "Sahih Muslim 2355; Musnad Ahmad 23446",
   },
   {
@@ -296,6 +328,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'عَبْدُ اللَّهِ ﷺ',
     transliteration: 'Abdullah ﷺ',
     urdu: 'اللہ تعالیٰ کے سچے اور کامل بندے',
+    romanUrdu: "Allah Ta'ala ke sache aur kaamil bande",
     reference: "Qur'an - Surah Al-Isra 17:1; Surah Al-Jinn 72:19; Sahih al-Bukhari 3445",
   },
   {
@@ -305,6 +338,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'حَبِيبُ اللَّهِ ﷺ',
     transliteration: 'Habibullah ﷺ',
     urdu: 'اللہ تعالیٰ کے محبوبِ خاص',
+    romanUrdu: "Allah Ta'ala ke Mehboob-e-Khaas",
     reference: "Jami' at-Tirmidhi 3616; Sunan ad-Darimi 47; Sahih Muslim 2276",
   },
   {
@@ -314,6 +348,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'خَلِيلُ الرَّحْمَنِ ﷺ',
     transliteration: 'Khalil-ur-Rahman ﷺ',
     urdu: 'رحمٰن کے خاص اور گہرے دوست',
+    romanUrdu: 'Rahman ke khaas aur gehre dost',
     reference: "Sahih Muslim 532; Sahih al-Bukhari 3656",
   },
   {
@@ -323,6 +358,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'صَفِيُّ اللَّهِ ﷺ',
     transliteration: 'Safiyyullah ﷺ',
     urdu: 'اللہ تعالیٰ کے برگزیدہ اور خالص منتخب بندے',
+    romanUrdu: "Allah Ta'ala ke barguzida aur khaalis muntakhab bande",
     reference: "Jami' at-Tirmidhi 3616; Sahih al-Bukhari 3557; Sahih Muslim 2276",
   },
   {
@@ -332,6 +368,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'نَجِيُّ اللَّهِ ﷺ',
     transliteration: 'Najiyyullah ﷺ',
     urdu: 'اللہ تعالیٰ کے ساتھ قربت اور راز و نیاز رکھنے والے',
+    romanUrdu: "Allah Ta'ala ke saath qurbat aur raaz o niyaz rakhne wale",
     reference: "Sahih al-Bukhari 349; Sahih Muslim 162; As-Sirah an-Nabawiyyah",
   },
   {
@@ -341,6 +378,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'كَلِيمُ اللَّهِ ﷺ',
     transliteration: 'Kalimullah ﷺ',
     urdu: 'اللہ تعالیٰ سے براہِ راست ہم کلام ہونے کا شرف پانے والے',
+    romanUrdu: "Allah Ta'ala se barah-e-raast hum-kalaam hone ka sharaf pane wale",
     reference: "Sahih al-Bukhari 349, 7517; Sahih Muslim 162",
   },
   {
@@ -350,6 +388,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'سَيِّدُ الْمُرْسَلِينَ ﷺ',
     transliteration: 'Sayyid-ul-Mursalin ﷺ',
     urdu: 'تمام رسولوں اور پیغمبروں کے سردار',
+    romanUrdu: 'Tamam Rasoolon aur Paighambaron ke Sardar',
     reference: "Sahih Muslim 173; Sahih al-Bukhari 4712; Jami' at-Tirmidhi 3148",
   },
   {
@@ -359,6 +398,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'إِمَامُ الْمُتَّقِينَ ﷺ',
     transliteration: 'Imam-ul-Muttaqin ﷺ',
     urdu: 'تمام متقین اور پرہیزگاروں کے پیشوا و رہنما',
+    romanUrdu: 'Tamam Muttaqeen aur Parhezgaron ke Peshwa o Rehnuma',
     reference: "Qur'an - Surah Al-Furqan 25:74; Sahih al-Bukhari 7288; Musnad Ahmad 2125",
   },
   {
@@ -368,6 +408,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'قَائِدُ الْغُرِّ الْمُحَجَّلِينَ ﷺ',
     transliteration: "Qa'id-ul-Ghurr-il-Muhajjalin ﷺ",
     urdu: 'وضو کے نور سے چمکتے چہروں اور اعضاء والی امت کے قائد',
+    romanUrdu: 'Wudu ke noor se chamakte chehron aur aaza wali ummat ke qaid',
     reference: "Sahih Muslim 246; Sahih al-Bukhari 136; Sunan an-Nasa'i 150",
   },
   {
@@ -377,6 +418,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'صَاحِبُ اللِّوَاءِ الْمَعْقُودِ ﷺ',
     transliteration: "Sahib-ul-Liwa'il-Ma'qud ﷺ",
     urdu: 'حمد کے عظیم الشان بندھے ہوئے پرچم والے',
+    romanUrdu: 'Hamd ke azeem-ush-shan bandhe hue parcham wale',
     reference: "Jami' at-Tirmidhi 3148, 3615; Musnad Ahmad 2546; Sahih Muslim 2278",
   },
   {
@@ -386,6 +428,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'صَاحِبُ الْوَسِيلَةِ وَالْفَضِيلَةِ ﷺ',
     transliteration: 'Sahib-ul-Wasilah wal-Fadilah ﷺ',
     urdu: 'وسیلہ اور بلند ترین فضیلت و منزلت والے',
+    romanUrdu: 'Wasilah aur buland-tareen fazeelat o manzilat wale',
     reference: "Sahih al-Bukhari 614; Sahih Muslim 384",
   },
   {
@@ -395,6 +438,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'صَاحِبُ التَّاجِ وَالْمِعْرَاجِ ﷺ',
     transliteration: "Sahib-ut-Taj wal-Mi'raj ﷺ",
     urdu: 'عزت و عظمت کے تاج اور معراج کی بلندیوں والے',
+    romanUrdu: "Izzat o azmat ke taaj aur Mi'raj ki bulandiyon wale",
     reference: "Qur'an - Surah Al-Isra 17:1; Surah An-Najm 53:1-18; Sahih al-Bukhari 3207",
   },
   {
@@ -404,6 +448,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'صَاحِبُ الْحُجَّةِ وَالْبُرْهَانِ ﷺ',
     transliteration: 'Sahib-ul-Hujjah wal-Burhan ﷺ',
     urdu: 'روشن دلائل اور فیصلہ کن ثبوت والے',
+    romanUrdu: 'Roshan dalail aur faisla-kun suboot wale',
     reference: "Qur'an - Surah An-Nisa 4:174; Surah Al-An'am 6:149; Sahih al-Bukhari 4981",
   },
   {
@@ -413,6 +458,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْفَاتِحُ ﷺ',
     transliteration: 'Al-Fatih ﷺ',
     urdu: 'رحمت اور ہدایت کے بند دروازے کھولنے والے',
+    romanUrdu: 'Rehmat aur hidayat ke band darwaze kholne wale',
     reference: "Qur'an - Surah Al-Fath 48:1; Sahih al-Bukhari 4838; Sahih Muslim 1786",
   },
   {
@@ -422,6 +468,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'النُّورُ ﷺ',
     transliteration: 'An-Nur ﷺ',
     urdu: 'ہدایت کا مجسم نور جس سے دنیا منور ہوئی',
+    romanUrdu: 'Hidayat ka mujassam noor jis se duniya munawwar hui',
     reference: "Qur'an - Surah Al-Ma'idah 5:15; Sahih Muslim 2344",
   },
   {
@@ -431,6 +478,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْبُرْهَانُ ﷺ',
     transliteration: 'Al-Burhan ﷺ',
     urdu: 'اللہ کی طرف سے روشن اور قطعی دلیل',
+    romanUrdu: "Allah ki taraf se roshan aur qat'i daleel",
     reference: "Qur'an - Surah An-Nisa 4:174; Sahih al-Bukhari 4770",
   },
   {
@@ -440,6 +488,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْبَشِيرُ ﷺ',
     transliteration: 'Al-Bashir ﷺ',
     urdu: 'ایمان اور عملِ صالح پر بشارت سنانے والے',
+    romanUrdu: 'Imaan aur amal-e-saalih par bisharat sunane wale',
     reference: "Qur'an - Surah Al-Baqarah 2:119; Surah Saba 34:28; Sahih Muslim 2355",
   },
   {
@@ -449,6 +498,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُنْذِرُ ﷺ',
     transliteration: 'Al-Mundhir ﷺ',
     urdu: 'غفلت اور گمراہی کے انجام سے خبردار فرمانے والے',
+    romanUrdu: 'Ghaflat aur gumrahi ke anjam se khabardar farmane wale',
     reference: "Qur'an - Surah Ar-Ra'd 13:7; Surah Fatir 35:24; Sahih al-Bukhari 4770",
   },
   {
@@ -458,6 +508,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُصْلِحُ ﷺ',
     transliteration: 'Al-Muslih ﷺ',
     urdu: 'انسانیت کی اصلاح فرمانے والے مصلحِ اعظم',
+    romanUrdu: 'Insaniyat ki islah farmane wale Muslih-e-Azam',
     reference: "Qur'an - Surah Al-A'raf 7:170; Sahih al-Bukhari 2692; Sahih Muslim 1718",
   },
   {
@@ -467,6 +518,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْكَرِيمُ ﷺ',
     transliteration: 'Al-Karim ﷺ',
     urdu: 'نہایت سخی، باوقار اور عالی مرتبہ رسول',
+    romanUrdu: 'Nihayat sakhi, ba-waqar aur aali martaba Rasool',
     reference: "Qur'an - Surah Al-Haqqah 69:40; Surah At-Takwir 81:19; Sahih al-Bukhari 3554",
   },
   {
@@ -476,6 +528,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْعَزِيزُ ﷺ',
     transliteration: 'Al-Aziz ﷺ',
     urdu: 'نہایت معزز اور امت کی تکلیف جن پر گراں گزرتی ہے',
+    romanUrdu: "Nihayat mu'azziz aur ummat ki takleef jin par giran guzarti hai",
     reference: "Qur'an - Surah At-Tawbah 9:128; Sahih Muslim 202",
   },
   {
@@ -485,6 +538,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمَنْصُورُ ﷺ',
     transliteration: 'Al-Mansur ﷺ',
     urdu: 'اللہ کی نصرت و مدد سے ہمیشہ غالب و فتح یاب',
+    romanUrdu: 'Allah ki nusrat o madad se hamesha ghalib o fatah-yaab',
     reference: "Qur'an - Surah An-Nasr 110:1-3; Surah Al-Fath 48:3; Sahih al-Bukhari 4896",
   },
   {
@@ -494,6 +548,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُؤَيَّدُ ﷺ',
     transliteration: "Al-Mu'ayyad ﷺ",
     urdu: 'فرشتوں اور غیبی تائید سے تقویت دیے گئے',
+    romanUrdu: 'Farishton aur ghaibi taeed se taqwiyat diye gaye',
     reference: "Qur'an - Surah At-Tawbah 9:40; Sahih al-Bukhari 3210; Sahih Muslim 2307",
   },
   {
@@ -503,6 +558,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُجْتَبَى ﷺ',
     transliteration: 'Al-Mujtaba ﷺ',
     urdu: 'اللہ کے خاص منتخب اور چنے ہوئے بندے',
+    romanUrdu: 'Allah ke khaas muntakhab aur chune hue bande',
     reference: "Qur'an - Surah Al-Hajj 22:78; Sahih Muslim 2276; Sunan at-Tirmidhi 3605",
   },
   {
@@ -512,6 +568,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُرْتَضَى ﷺ',
     transliteration: 'Al-Murtada ﷺ',
     urdu: 'اللہ کے محبوب و پسندیدہ جن سے رب راضی ہے',
+    romanUrdu: 'Allah ke mehboob o pasandida jin se Rabb raazi hai',
     reference: "Qur'an - Surah Al-Jinn 72:27; Sahih al-Bukhari 4712; Sahih Muslim 2278",
   },
   {
@@ -521,6 +578,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'طٰهٰ ﷺ',
     transliteration: 'Ta-Ha ﷺ',
     urdu: 'اے پاک و صاف اور کامل رہنما پیارے نبی',
+    romanUrdu: 'Ay paak o saaf aur kaamil rehnuma pyare Nabi',
     reference: "Qur'an - Surah Ta-Ha 20:1; Tafsir Ibn Abbas; Sahih al-Bukhari 4838",
   },
   {
@@ -530,6 +588,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'يٰسٓ ﷺ',
     transliteration: 'Ya-Sin ﷺ',
     urdu: 'اے انسانِ کامل اور تمام انسانیت کے سردار',
+    romanUrdu: 'Ay Insan-e-Kaamil aur tamam insaniyat ke Sardar',
     reference: "Qur'an - Surah Ya-Sin 36:1; Tafsir al-Jalalayn; Sahih Muslim 2278",
   },
   {
@@ -539,6 +598,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْحَقُّ الْمُبِينُ ﷺ',
     transliteration: 'Al-Haqq-ul-Mubin ﷺ',
     urdu: 'سراپا حق اور روشن سچائی کے علمبردار',
+    romanUrdu: 'Sarapa haq aur roshan sachai ke alambardar',
     reference: "Qur'an - Surah Az-Zukhruf 43:29; Surah An-Nur 24:25; Sahih al-Bukhari 4770",
   },
   {
@@ -548,6 +608,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْعُرْوَةُ الْوُثْقَى ﷺ',
     transliteration: "Al-'Urwat-ul-Wuthqa ﷺ",
     urdu: 'مضبوط ترین اور نہ ٹوٹنے والا سہارا',
+    romanUrdu: 'Mazboot-tareen aur na tootne wala sahara',
     reference: "Qur'an - Surah Al-Baqarah 2:256; Sahih al-Bukhari 7288; Sahih Muslim 1836",
   },
   {
@@ -557,6 +618,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الصِّرَاطُ الْمُسْتَقِيمُ ﷺ',
     transliteration: 'As-Sirat-ul-Mustaqim ﷺ',
     urdu: 'صراطِ مستقیم یعنی اللہ کا سچا اور سیدھا راستہ',
+    romanUrdu: 'Sirat-e-Mustaqeem yani Allah ka sacha aur seedha rasta',
     reference: "Qur'an - Surah Ash-Shura 42:52-53; Surah Al-Fatihah 1:6; Sahih al-Bukhari 4838",
   },
   {
@@ -566,6 +628,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'النَّجْمُ الثَّاقِبُ ﷺ',
     transliteration: 'An-Najm-uth-Thaqib ﷺ',
     urdu: 'تاریکیوں کو چیر دینے والا درخشاں ستارہ',
+    romanUrdu: 'Tarikiyon ko cheer dene wala darakhshan sitara',
     reference: "Qur'an - Surah At-Tariq 86:3; Sahih Muslim 2355",
   },
   {
@@ -575,6 +638,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْغَوْثُ ﷺ',
     transliteration: 'Al-Ghawth ﷺ',
     urdu: 'تکلیفوں میں امت کی دستگیری فرمانے والے',
+    romanUrdu: 'Takleefon mein ummat ki dastgeeri farmane wale',
     reference: "Sahih al-Bukhari 4712; Sahih Muslim 193; As-Sirah an-Nabawiyyah",
   },
   {
@@ -584,6 +648,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْغِيَاثُ ﷺ',
     transliteration: 'Al-Ghiyath ﷺ',
     urdu: 'سخت حالات میں مدد و نصرت کا ذریعہ بننے والے',
+    romanUrdu: 'Sakht halaat mein madad o nusrat ka zariya banne wale',
     reference: "Sahih al-Bukhari 1014, 4712; Sahih Muslim 193; As-Sirah",
   },
   {
@@ -593,6 +658,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'نِعْمَةُ اللَّهِ ﷺ',
     transliteration: "Ni'matullah ﷺ",
     urdu: 'کائنات کے لیے اللہ کی سب سے بڑی نعمت',
+    romanUrdu: "Kainat ke liye Allah ki sab se badi ne'mat",
     reference: "Qur'an - Surah Ibrahim 14:28; Surah An-Nahl 16:83; Sahih al-Bukhari 4770",
   },
   {
@@ -602,6 +668,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'هَدِيَّةُ اللَّهِ ﷺ',
     transliteration: 'Hadiyyatullah ﷺ',
     urdu: 'تمام کائنات کے لیے اللہ تعالیٰ کا خاص تحفہ',
+    romanUrdu: "Tamam kainat ke liye Allah Ta'ala ka khaas tohfa",
     reference: "Sahih Muslim 2276; Sunan at-Tirmidhi 3616; Musnad Ahmad 10758",
   },
   {
@@ -611,6 +678,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُعَلِّمُ ﷺ',
     transliteration: "Al-Mu'allim ﷺ",
     urdu: 'قرآن و سنت اور حکمت سکھانے والے معلمِ اعظم',
+    romanUrdu: "Quran o Sunnat aur hikmat sikhane wale Mu'allim-e-Azam",
     reference: "Qur'an - Surah Al-Baqarah 2:151; Sahih Muslim 1478; Sunan Ibn Majah 229",
   },
   {
@@ -620,6 +688,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الطَّاهِرُ ﷺ',
     transliteration: 'At-Tahir ﷺ',
     urdu: 'ہر قسم کی ظاہری و باطنی آلائش سے پاک و صاف',
+    romanUrdu: 'Har qism ki zahiri o batini aalaish se paak o saaf',
     reference: "Qur'an - Surah Al-Ahzab 33:33; Sahih Muslim 2424; Sahih al-Bukhari 3538",
   },
   {
@@ -629,6 +698,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُطَهَّرُ ﷺ',
     transliteration: 'Al-Mutahhar ﷺ',
     urdu: 'اللہ کی طرف سے مکمل طور پر پاکیزہ بنایا گیا',
+    romanUrdu: 'Allah ki taraf se mukammal taur par pakiza banaye gaye',
     reference: "Qur'an - Surah Al-Bayyinah 98:2; Sahih al-Bukhari 349; Sahih Muslim 162",
   },
   {
@@ -638,6 +708,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الطَّيِّبُ ﷺ',
     transliteration: 'At-Tayyib ﷺ',
     urdu: 'نہایت پاکیزہ، معطر اور خوشبودار ہستی',
+    romanUrdu: "Nihayat pakiza, mu'attar aur khushboodar hasti",
     reference: "Sahih al-Bukhari 3538; Sahih Muslim 2340",
   },
   {
@@ -647,6 +718,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'سَيِّدُ الْكَوْنَيْنِ ﷺ',
     transliteration: 'Sayyid-ul-Kawnayn ﷺ',
     urdu: 'دونوں جہانوں (دنیا اور آخرت) کے سردار',
+    romanUrdu: 'Dono jahanon (duniya aur akhirat) ke Sardar',
     reference: "Sahih Muslim 2278; Sahih al-Bukhari 4712; Jami' at-Tirmidhi 3148",
   },
   {
@@ -656,6 +728,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'صَاحِبُ الشَّفَاعَةِ الْعُظْمَى ﷺ',
     transliteration: "Sahib-ush-Shafa'at-il-'Uzma ﷺ",
     urdu: 'قیامت کے دن شفاعتِ کبریٰ فرمانے والے',
+    romanUrdu: "Qiyamat ke din Shafa'at-e-Kubra farmane wale",
     reference: "Sahih al-Bukhari 4712; Sahih Muslim 193",
   },
   {
@@ -665,6 +738,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُشَفَّعُ ﷺ',
     transliteration: "Al-Mushaffa' ﷺ",
     urdu: 'جن کی شفاعت بارگاہِ الٰہی میں ہمیشہ قبول کی جائے گی',
+    romanUrdu: "Jin ki shafa'at bargah-e-Ilahi mein hamesha qubool ki jayegi",
     reference: "Sahih Muslim 2278; Jami' at-Tirmidhi 3148; Sahih al-Bukhari 4712",
   },
   {
@@ -674,6 +748,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'وَسِيلَةُ الْخَلْقِ ﷺ',
     transliteration: 'Wasilat-ul-Khalq ﷺ',
     urdu: 'مخلوق کے لیے قربِ الٰہی کا سب سے بڑا وسیلہ',
+    romanUrdu: 'Makhlooq ke liye qurb-e-Ilahi ka sab se bada wasilah',
     reference: "Qur'an - Surah Al-Ma'idah 5:35; Sahih Muslim 193; Sahih al-Bukhari 614",
   },
   {
@@ -683,6 +758,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'فَاتِحُ الْخَيْرِ ﷺ',
     transliteration: 'Fatih-ul-Khayr ﷺ',
     urdu: 'تمام بھلائیوں اور نیکیوں کی راہیں کھولنے والے',
+    romanUrdu: 'Tamam bhalaiyon aur nekiyon ki raahein kholne wale',
     reference: "Sahih al-Bukhari 4838; Sahih Muslim 2286; Musnad Ahmad 19525",
   },
   {
@@ -692,6 +768,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'خَاتِمُ الرُّسُلِ ﷺ',
     transliteration: 'Khatim-ur-Rusul ﷺ',
     urdu: 'تمام رسولوں کے سلسلے کو مکمل فرمانے والے',
+    romanUrdu: 'Tamam Rasoolon ke silsile ko mukammal farmane wale',
     reference: "Qur'an - Surah Al-Ahzab 33:40; Sahih Muslim 2286; Sahih al-Bukhari 3535",
   },
   {
@@ -701,6 +778,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُقْتَفَى ﷺ',
     transliteration: 'Al-Muqtafa ﷺ',
     urdu: 'جن کی پیروی اور اتباع تمام مخلوق پر فرض ہے',
+    romanUrdu: 'Jin ki pairwi aur ittiba tamam makhlooq par farz hai',
     reference: "Qur'an - Surah Al-Ahzab 33:21; Sahih al-Bukhari 7288; Sahih Muslim 1836",
   },
   {
@@ -710,6 +788,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'عَيْنُ الرَّحْمَةِ ﷺ',
     transliteration: 'Ayn-ur-Rahmah ﷺ',
     urdu: 'رحمتِ الٰہی کا اصل چشمہ اور منبع',
+    romanUrdu: 'Rehmat-e-Ilahi ka asal chashma aur manba',
     reference: "Qur'an - Surah Al-Anbiya 21:107; Sahih Muslim 2355; Musnad Ahmad 19525",
   },
   {
@@ -719,6 +798,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'عَيْنُ الْغُرِّ ﷺ',
     transliteration: 'Ayn-ul-Ghurr ﷺ',
     urdu: 'شرف و عزت اور روحانی کمالات کا سرچشمہ',
+    romanUrdu: 'Sharaf o izzat aur roohani kamalaat ka sarchashma',
     reference: "Sahih Muslim 246; Sahih al-Bukhari 136; Sunan an-Nasa'i 150",
   },
   {
@@ -728,6 +808,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'حُجَّةُ اللَّهِ عَلَى خَلْقِهِ ﷺ',
     transliteration: "Hujjatullah 'ala Khalqihi ﷺ",
     urdu: 'تمام مخلوق پر اللہ کی حتمی حجت اور دلیل',
+    romanUrdu: 'Tamam makhlooq par Allah ki hatmi hujjat aur daleel',
     reference: "Qur'an - Surah An-Nisa 4:165; Sahih al-Bukhari 4770; Sahih Muslim 2354",
   },
   {
@@ -737,6 +818,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'نُورُ الْهُدَى ﷺ',
     transliteration: 'Nur-ul-Huda ﷺ',
     urdu: 'صراطِ مستقیم اور ہدایت کا درخشاں نور',
+    romanUrdu: 'Sirat-e-Mustaqeem aur hidayat ka darakhshan noor',
     reference: "Qur'an - Surah Al-Ma'idah 5:15; Sahih Muslim 2344; Sahih al-Bukhari 3549",
   },
   {
@@ -746,6 +828,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'قَمَرُ التَّمَامِ ﷺ',
     transliteration: 'Qamar-ut-Tamam ﷺ',
     urdu: 'چودھویں رات کا چمکتا ہوا مکمل چاند',
+    romanUrdu: 'Chaudhwein raat ka chamakta hua mukammal chaand',
     reference: "Sahih Muslim 2344; Jami' at-Tirmidhi 3638; Sahih al-Bukhari 3549",
   },
   {
@@ -755,6 +838,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'بَدْرُ الدُّجَى ﷺ',
     transliteration: 'Badr-ud-Duja ﷺ',
     urdu: 'گمراہی کی تاریک راتوں کا درخشاں بدرِ منیر',
+    romanUrdu: 'Gumrahi ki tareek raaton ka darakhshan Badr-e-Muneer',
     reference: "Sahih al-Bukhari 3549; Sahih Muslim 2344; As-Sirah an-Nabawiyyah",
   },
   {
@@ -764,6 +848,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'شَمْسُ الضُّحَى ﷺ',
     transliteration: 'Shams-ud-Duha ﷺ',
     urdu: 'چاشت کے وقت کا تابناک اور روشن سورج',
+    romanUrdu: 'Chasht ke waqt ka tabnak aur roshan suraj',
     reference: "Qur'an - Surah Ash-Shams 91:1; Sahih al-Bukhari 3549; Sahih Muslim 2344",
   },
   {
@@ -773,6 +858,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'مِصْبَاحُ الظُّلَمِ ﷺ',
     transliteration: 'Misbah-uz-Zulam ﷺ',
     urdu: 'تاریکیوں کو منور کرنے والا روشن چراغ',
+    romanUrdu: 'Tarikiyon ko munawwar karne wala roshan chiragh',
     reference: "Qur'an - Surah Al-Ahzab 33:46; Sahih al-Bukhari 4838; Sahih Muslim 2355",
   },
   {
@@ -782,6 +868,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'صَاحِبُ الْقَضِيبِ ﷺ',
     transliteration: 'Sahib-ul-Qadib ﷺ',
     urdu: 'مبارک عصا اور اقتدار کی نشانی والے',
+    romanUrdu: 'Mubarak asa aur iqtidar ki nishani wale',
     reference: "Sahih al-Bukhari 3107; Sunan Abi Dawud 1096; As-Sirah an-Nabawiyyah",
   },
   {
@@ -791,6 +878,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'صَاحِبُ النَّعْلَيْنِ ﷺ',
     transliteration: "Sahib-un-Na'layn ﷺ",
     urdu: 'مقدس نعلینِ شریفین کی برکتوں والے',
+    romanUrdu: "Muqaddas Na'lain-e-Sharifain ki barkaton wale",
     reference: "Sahih al-Bukhari 3107, 5857; Jami' at-Tirmidhi 1774; Sahih Muslim 2097",
   },
   {
@@ -800,6 +888,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'صَاحِبُ الْخَاتَمِ ﷺ',
     transliteration: 'Sahib-ul-Khatam ﷺ',
     urdu: 'پشتِ مبارک پر مہرِ نبوت کے حامل',
+    romanUrdu: 'Pusht-e-Mubarak par Mohar-e-Nabuwwat ke haamil',
     reference: "Sahih al-Bukhari 3535; Sahih Muslim 2344; Jami' at-Tirmidhi 3643",
   },
   {
@@ -809,6 +898,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'رَحِيمُ الْأُمَّةِ ﷺ',
     transliteration: 'Rahim-ul-Ummah ﷺ',
     urdu: 'اپنی امت پر بے انتہا رحم و شفقت فرمانے والے',
+    romanUrdu: 'Apni ummat par be-inteha reham o shafqat farmane wale',
     reference: "Qur'an - Surah At-Tawbah 9:128; Sahih Muslim 202; Sahih al-Bukhari 4718",
   },
   {
@@ -818,6 +908,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'كَاشِفُ الْغُمَّةِ ﷺ',
     transliteration: 'Kashif-ul-Ghummah ﷺ',
     urdu: 'غموں، پریشانیوں اور مصیبتوں کو دور فرمانے والے',
+    romanUrdu: 'Ghamon, pareshaniyon aur musibaton ko door farmane wale',
     reference: "Sahih Muslim 202; Sahih al-Bukhari 4712; As-Sirah an-Nabawiyyah",
   },
   {
@@ -827,6 +918,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'مُجِيبُ الدَّعْوَةِ ﷺ',
     transliteration: "Mujib-ud-Da'wah ﷺ",
     urdu: 'عاجزی کے ساتھ ہر کسی کی دعوت قبول فرمانے والے',
+    romanUrdu: 'Aajizi ke saath har kisi ki dawat qubool farmane wale',
     reference: "Sahih al-Bukhari 2568, 5178; Sahih Muslim 1429",
   },
   {
@@ -836,6 +928,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'عَفُوٌّ غَفُورٌ ﷺ',
     transliteration: 'Afuwwun Ghafur ﷺ',
     urdu: 'معافی اور درگزر فرمانے والے پیکرِ عفو',
+    romanUrdu: 'Maafi aur darguzar farmane wale paikar-e-afw',
     reference: "Qur'an - Surah Al-A'raf 7:199; Sahih al-Bukhari 4838; Sahih Muslim 1780",
   },
   {
@@ -845,6 +938,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْبَرُّ الرَّحِيمُ ﷺ',
     transliteration: 'Al-Barr-ur-Rahim ﷺ',
     urdu: 'سراپا احسان، نیکی اور رحمت والے',
+    romanUrdu: 'Sarapa ehsaan, neki aur rehmat wale',
     reference: "Qur'an - Surah Al-Imran 3:159; Sahih al-Bukhari 6011; Sahih Muslim 2318",
   },
   {
@@ -854,6 +948,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'الْمُوَفَّقُ ﷺ',
     transliteration: 'Al-Muwaffaq ﷺ',
     urdu: 'اللہ کی طرف سے توفیق و کامیابی سے نوازے گئے',
+    romanUrdu: 'Allah ki taraf se taufeeq o kamyabi se nawaze gaye',
     reference: "Qur'an - Surah Hud 11:88; Sahih al-Bukhari 6502; Sahih Muslim 2286",
   },
   {
@@ -863,6 +958,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'مَأْمُونٌ ﷺ',
     transliteration: "Ma'mun ﷺ",
     urdu: 'ہر گناہ سے معصوم اور قابلِ اعتماد و محفوظ',
+    romanUrdu: "Har gunah se ma'soom aur qabil-e-aitmad o mehfooz",
     reference: "Sahih al-Bukhari 3344; Sahih Muslim 1064",
   },
   {
@@ -872,6 +968,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'صَفْوَةُ اللَّهِ ﷺ',
     transliteration: 'Safwatullah ﷺ',
     urdu: 'ساری کائنات میں سے اللہ تعالیٰ کا خاص انتخاب',
+    romanUrdu: "Saari kainat mein se Allah Ta'ala ka khaas intikhab",
     reference: "Sahih Muslim 2276; Sunan at-Tirmidhi 3605",
   },
   {
@@ -881,6 +978,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'كَنْزُ الْجُودِ ﷺ',
     transliteration: 'Kanz-ul-Jud ﷺ',
     urdu: 'سخاوت، عطا اور کرم کا بے پایاں خزانہ',
+    romanUrdu: 'Sakhawat, ata aur karam ka be-payan khazana',
     reference: "Sahih al-Bukhari 3554; Sahih Muslim 2307",
   },
   {
@@ -890,6 +988,7 @@ export const ASMA_E_MUSTAFA: IslamicNameItem[] = [
     arabic: 'خَيْرُ خَلْقِ اللَّهِ ﷺ',
     transliteration: 'Khayru Khalqillah ﷺ',
     urdu: 'تمام کائنات اور مخلوقات میں سب سے افضل و اعلیٰ',
+    romanUrdu: 'Tamam kainat aur makhlooqat mein sab se afzal o aala',
     reference: "Sahih al-Bukhari 4712; Sahih Muslim 2278; Jami' at-Tirmidhi 3148",
   },
 ];

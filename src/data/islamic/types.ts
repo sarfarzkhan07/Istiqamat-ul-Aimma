@@ -4,6 +4,7 @@ export interface IslamicNameItem {
   arabic: string;
   transliteration: string;
   urdu: string;
+  romanUrdu: string;
   reference?: string;
   category?: 'allah' | 'prophet';
 }

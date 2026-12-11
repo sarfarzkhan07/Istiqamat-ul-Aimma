@@ -34,8 +34,8 @@ export const NameCard: React.FC<NameCardProps> = ({ item }) => {
           {translitText}
         </div>
 
-        <div className="asma-name-urdu" dir="rtl">
-          {item.urdu}
+        <div className="asma-name-roman-meaning" dir="ltr">
+          {item.romanUrdu}
         </div>
       </div>
     </Card>

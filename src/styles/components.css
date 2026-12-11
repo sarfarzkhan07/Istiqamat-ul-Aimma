@@ -8933,11 +8933,11 @@ html[data-theme="dark"] .library-shelf-ledge::before {
 }
 
 .asma-name-translit {
-  font-weight: 400;
+  font-weight: 600;
   font-size: clamp(0.84rem, 0.5vw + 0.70rem, 1.02rem);
   color: var(--text-primary);
   line-height: 1.28;
-  min-height: 2.5em;
+  min-height: 2.3em;
   width: 100%;
   display: flex;
   align-items: center;
@@ -8950,6 +8950,21 @@ html[data-theme="dark"] .library-shelf-ledge::before {
 .asma-name-translit.is-long {
   font-size: clamp(0.75rem, 0.45vw + 0.62rem, 0.90rem);
   line-height: 1.22;
+}
+
+.asma-name-roman-meaning {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: clamp(0.72rem, 0.42vw + 0.56rem, 0.86rem);
+  color: var(--text-secondary);
+  line-height: 1.42;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .asma-name-urdu {
@@ -12965,5 +12980,142 @@ html[data-theme="dark"] .library-shelf-ledge::before {
   .universal-reader-sheet,
   .universal-reader-canvas {
     display: none !important;
+  }
+}
+
+/* ============================================================================ */
+/* MINIMAL NIGHTLY 9:30 PM QAZA & PRAYER HISTORY REMINDER POPUP                 */
+/* ============================================================================ */
+.nightly-qaza-reminder-wrap {
+  position: fixed;
+  right: 16px;
+  bottom: 18px;
+  z-index: 65;
+  width: min(360px, calc(100vw - 24px));
+  pointer-events: none;
+  animation: nightlyReminderSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nightly-qaza-reminder-card {
+  pointer-events: auto;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background-color: var(--bg-surface-elevated, #f0f5f0);
+  border: 1px solid rgba(197, 160, 89, 0.45);
+  box-shadow: 0 12px 30px rgba(15, 40, 30, 0.18), 0 4px 10px rgba(15, 40, 30, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+.nightly-qaza-reminder-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nightly-qaza-reminder-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--brand-gold-dark, #8c6a2a);
+  letter-spacing: 0.01em;
+}
+
+[data-theme="dark"] .nightly-qaza-reminder-badge {
+  color: var(--brand-gold, #e5b842);
+}
+
+.nightly-qaza-reminder-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.nightly-qaza-reminder-close:hover {
+  background-color: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.nightly-qaza-reminder-text {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.nightly-qaza-reminder-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.nightly-qaza-btn-secondary,
+.nightly-qaza-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 9px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.nightly-qaza-btn-secondary {
+  border: 1px solid var(--border-strong, rgba(30, 58, 47, 0.16));
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.nightly-qaza-btn-secondary:hover {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+}
+
+.nightly-qaza-btn-primary {
+  border: 1px solid transparent;
+  background-color: var(--brand-primary, #1e3a2f);
+  color: #ffffff;
+}
+
+.nightly-qaza-btn-primary:hover {
+  background-color: var(--brand-primary-hover, #142820);
+}
+
+@media (max-width: 767px) {
+  .nightly-qaza-reminder-wrap {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: calc(var(--mobile-nav-height, 60px) + 10px);
+  }
+}
+
+@keyframes nightlyReminderSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

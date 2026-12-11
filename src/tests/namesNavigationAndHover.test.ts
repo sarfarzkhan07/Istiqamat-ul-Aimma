@@ -11,6 +11,8 @@ describe('Islamic Names Navigation & Integration (Asma-ul-Husna & Asma-e-Mustafa
       expect(item.arabic).toBeTruthy();
       expect(item.transliteration).toBeTruthy();
       expect(item.urdu).toBeTruthy();
+      expect(item.romanUrdu).toBeTruthy();
+      expect(item.romanUrdu).not.toMatch(/[\u0600-\u06FF]/);
     }
   });
 
@@ -22,6 +24,8 @@ describe('Islamic Names Navigation & Integration (Asma-ul-Husna & Asma-e-Mustafa
       expect(item.arabic).toBeTruthy();
       expect(item.transliteration).toBeTruthy();
       expect(item.urdu).toBeTruthy();
+      expect(item.romanUrdu).toBeTruthy();
+      expect(item.romanUrdu).not.toMatch(/[\u0600-\u06FF]/);
       expect(item.reference).toBeTruthy();
     }
   });
@@ -79,7 +83,7 @@ describe('Islamic Names Navigation & Integration (Asma-ul-Husna & Asma-e-Mustafa
     expect(routesContent).toContain('<Route path="/asma-e-mustafa" element={<Navigate to="/allah-names?tab=prophet" replace />} />');
   });
 
-  it('8. Displays 3 cards per row on mobile, 5 on desktop, removes Roman Urdu / English / Jalla Jalaluhu / popups / voice files for both categories', async () => {
+  it('8. Displays 3 cards per row on mobile, 5 on desktop, and replaces Urdu meaning with Roman Urdu on NameCard', async () => {
     const fs = await import('fs');
     const path = await import('path');
 
@@ -97,12 +101,15 @@ describe('Islamic Names Navigation & Integration (Asma-ul-Husna & Asma-e-Mustafa
     expect(cardCode).not.toContain('onClick');
     expect(fs.existsSync(path.resolve(__dirname, '../components/names/NameDetailModal.tsx'))).toBe(false);
 
-    // No Roman Urdu, English meaning, or Jalla Jalaluhu suffix
-    expect(cardCode).not.toContain('romanUrdu');
+    // Replaces Urdu script meaning with Roman Urdu meaning, without English meaning or Jalla Jalaluhu suffix
+    expect(cardCode).toContain('item.romanUrdu');
+    expect(cardCode).toContain('asma-name-roman-meaning');
+    expect(cardCode).not.toContain('asma-name-urdu');
+    expect(cardCode).not.toContain('item.urdu');
     expect(cardCode).not.toContain('item.english');
     expect(cardCode).not.toContain('جَلَّ جَلَالُهُ');
     for (const item of [...ASMA_UL_HUSNA, ...ASMA_E_MUSTAFA]) {
-      expect((item as any).romanUrdu).toBeUndefined();
+      expect(item.romanUrdu).toBeTruthy();
       expect((item as any).english).toBeUndefined();
       expect((item as any).audioUrl).toBeUndefined();
     }
