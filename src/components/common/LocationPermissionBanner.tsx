@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { MapPin, Navigation, X, RefreshCw } from 'lucide-react';
 import { useLocationStore } from '../../stores/useLocationStore.js';
 
@@ -18,7 +18,13 @@ export const LocationPermissionBanner: React.FC<LocationPermissionBannerProps> =
     dismissPermissionBanner,
   } = useLocationStore();
 
-  if (isAutoDetected || isPermissionBannerDismissed || permissionStatus === 'denied') {
+  const [hasUserInteracted, setHasUserInteracted] = useState(false);
+  const [initiallyHidden] = useState(
+    () => isAutoDetected || isPermissionBannerDismissed || permissionStatus === 'denied'
+  );
+
+  // Lock initial visibility across background detectLocation() so above-the-fold layout never shifts post-paint
+  if (initiallyHidden || (hasUserInteracted && (isAutoDetected || isPermissionBannerDismissed || permissionStatus === 'denied'))) {
     return null;
   }
 
@@ -83,7 +89,10 @@ export const LocationPermissionBanner: React.FC<LocationPermissionBannerProps> =
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <button
           type="button"
-          onClick={() => detectLocation()}
+          onClick={() => {
+            setHasUserInteracted(true);
+            detectLocation();
+          }}
           disabled={isDetecting}
           style={{
             display: 'inline-flex',
@@ -111,7 +120,10 @@ export const LocationPermissionBanner: React.FC<LocationPermissionBannerProps> =
         {onOpenManualPicker && (
           <button
             type="button"
-            onClick={onOpenManualPicker}
+            onClick={() => {
+              setHasUserInteracted(true);
+              onOpenManualPicker();
+            }}
             style={{
               padding: '7px 16px',
               borderRadius: 20,
@@ -129,7 +141,10 @@ export const LocationPermissionBanner: React.FC<LocationPermissionBannerProps> =
 
         <button
           type="button"
-          onClick={() => dismissPermissionBanner()}
+          onClick={() => {
+            setHasUserInteracted(true);
+            dismissPermissionBanner();
+          }}
           style={{
             background: 'none',
             border: 'none',

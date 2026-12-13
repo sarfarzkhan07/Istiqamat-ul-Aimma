@@ -7616,7 +7616,7 @@ html[data-theme="dark"] .library-shelf-ledge::before {
   .hadith-urdu-box,
   .hadith-english-box {
     padding: 12px 14px;
-    min-height: 0;
+    min-height: 302px;
     border-radius: 14px;
   }
 
