@@ -11,6 +11,9 @@ const routes = [
   '/azkar',
   '/allah-names',
   '/surah-al-mulk',
+  '/calendar',
+  '/jumuah',
+  '/qaza',
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
