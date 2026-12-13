@@ -9,7 +9,7 @@ const DynamicApp = dynamic(() => import('../App'), {
   loading: () => <AppLoadingScreen />,
 });
 
-const MIN_SPLASH_MS = 260;
+const MIN_SPLASH_MS = 0;
 const FADE_OUT_MS = 220;
 
 export default function ClientApp() {

@@ -4,12 +4,29 @@ import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { MobileNavigation } from './MobileNavigation';
 import { GlobalQuranAudioController } from '../quran/GlobalQuranAudioController';
-import { GlobalMiniQuranPlayer } from '../quran/GlobalMiniQuranPlayer';
-import { GlobalMiniKanzulImanPlayer } from '../quran/GlobalMiniKanzulImanPlayer';
+import { useQuranStore } from '../../stores/useQuranStore';
+import { useKanzulImanAudioStore } from '../../stores/useKanzulImanAudioStore';
+
+const GlobalMiniQuranPlayer = React.lazy(() =>
+  import('../quran/GlobalMiniQuranPlayer').then((m) => ({
+    default: m.GlobalMiniQuranPlayer,
+  }))
+);
+const GlobalMiniKanzulImanPlayer = React.lazy(() =>
+  import('../quran/GlobalMiniKanzulImanPlayer').then((m) => ({
+    default: m.GlobalMiniKanzulImanPlayer,
+  }))
+);
 
 export const AppShell: React.FC = () => {
   const { pathname, search } = useLocation();
   const isReaderRoute = pathname.includes('/library/') && pathname.endsWith('/read');
+  const shouldMountQuranMiniPlayer = useQuranStore(
+    (s) => !s.isMiniPlayerDismissed && (s.hasUserStartedAudio || s.isPlaying || s.playbackTime > 0)
+  );
+  const shouldMountKanzulImanMiniPlayer = useKanzulImanAudioStore(
+    (s) => !s.isMiniPlayerDismissed && (s.hasUserStartedAudio || s.isPlaying || s.playbackTime > 0)
+  );
 
   // Always start every newly opened page cleanly at the top (before paint / reader jump effects)
   useLayoutEffect(() => {
@@ -48,12 +65,18 @@ export const AppShell: React.FC = () => {
         Ideally, in the future, you will build a single <GlobalAudioPlayer />.
       */}
       <div className="global-players-wrapper" style={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 100, pointerEvents: 'none' }}>
-        <div style={{ pointerEvents: 'auto' }}>
-          <GlobalMiniQuranPlayer />
-        </div>
-        <div style={{ pointerEvents: 'auto' }}>
-          <GlobalMiniKanzulImanPlayer />
-        </div>
+        <React.Suspense fallback={null}>
+          {shouldMountQuranMiniPlayer && (
+            <div style={{ pointerEvents: 'auto' }}>
+              <GlobalMiniQuranPlayer />
+            </div>
+          )}
+          {shouldMountKanzulImanMiniPlayer && (
+            <div style={{ pointerEvents: 'auto' }}>
+              <GlobalMiniKanzulImanPlayer />
+            </div>
+          )}
+        </React.Suspense>
       </div>
 
       <MobileNavigation />
