@@ -7034,6 +7034,15 @@ html[data-theme="dark"] .library-shelf-ledge::before {
   padding: 0 2px;
 }
 
+.hadith-theme-ur-ssr {
+  display: inline;
+  font-family: var(--font-arabic);
+  color: var(--text-primary);
+  direction: rtl;
+  line-height: 1.85;
+  padding: 0 2px;
+}
+
 .hadith-header-right {
   display: flex;
   align-items: center;
@@ -7253,7 +7262,7 @@ html[data-theme="dark"] .library-shelf-ledge::before {
 }
 
 .hadith-arabic-text {
-  font-family: var(--font-mushaf), 'Amiri Quran', 'KFGQPC Uthmanic Script HAFS', 'Scheherazade New', 'Amiri', serif !important;
+  font-family: var(--font-mushaf), 'IndoPak Fallback', 'Inter', 'Inter Fallback', 'Amiri Quran', 'KFGQPC Uthmanic Script HAFS', 'Scheherazade New', 'Amiri', serif !important;
   font-size: 1.42rem;
   line-height: 2.3;
   font-weight: 500;
@@ -7545,6 +7554,21 @@ html[data-theme="dark"] .library-shelf-ledge::before {
   .hadith-theme-ur {
     display: block;
     font-family: var(--font-urdu), 'Noto Nastaliq Urdu', 'Noorehuda', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif;
+    font-size: 0.88rem;
+    font-weight: var(--weight-bold);
+    color: var(--text-primary);
+    line-height: 1.9;
+    text-align: center;
+    direction: rtl;
+    width: 100%;
+    word-break: normal;
+    overflow-wrap: break-word;
+    padding: 0 2px;
+  }
+
+  .hadith-theme-ur-ssr {
+    display: block;
+    font-family: var(--font-arabic);
     font-size: 0.88rem;
     font-weight: var(--weight-bold);
     color: var(--text-primary);

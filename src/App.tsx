@@ -23,12 +23,40 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // On live website launch: automatically detect user location if not already auto-detected
+  // Defer background IP/GPS location detection so it never competes with initial LCP render
   useEffect(() => {
     const loc = useLocationStore.getState();
-    if (!loc.isAutoDetected) {
-      loc.detectLocation();
+    if (loc.isAutoDetected) return;
+
+    const runDetection = () => {
+      const current = useLocationStore.getState();
+      if (!current.isAutoDetected) {
+        current.detectLocation();
+      }
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    let idleId: number | undefined;
+    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(runDetection, { timeout: 3500 });
+    } else {
+      fallbackTimer = setTimeout(runDetection, 2500);
     }
+
+    return () => {
+      if (idleId !== undefined && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (fallbackTimer !== undefined) {
+        clearTimeout(fallbackTimer);
+      }
+    };
   }, []);
 
   return (

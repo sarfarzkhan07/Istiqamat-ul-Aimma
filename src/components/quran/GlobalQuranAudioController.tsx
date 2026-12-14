@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   useQuranStore,
   getAudioUrl,
@@ -10,6 +11,7 @@ import { QuranApiService } from '../../services/quranApiService';
 
 export const GlobalQuranAudioController: React.FC = () => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const location = useLocation();
 
   const {
     playbackType,
@@ -19,6 +21,7 @@ export const GlobalQuranAudioController: React.FC = () => {
     audioRecitationUrl,
     audioPlaybackPhase,
     isPlaying,
+    hasUserStartedAudio,
     audioVolume,
     playbackSpeed,
     isLooping,
@@ -152,8 +155,15 @@ export const GlobalQuranAudioController: React.FC = () => {
     }
   }, [seekTarget, audioPlaybackPhase, setAudioPlaybackPhase, clearSeekTarget, setPlaybackTime]);
 
-  // Pre-load Surah audio duration whenever active Surah or Reciter changes
+  // Pre-load Surah audio duration only when user is on Quran routes or actively uses audio
+  const shouldPreloadAudioMetadata =
+    hasUserStartedAudio ||
+    isPlaying ||
+    audioPlaybackPhase !== 'idle' ||
+    location.pathname.startsWith('/quran');
+
   useEffect(() => {
+    if (!shouldPreloadAudioMetadata) return;
     if (playbackType === 'surah' && activeAudioSurah) {
       const url = audioRecitationUrl || getAudioUrl(activeAudioSurah, selectedReciterId);
       if (url) {
@@ -173,7 +183,7 @@ export const GlobalQuranAudioController: React.FC = () => {
         };
       }
     }
-  }, [activeAudioSurah, selectedReciterId, audioRecitationUrl, playbackType, setPlaybackDuration]);
+  }, [shouldPreloadAudioMetadata, activeAudioSurah, selectedReciterId, audioRecitationUrl, playbackType, setPlaybackDuration]);
 
   // Audio event listeners
   const handleTimeUpdate = () => {
@@ -294,12 +304,15 @@ export const GlobalQuranAudioController: React.FC = () => {
     }
   };
 
+  const activeAudioPreload =
+    isPlaying || audioPlaybackPhase !== 'idle' ? 'auto' : 'none';
+
   return (
     <audio
       ref={audioRef}
       id="global-quran-audio-element"
       style={{ display: 'none' }}
-      preload="auto"
+      preload={activeAudioPreload}
       onTimeUpdate={handleTimeUpdate}
       onLoadedMetadata={handleLoadedMetadata}
       onDurationChange={handleLoadedMetadata}
