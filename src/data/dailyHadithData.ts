@@ -64,7 +64,7 @@ export const SAHIH_BUKHARI_DAILY_HADITHS: DailyHadith[] = [
     hadithNumber: 13,
     bookNumber: 2,
     bookNameArabic: 'كتاب الإيمان',
-    bookNameEnglish: 'Book of Faith',
+    bookNameEnglish: 'Book of Faithhhhh',
     chapterNameArabic: 'بَابٌ: مِنْ حُلاَوَةِ الإِيمَانِ أَنْ يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ',
     chapterNameEnglish: 'Love for one\'s brother what one loves for oneself is part of faith',
     arabicText: 'عَنْ أَنَسٍ رَضِيَ اللَّهُ عَنْهُ، عَنِ النَّبِيِّ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ قَالَ: «لاَ يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ».',
