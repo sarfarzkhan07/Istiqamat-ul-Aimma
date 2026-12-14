@@ -8,6 +8,8 @@ import {
 import { Link } from 'react-router-dom';
 import { getDailyHadith } from '../../data/dailyHadithData';
 
+const SHOW_HADITH_REFERENCES = false;
+
 export const parseHadithTheme = (theme: string) => {
   const match = theme.match(/^(.*?)\s*\((.*?)\)$/);
   if (match) {
@@ -74,7 +76,8 @@ export const DailyHadithCard: React.FC = () => {
   };
 
   const handleCopy = () => {
-    const text = `📖 Hadith of the Day - Character & Peace (حُسن اخلاق اور امن)\n\n${arabicText}\n\n${reference}\n\nاردو ترجمہ:\n${urduText}\n\nEnglish Translation:\n${englishText}`;
+    const referenceBlock = SHOW_HADITH_REFERENCES ? `\n\n${reference}` : '';
+    const text = `📖 Hadith of the Day - Character & Peace (حُسن اخلاق اور امن)\n\n${arabicText}${referenceBlock}\n\nاردو ترجمہ:\n${urduText}\n\nEnglish Translation:\n${englishText}`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -270,17 +273,19 @@ export const DailyHadithCard: React.FC = () => {
                 {arabicText}
               </p>
 
-              <div
-                className="hadith-slide-subfooter"
-                style={{
-                  textAlign: 'right',
-                  fontSize: '0.74rem',
-                  color: 'var(--text-muted)',
-                  direction: 'rtl',
-                }}
-              >
-                {reference}
-              </div>
+              {SHOW_HADITH_REFERENCES && (
+                <div
+                  className="hadith-slide-subfooter"
+                  style={{
+                    textAlign: 'right',
+                    fontSize: '0.74rem',
+                    color: 'var(--text-muted)',
+                    direction: 'rtl',
+                  }}
+                >
+                  {reference}
+                </div>
+              )}
             </div>
           </div>
 
@@ -357,9 +362,11 @@ export const DailyHadithCard: React.FC = () => {
                 {englishText}
               </p>
 
-              <div className="hadith-slide-subfooter" style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-                Authentic Sahih al-Bukhari translation with verified chain of narration.
-              </div>
+              {SHOW_HADITH_REFERENCES && (
+                <div className="hadith-slide-subfooter" style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                  Authentic Sahih al-Bukhari translation with verified chain of narration.
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -402,12 +409,14 @@ export const DailyHadithCard: React.FC = () => {
             <span>{copied ? 'Copied Hadith' : 'Copy Hadith'}</span>
           </button>
 
+          {SHOW_HADITH_REFERENCES && (
           <Link
               to={hadith.libraryReadUrl}
               className="hadith-ref-badge"
             >
               Sahih al-Bukhari — Hadith No. {hadith.hadithNumber}
             </Link>
+          )}
         </div>
 
         {/* Slide Pagination Dots */}

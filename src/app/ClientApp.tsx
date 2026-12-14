@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { AppLoadingScreen } from '../components/common/AppLoadingScreen';
 
@@ -9,10 +9,29 @@ const DynamicApp = dynamic(() => import('../App'), {
   loading: () => <AppLoadingScreen />,
 });
 
+const DynamicAppForShell = dynamic(
+  () =>
+    import('../App').then((mod) => {
+      const LoadedApp = mod.default;
+      const AppWithMountSignal: React.FC<{ onMounted: () => void }> = ({ onMounted }) => {
+        useLayoutEffect(() => {
+          onMounted();
+        }, [onMounted]);
+        return <LoadedApp />;
+      };
+      return AppWithMountSignal;
+    }),
+  { ssr: false }
+);
+
 const MIN_SPLASH_MS = 0;
 const FADE_OUT_MS = 220;
 
-export default function ClientApp() {
+interface ClientAppProps {
+  serverShell?: React.ReactNode;
+}
+
+function ClientAppWithSplash() {
   const [appReady, setAppReady] = useState(false);
   const [minDelayPassed, setMinDelayPassed] = useState(false);
   const [fadingOut, setFadingOut] = useState(false);
@@ -49,4 +68,25 @@ export default function ClientApp() {
       )}
     </>
   );
+}
+
+function ClientAppWithServerShell({ serverShell }: { serverShell: React.ReactNode }) {
+  const [appMounted, setAppMounted] = useState(false);
+  const handleMounted = useCallback(() => {
+    setAppMounted(true);
+  }, []);
+
+  return (
+    <>
+      {!appMounted && serverShell}
+      <DynamicAppForShell onMounted={handleMounted} />
+    </>
+  );
+}
+
+export default function ClientApp({ serverShell }: ClientAppProps = {}) {
+  if (serverShell) {
+    return <ClientAppWithServerShell serverShell={serverShell} />;
+  }
+  return <ClientAppWithSplash />;
 }

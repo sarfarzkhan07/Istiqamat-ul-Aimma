@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
 import ClientApp from './ClientApp';
+import { ServerHadithCard } from '../components/dashboard/ServerHadithCard';
+
+export const revalidate = 3600;
 
 const TITLE = 'Istiqamat ul Aimma Islamic Companion';
 const DESCRIPTION =
@@ -40,7 +43,7 @@ export default function HomePage() {
         <a href="/allah-names">99 Names of Allah and Asma-e-Mustafa</a>
         <a href="/surah-al-mulk">Surah Al Mulk Nightly Reading and Audio</a>
       </nav>
-      <ClientApp />
+      <ClientApp serverShell={<ServerHadithCard />} />
     </>
   );
 }
