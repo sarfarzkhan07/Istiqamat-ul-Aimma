@@ -13,6 +13,7 @@
     "upload:books": "node scripts/uploadBooksToAppwrite.mjs"
   },
   "dependencies": {
+    "@next/third-parties": "^15.5.31",
     "@types/express": "^5.0.6",
     "appwrite": "^29.5.0",
     "clsx": "^2.1.1",
