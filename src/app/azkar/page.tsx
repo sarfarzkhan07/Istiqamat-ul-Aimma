@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import ClientApp from '../ClientApp';
 
-const TITLE = 'Daily Azkar, Duas & Tasbih Counter';
+const TITLE = 'Morning Azkar, Duas & Durood Shareef';
 const DESCRIPTION =
-  'Recite authentic daily azkar for morning and evening remembrance alongside Durood Shareef, Sunnah supplications, translations, and a digital Tasbih counter.';
+  'Recite morning azkar, evening duas, Durood-e-Taj, and post-Namaz supplications with clear Arabic script, Roman Urdu transliteration, translations, and audio.';
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -27,9 +27,9 @@ export const metadata: Metadata = {
 export default function AzkarRoutePage() {
   return (
     <>
-      <h1 className="sr-only">Morning and Evening Supplications with Daily Azkar</h1>
+      <h1 className="sr-only">Read Morning Azkar with Durood Shareef and Quranic Duas</h1>
       <p className="sr-only">
-        Recite authentic daily azkar organized for morning and evening remembrance, Durood Shareef, and Sunnah supplications across everyday moments. Read clear Arabic text alongside transliteration and English translation, tap the integrated digital Tasbih counter to count your dhikr repetitions, and switch categories effortlessly between supplication collections.
+        Read morning azkar alongside daily azkar collections including Durood-e-Taj, post-prayer supplications, and selected Quranic duas in one organized space. Browse Arabic text with Roman Urdu transliteration, Urdu and English translations, search by keyword, adjust Arabic font sizes, listen to Durood audio recitation, and bookmark or copy favorite supplications.
       </p>
       <nav className="sr-only" aria-label="Site pages">
         <a href="/">Istiqamat ul Aimma Home</a>

@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import ClientApp from '../ClientApp';
 
-const TITLE = 'Surah Al Mulk: Nightly Reading & Audio';
+const TITLE = 'Surah Mulk Nightly Audio & Sleep Timer';
 const DESCRIPTION =
-  'Read and listen to Surah Al Mulk every night with clear Arabic script, Urdu and English translations, verse navigation, and dedicated audio recitation controls.';
+  'Listen to Surah Mulk every night with four Quran reciters, audio loop and seek controls, volume adjustment, and a built-in sleep timer for Surah Al-Mulk.';
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -27,9 +27,9 @@ export const metadata: Metadata = {
 export default function SurahAlMulkRoutePage() {
   return (
     <>
-      <h1 className="sr-only">Read and Listen to Surah Al Mulk Before Sleep</h1>
+      <h1 className="sr-only">Listen to Surah Mulk Audio Recitation Before Sleep</h1>
       <p className="sr-only">
-        Prepare for peaceful rest by reading and listening to Surah Al Mulk, Surah 67 of the Holy Quran, recommended for nightly recitation. Follow all thirty verses in clear Arabic script with translation support, play soothing audio recitation, and use dedicated playback and timer controls designed for nightly reflection.
+        Listen to surah mulk before sleep with this dedicated audio player featuring Surah 67 across four renowned reciters. Switch between Mishary Alafasy, Husary, Abdul Basit, and Ghamdi recitations, scrub or loop playback, adjust audio volume, set a countdown timer until end of surah, and read the Sunnah virtue narration.
       </p>
       <nav className="sr-only" aria-label="Site pages">
         <a href="/">Istiqamat ul Aimma Home</a>

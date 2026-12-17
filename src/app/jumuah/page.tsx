@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import ClientApp from '../ClientApp';
 
-const TITLE = 'Jumuah Prayer Sunnahs & Surah Al-Kahf';
+const TITLE = 'Jummah Prayer Sunnahs & Surah Al-Kahf';
 const DESCRIPTION =
-  'Prepare for Jumuah prayer with essential Friday Sunnah acts, direct access to Surah Al-Kahf, Hijri date display, and a Salawat Durood recitation counter.';
+  'Prepare for Jummah prayer with five Friday Sunnah acts, direct access to Surah Al-Kahf, a Hijri date badge, and a Salawat Durood recitation counter.';
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -27,9 +27,9 @@ export const metadata: Metadata = {
 export default function JumuahRoutePage() {
   return (
     <>
-      <h1 className="sr-only">Sunnah Acts for Jumuah Prayer with Surah Al-Kahf and Salawat</h1>
+      <h1 className="sr-only">Essential Sunnah Acts for Jummah Prayer and Surah Al-Kahf</h1>
       <p className="sr-only">
-        Prepare for weekly Jumuah prayer by following five authentic Friday Sunnah acts including ghusl, clean attire, attar, miswak, and arriving early. View the current Hijri date badge, open the 110 verses of Surah Al-Kahf with one tap, and send Salawat upon the Prophet with the built-in Durood counter.
+        Prepare for weekly jummah prayer by practicing five recommended acts, including ritual ghusl, wearing clean clothes, applying attar, using miswak, and arriving early for the khutbah. Check the current Hijri date, open the 110 verses of Surah Al-Kahf, and count Salawat upon the Prophet with the built-in Durood tracker.
       </p>
       <nav className="sr-only" aria-label="Site pages">
         <a href="/">Istiqamat ul Aimma Home</a>
