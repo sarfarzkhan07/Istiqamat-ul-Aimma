@@ -16,6 +16,15 @@ export function sanitizeAuthErrorMessage(err: any, fallback: string): string {
   if (type === 'user_password_pwned') {
     return 'This password has appeared in a data breach. Please choose a different one.';
   }
+  if (type === 'email_not_verified' || type === 'user_email_not_verified') {
+    return 'Please verify your email address before signing in. Check your inbox (and spam folder) for the verification link.';
+  }
+  if (type === 'general_rate_limit_exceeded') {
+    return 'Too many attempts. Please wait a moment and try again.';
+  }
+  if (type === 'user_invalid_token') {
+    return 'This verification link is invalid or has expired. Please request a new one.';
+  }
 
   const containsInternalDetails =
     !raw ||

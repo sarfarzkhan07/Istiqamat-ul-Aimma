@@ -50,6 +50,7 @@ export interface AuthState {
   authModalMode: 'login' | 'register';
   authNoticeMessage: string | null;
   authToastMessage: string | null;
+  pendingVerificationEmail: string | null;
   error: string | null;
 
   changePasswordModalOpen: boolean;
@@ -81,6 +82,8 @@ export interface AuthState {
 
   sendPasswordRecovery: (email: string, redirectUrl?: string) => Promise<boolean>;
   resetPassword: (userId: string, secret: string, newPassword: string) => Promise<boolean>;
+  resendVerification: (email: string, password: string) => Promise<boolean>;
+  clearPendingVerification: () => void;
 }
 
 const checkIsMaster = (user: Models.User<Models.Preferences> | null): boolean => {
@@ -203,6 +206,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   authModalMode: 'login',
   authNoticeMessage: null,
   authToastMessage: null,
+  pendingVerificationEmail: null,
   error: null,
 
   changePasswordModalOpen: false,
@@ -269,9 +273,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           { type: body?.type, message: body?.error },
           'Login failed.'
         );
-        set({ error: msg, isLoading: false });
+        const isUnverified =
+          body?.type === 'email_not_verified' ||
+          body?.type === 'user_email_not_verified' ||
+          body?.requiresVerification === true;
+        set({
+          error: msg,
+          isLoading: false,
+          ...(isUnverified
+            ? { pendingVerificationEmail: (body?.email || email).trim().toLowerCase() }
+            : {}),
+        });
         return false;
       }
+
+      set({ pendingVerificationEmail: null });
 
       const meRes = await fetch('/api/auth/me', { credentials: 'include' });
       if (!meRes.ok) {
@@ -352,6 +368,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         );
         set({ error: msg, isLoading: false });
         return false;
+      }
+
+      if (regBody?.requiresVerification) {
+        set({
+          isAuthenticated: false,
+          isLoading: false,
+          pendingVerificationEmail: (regBody?.email || email).trim().toLowerCase(),
+          authModalMode: 'login',
+          error: null,
+        });
+        return true;
       }
 
       const meRes = await fetch('/api/auth/me', { credentials: 'include' });
@@ -530,7 +557,45 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       authNoticeMessage: null,
       error: null,
     }),
-  closeAuthModal: () => set({ authModalOpen: false, authNoticeMessage: null, error: null }),
+  closeAuthModal: () =>
+    set({ authModalOpen: false, authNoticeMessage: null, error: null, pendingVerificationEmail: null }),
+  clearPendingVerification: () => set({ pendingVerificationEmail: null }),
+  resendVerification: async (email: string, password: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      const res = await fetch('/api/auth/resend-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = sanitizeAuthErrorMessage(
+          { type: body?.type, message: body?.error },
+          'Unable to send verification email right now. Please try again shortly.'
+        );
+        set({ error: msg, isLoading: false });
+        return false;
+      }
+      if (body?.alreadyVerified) {
+        set({ isLoading: false, pendingVerificationEmail: null });
+        get().showAuthToast('Your email is already verified. You can sign in now.');
+        return true;
+      }
+      set({
+        isLoading: false,
+        pendingVerificationEmail: email.trim().toLowerCase(),
+      });
+      get().showAuthToast('Verification email sent! Please check your inbox and spam folder.');
+      return true;
+    } catch (err: any) {
+      set({
+        error: err?.message || 'Unable to send verification email right now.',
+        isLoading: false,
+      });
+      return false;
+    }
+  },
   clearError: () => set({ error: null }),
   showAuthToast: (message: string) => {
     set({ authToastMessage: message });

@@ -1,17 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient, SESSION_COOKIE_NAME } from '@/lib/appwrite-server';
+import { createAdminClient, createSessionClient, SESSION_COOKIE_NAME } from '@/lib/appwrite-server';
 import { sanitizeAuthErrorMessage } from '@/lib/authError';
+import { normalizeEmail } from '@/lib/authVerification';
 
 export async function POST(req: NextRequest) {
   const { email, password } = await req.json();
+  const normalizedEmail = normalizeEmail(email);
 
-  if (!email || !password) {
+  if (!normalizedEmail || !password) {
     return NextResponse.json({ error: 'Email and password required' }, { status: 400 });
   }
 
   try {
-    const { account } = createAdminClient();
-    const session = await account.createEmailPasswordSession(email, password);
+    const { account, users } = createAdminClient();
+    const session = await account.createEmailPasswordSession(normalizedEmail, password);
 
     console.log('[login] session.userId:', session.userId);
     console.log('[login] session.secret length:', session.secret?.length);
@@ -28,6 +30,37 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const { account: sessionAccount } = createSessionClient(session.secret);
+    const user = await sessionAccount.get();
+
+    if (!user.emailVerification) {
+      await sessionAccount.deleteSession({ sessionId: 'current' }).catch(async () => {
+        if (session.$id) {
+          await users.deleteSession({ userId: session.userId, sessionId: session.$id }).catch(() => {});
+        }
+      });
+      const unverifiedResponse = NextResponse.json(
+        {
+          error: sanitizeAuthErrorMessage(
+            { type: 'email_not_verified' },
+            'Please verify your email address before signing in.'
+          ),
+          type: 'email_not_verified',
+          requiresVerification: true,
+          email: normalizedEmail,
+        },
+        { status: 403 }
+      );
+      unverifiedResponse.cookies.set(SESSION_COOKIE_NAME, '', {
+        path: '/',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 0,
+      });
+      return unverifiedResponse;
+    }
+
     const response = NextResponse.json({ success: true, userId: session.userId });
     response.cookies.set(SESSION_COOKIE_NAME, session.secret, {
       path: '/',
@@ -41,7 +74,7 @@ export async function POST(req: NextRequest) {
     console.error('[login] error:', err?.type, err?.code, err?.message);
     return NextResponse.json(
       { error: sanitizeAuthErrorMessage(err, 'Login failed. Please check your credentials and try again.'), type: err?.type },
-      { status: err?.code || 401 }
+      { status: err?.code >= 400 && err?.code < 600 ? err.code : 401 }
     );
   }
 }

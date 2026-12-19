@@ -24,6 +24,26 @@ export async function GET(req: NextRequest) {
     const { account, databases } = createSessionClient(secret);
     const user = await account.get();
 
+    if (!user.emailVerification) {
+      await account.deleteSession({ sessionId: 'current' }).catch(() => {});
+      const unverifiedRes = NextResponse.json(
+        {
+          error: 'Please verify your email address before signing in.',
+          type: 'email_not_verified',
+          requiresVerification: true,
+        },
+        { status: 401 }
+      );
+      unverifiedRes.cookies.set(SESSION_COOKIE_NAME, '', {
+        path: '/',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 0,
+      });
+      return unverifiedRes;
+    }
+
     // Hydrate saved DOB/gender profile and Qaza summary alongside the session
     const [profileDoc, rawQazaDoc] = await Promise.all([
       databases

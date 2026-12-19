@@ -15,10 +15,13 @@ export const AuthModal: React.FC = () => {
     authModalOpen,
     authModalMode,
     authNoticeMessage,
+    pendingVerificationEmail,
     isLoading,
     error,
     login,
     register,
+    resendVerification,
+    clearPendingVerification,
     closeAuthModal,
     openLoginModal,
     openRegisterModal,
@@ -92,6 +95,9 @@ export const AuthModal: React.FC = () => {
         gender,
       });
       if (ok) {
+        if (useAuthStore.getState().pendingVerificationEmail) {
+          return;
+        }
         setSuccessToast('Account created! Your DOB, gender & calculated Qaza have been saved.');
         setTimeout(() => {
           setSuccessToast(null);
@@ -221,6 +227,7 @@ export const AuthModal: React.FC = () => {
             type="button"
             onClick={() => {
               setFormError(null);
+              setSuccessToast(null);
               openLoginModal();
             }}
             style={{
@@ -243,6 +250,8 @@ export const AuthModal: React.FC = () => {
             type="button"
             onClick={() => {
               setFormError(null);
+              setSuccessToast(null);
+              clearPendingVerification();
               openRegisterModal();
             }}
             style={{
@@ -281,6 +290,57 @@ export const AuthModal: React.FC = () => {
           >
             <AlertCircle size={15} style={{ flexShrink: 0 }} />
             <span>{formError || error}</span>
+          </div>
+        )}
+
+        {/* Email Verification Pending Notice */}
+        {pendingVerificationEmail && (
+          <div
+            style={{
+              padding: '12px 14px',
+              backgroundColor: 'rgba(197, 160, 89, 0.14)',
+              border: '1px solid rgba(197, 160, 89, 0.42)',
+              borderRadius: 12,
+              color: 'var(--text-primary)',
+              fontSize: '0.78rem',
+              lineHeight: 1.45,
+              marginBottom: 16,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+              <Mail size={15} style={{ flexShrink: 0, marginTop: 2, color: 'var(--brand-gold, #C5A059)' }} />
+              <span>
+                We sent a verification link to <strong>{pendingVerificationEmail}</strong>. Open your inbox (or spam folder) and click the link to activate your account before signing in.
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={isLoading || !email || !password}
+              onClick={async () => {
+                setFormError(null);
+                const sent = await resendVerification(email || pendingVerificationEmail, password);
+                if (sent) {
+                  setSuccessToast('Verification email sent! Please check your inbox and spam folder.');
+                }
+              }}
+              style={{
+                alignSelf: 'flex-start',
+                background: 'none',
+                border: '1px solid rgba(197, 160, 89, 0.55)',
+                borderRadius: 8,
+                padding: '5px 10px',
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                color: 'var(--text-gold, #8C6A2A)',
+                cursor: isLoading || !email || !password ? 'not-allowed' : 'pointer',
+                opacity: isLoading || !email || !password ? 0.65 : 1,
+              }}
+            >
+              Resend verification email
+            </button>
           </div>
         )}
 

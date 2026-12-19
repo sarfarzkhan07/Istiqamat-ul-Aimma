@@ -7,6 +7,12 @@ import {
   upsertServerUserDocument,
 } from '@/lib/appwrite-server';
 import { sanitizeAuthErrorMessage } from '@/lib/authError';
+import {
+  buildEmailVerificationUrl,
+  isDisposableEmail,
+  isValidEmailFormat,
+  normalizeEmail,
+} from '@/lib/authVerification';
 import { buildEncryptedStorageDocument } from '@/lib/recordCrypto';
 import { calculateQazaBacklogFromBirthdate } from '@/utils/qazaCalculator';
 import {
@@ -37,8 +43,21 @@ export async function POST(req: NextRequest) {
     calculationMethod,
   } = body || {};
 
-  if (!email || !password) {
+  const normalizedEmail = normalizeEmail(email);
+  if (!normalizedEmail || typeof password !== 'string' || !password) {
     return NextResponse.json({ error: 'Email and password required' }, { status: 400 });
+  }
+  if (!isValidEmailFormat(normalizedEmail)) {
+    return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
+  }
+  if (isDisposableEmail(normalizedEmail)) {
+    return NextResponse.json(
+      { error: 'Temporary or disposable email addresses are not allowed. Please use a real email address.' },
+      { status: 400 }
+    );
+  }
+  if (password.length < 8) {
+    return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 });
   }
 
   const trimmedBirthdate = typeof birthdate === 'string' ? birthdate.trim() : '';
@@ -52,23 +71,59 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  try {
-    const { account, databases } = createAdminClient();
-    const displayName = (typeof name === 'string' && name.trim()) || email.split('@')[0];
-    await account.create(ID.unique(), email, password, displayName);
+  const { account, databases, users } = createAdminClient();
+  let createdUserId = '';
+  let tempSessionId = '';
+  let tempSessionSecret = '';
 
-    const session = await account.createEmailPasswordSession(email, password);
+  try {
+    const displayName = (typeof name === 'string' && name.trim()) || normalizedEmail.split('@')[0];
+    const createdUser = await account.create(ID.unique(), normalizedEmail, password, displayName);
+    createdUserId = createdUser.$id;
+
+    const session = await account.createEmailPasswordSession(normalizedEmail, password);
+    tempSessionId = session.$id;
+    tempSessionSecret = session.secret;
 
     console.log('[register] session.secret length:', session.secret?.length);
 
     if (!session.secret) {
       console.error('[register] CRITICAL: session.secret empty. API key missing sessions.write scope.');
+      await users.delete({ userId: createdUserId }).catch(() => {});
       return NextResponse.json(
         {
-          error: 'Account created, please try signing in.',
+          error: 'Unable to complete registration right now. Please try again shortly.',
           type: 'empty_secret',
         },
         { status: 500 }
+      );
+    }
+
+    const { account: sessionAccount } = createSessionClient(session.secret);
+    const verifyUrl = buildEmailVerificationUrl(req);
+    try {
+      await sessionAccount.createEmailVerification({ url: verifyUrl });
+    } catch (verifyErr: any) {
+      console.error('[register] verification email failed:', verifyErr?.type, verifyErr?.code, verifyErr?.message);
+      await sessionAccount.deleteSession({ sessionId: 'current' }).catch(async () => {
+        if (tempSessionId) {
+          await users.deleteSession({ userId: createdUserId, sessionId: tempSessionId }).catch(() => {});
+        }
+      });
+      tempSessionSecret = '';
+      tempSessionId = '';
+      await users.delete({ userId: createdUserId }).catch((delErr: any) => {
+        console.error('[register] rollback user delete failed:', delErr?.type, delErr?.code, delErr?.message);
+      });
+      return NextResponse.json(
+        {
+          error: sanitizeAuthErrorMessage(
+            verifyErr,
+            'Unable to send verification email right now. Please try again shortly.'
+          ),
+          type: verifyErr?.type,
+        },
+        { status: verifyErr?.code >= 400 && verifyErr?.code < 600 ? verifyErr.code : 500 }
       );
     }
 
@@ -116,7 +171,7 @@ export async function POST(req: NextRequest) {
       const userProfileDoc = {
         userId: session.userId,
         name: displayName,
-        email,
+        email: normalizedEmail,
         birthdate: trimmedBirthdate,
         bulughDate: resolvedBulughDate,
         gender: resolvedGender,
@@ -125,7 +180,7 @@ export async function POST(req: NextRequest) {
       const usersDoc = {
         userId: session.userId,
         name: displayName,
-        email,
+        email: normalizedEmail,
         role: 'user',
         country: typeof country === 'string' ? country : '',
         city: typeof city === 'string' ? city : '',
@@ -133,7 +188,6 @@ export async function POST(req: NextRequest) {
         madhhab: typeof madhhab === 'string' && madhhab ? madhhab : 'hanafi',
       };
 
-      const { account: sessionAccount } = createSessionClient(session.secret);
       await Promise.allSettled([
         upsertServerUserDocument(
           databases,
@@ -186,23 +240,36 @@ export async function POST(req: NextRequest) {
 
     const response = NextResponse.json({
       success: true,
+      requiresVerification: true,
+      email: normalizedEmail,
       userId: session.userId,
       profile: profilePayloadResponse,
       qaza: qazaPayloadResponse,
     });
-    response.cookies.set(SESSION_COOKIE_NAME, session.secret, {
+    response.cookies.set(SESSION_COOKIE_NAME, '', {
       path: '/',
       httpOnly: true,
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
-      maxAge: 60 * 60 * 24 * 30,
+      maxAge: 0,
     });
     return response;
   } catch (err: any) {
     console.error('[register] error:', err?.type, err?.code, err?.message);
     return NextResponse.json(
       { error: sanitizeAuthErrorMessage(err, 'Registration failed. Please check your details and try again.'), type: err?.type },
-      { status: err?.code || 400 }
+      { status: err?.code >= 400 && err?.code < 600 ? err.code : 400 }
     );
+  } finally {
+    if (tempSessionSecret) {
+      const { account: sessionAccount } = createSessionClient(tempSessionSecret);
+      await sessionAccount.deleteSession({ sessionId: 'current' }).catch(async () => {
+        if (createdUserId && tempSessionId) {
+          await users.deleteSession({ userId: createdUserId, sessionId: tempSessionId }).catch(() => {});
+        }
+      });
+    } else if (createdUserId && tempSessionId) {
+      await users.deleteSession({ userId: createdUserId, sessionId: tempSessionId }).catch(() => {});
+    }
   }
 }
