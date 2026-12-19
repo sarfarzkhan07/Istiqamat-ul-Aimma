@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import ClientApp from './ClientApp';
 import { ServerHadithCard } from '../components/dashboard/ServerHadithCard';
+import { PageJsonLd } from '../components/seo/PageJsonLd';
 
 export const revalidate = 3600;
 
@@ -51,6 +52,7 @@ export default function HomePage() {
         <a href="/allah-names">99 Names of Allah and Asma-e-Mustafa</a>
         <a href="/surah-al-mulk">Surah Al Mulk Nightly Reading and Audio</a>
       </nav>
+      <PageJsonLd name={TITLE} description={DESCRIPTION} path="/" />
       <ClientApp serverShell={<ServerHadithCard />} />
     </>
   );

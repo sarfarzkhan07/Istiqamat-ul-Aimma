@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import ClientApp from '../ClientApp';
+import { PageJsonLd } from '../../components/seo/PageJsonLd';
 
 const TITLE = 'Qaza Namaz Counter & Backlog Schedule';
 const DESCRIPTION =
@@ -51,6 +52,7 @@ export default function QazaRoutePage() {
         <a href="/jumuah">Jumuah Prayer Sunnahs and Surah Al-Kahf</a>
         <a href="/qaza">Qaza Namaz Counter and Makeup Log</a>
       </nav>
+      <PageJsonLd name={TITLE} description={DESCRIPTION} path="/qaza" />
       <ClientApp />
     </>
   );

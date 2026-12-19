@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import ClientApp from '../ClientApp';
+import { PageJsonLd } from '../../components/seo/PageJsonLd';
 
 const TITLE = 'Read Quran Online with Translation';
 const DESCRIPTION =
@@ -48,6 +49,7 @@ export default function QuranRoutePage() {
         <a href="/allah-names">99 Names of Allah and Asma-e-Mustafa</a>
         <a href="/surah-al-mulk">Surah Al Mulk Nightly Reading and Audio</a>
       </nav>
+      <PageJsonLd name={TITLE} description={DESCRIPTION} path="/quran" />
       <ClientApp />
     </>
   );

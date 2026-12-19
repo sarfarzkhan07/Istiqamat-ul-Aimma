@@ -102,6 +102,65 @@ export const SettingsPage: React.FC = () => {
         </div>
       )}
 
+      {/* Brand Header */}
+      <Card className="settings-section-card">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <span
+            style={{
+              width: 52,
+              height: 64,
+              borderRadius: 12,
+              overflow: 'hidden',
+              flexShrink: 0,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: '#eaf0ec',
+              border: '1px solid var(--border-subtle)',
+            }}
+          >
+            <img
+              src="/og-image.jpg"
+              alt="Istiqamat ul Aimma logo"
+              width={52}
+              height={64}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                objectPosition: 'center',
+                transform: 'scale(1.42)',
+                display: 'block',
+              }}
+            />
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <h2
+              style={{
+                margin: 0,
+                fontSize: '1.35rem',
+                fontWeight: 700,
+                letterSpacing: -0.3,
+                color: 'var(--text-primary)',
+                lineHeight: 1.2,
+              }}
+            >
+              Istiqamat <span style={{ color: 'var(--brand-gold)', fontWeight: 800 }}>ul Aimma</span>
+            </h2>
+            <p
+              style={{
+                margin: '4px 0 0',
+                fontSize: '0.82rem',
+                color: 'var(--text-muted)',
+                lineHeight: 1.4,
+              }}
+            >
+              Guided by the Four Imams, refined for a disciplined life
+            </p>
+          </div>
+        </div>
+      </Card>
+
       {/* 1. Location */}
       <Card className="settings-section-card">
         <div className="settings-row-header">
