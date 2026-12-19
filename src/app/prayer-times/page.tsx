@@ -4,6 +4,12 @@ import ClientApp from '../ClientApp';
 const TITLE = 'Daily Prayer Times & Salah Schedule';
 const DESCRIPTION =
   'Check accurate daily prayer times by city or GPS coordinates with Hanafi and Shafi options, Hijri calendar dates, and all five obligatory Salah timings.';
+const OG_IMAGE = {
+  url: '/og-image.jpg',
+  width: 1200,
+  height: 630,
+  alt: 'Istiqamat ul Aimma - Guided by the Four Imams',
+};
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -16,11 +22,13 @@ export const metadata: Metadata = {
     siteName: 'Istiqamat ul Aimma',
     locale: 'en_US',
     type: 'website',
+    images: [OG_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
     title: TITLE,
     description: DESCRIPTION,
+    images: ['/og-image.jpg'],
   },
 };
 

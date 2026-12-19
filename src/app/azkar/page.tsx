@@ -4,6 +4,12 @@ import ClientApp from '../ClientApp';
 const TITLE = 'Morning Azkar, Duas & Durood Shareef';
 const DESCRIPTION =
   'Recite morning azkar, evening duas, Durood-e-Taj, and post-Namaz supplications with clear Arabic script, Roman Urdu transliteration, translations, and audio.';
+const OG_IMAGE = {
+  url: '/og-image.jpg',
+  width: 1200,
+  height: 630,
+  alt: 'Istiqamat ul Aimma - Guided by the Four Imams',
+};
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -16,11 +22,13 @@ export const metadata: Metadata = {
     siteName: 'Istiqamat ul Aimma',
     locale: 'en_US',
     type: 'website',
+    images: [OG_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
     title: TITLE,
     description: DESCRIPTION,
+    images: ['/og-image.jpg'],
   },
 };
 

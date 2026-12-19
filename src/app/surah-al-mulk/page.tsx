@@ -4,6 +4,12 @@ import ClientApp from '../ClientApp';
 const TITLE = 'Surah Mulk Nightly Audio & Sleep Timer';
 const DESCRIPTION =
   'Listen to Surah Mulk every night with four Quran reciters, audio loop and seek controls, volume adjustment, and a built-in sleep timer for Surah Al-Mulk.';
+const OG_IMAGE = {
+  url: '/og-image.jpg',
+  width: 1200,
+  height: 630,
+  alt: 'Istiqamat ul Aimma - Guided by the Four Imams',
+};
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -16,11 +22,13 @@ export const metadata: Metadata = {
     siteName: 'Istiqamat ul Aimma',
     locale: 'en_US',
     type: 'website',
+    images: [OG_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
     title: TITLE,
     description: DESCRIPTION,
+    images: ['/og-image.jpg'],
   },
 };
 
