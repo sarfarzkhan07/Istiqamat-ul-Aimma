@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import ClientApp from './ClientApp';
 import { ServerHadithCard } from '../components/dashboard/ServerHadithCard';
 import { PageJsonLd } from '../components/seo/PageJsonLd';
+import { SiteNav } from '../components/seo/SiteNav';
 
 export const revalidate = 3600;
 
@@ -43,15 +44,7 @@ export default function HomePage() {
       <p className="sr-only">
         Istiqamat ul Aimma brings essential daily worship tools together in one calm digital space. Users can view local Salah schedules for Hanafi and Shafi calculations, read Quran Mushaf pages with translations and audio, browse Hadith and Fiqh books, recite morning and evening supplications, and reflect on Asma-ul-Husna and Asma-e-Mustafa.
       </p>
-      <nav className="sr-only" aria-label="Site pages">
-        <a href="/">Istiqamat ul Aimma Home</a>
-        <a href="/prayer-times">Daily Prayer Times and Salah Schedule</a>
-        <a href="/quran">Read Quran Online with Translation</a>
-        <a href="/library">Islamic Library Hadith and Fiqh Books</a>
-        <a href="/azkar">Daily Azkar and Masnoon Duas</a>
-        <a href="/allah-names">99 Names of Allah and Asma-e-Mustafa</a>
-        <a href="/surah-al-mulk">Surah Al Mulk Nightly Reading and Audio</a>
-      </nav>
+      <SiteNav />
       <PageJsonLd name={TITLE} description={DESCRIPTION} path="/" />
       <ClientApp serverShell={<ServerHadithCard />} />
     </>

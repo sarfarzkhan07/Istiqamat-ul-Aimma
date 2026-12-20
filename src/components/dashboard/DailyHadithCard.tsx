@@ -428,16 +428,33 @@ export const DailyHadithCard: React.FC = () => {
                 onClick={() => setActiveSlide(s.id)}
                 aria-label={`Go to slide: ${s.short}`}
                 style={{
-                  width: isDotActive ? 20 : 6,
-                  height: 6,
-                  borderRadius: 3,
-                  backgroundColor: isDotActive ? '#1E3A2F' : 'var(--border-default)',
+                  boxSizing: 'border-box',
+                  minWidth: 24,
+                  minHeight: 24,
+                  padding: isDotActive ? '9px 2px' : 9,
+                  margin: isDotActive ? '-9px -2px' : -9,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'transparent',
                   border: 'none',
                   cursor: 'pointer',
-                  transition: 'all 0.25s ease',
-                  padding: 0,
                 }}
-              />
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'relative',
+                    zIndex: 2,
+                    display: 'block',
+                    width: isDotActive ? 20 : 6,
+                    height: 6,
+                    borderRadius: 3,
+                    backgroundColor: isDotActive ? '#1E3A2F' : 'var(--border-default)',
+                    transition: 'all 0.25s ease',
+                  }}
+                />
+              </button>
             );
           })}
         </div>

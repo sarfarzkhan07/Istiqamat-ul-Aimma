@@ -697,7 +697,7 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
                 <div className="pt-section-icon-badge" style={{ width: 32, height: 32 }}>
                   <Clock size={16} />
                 </div>
-                <h3
+                <h2
                   style={{
                     margin: 0,
                     fontSize: '1.05rem',
@@ -706,7 +706,7 @@ export const PrayerTimesPage: React.FC<PrayerTimesPageProps> = ({ defaultTab }) 
                   }}
                 >
                   Today's Five Fard Prayers
-                </h3>
+                </h2>
               </div>
               <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                 {timetable.location.city || 'Local'} timetable

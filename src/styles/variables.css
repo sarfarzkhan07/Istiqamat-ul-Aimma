@@ -157,7 +157,7 @@ html[data-theme="light"] {
 
   --text-primary: #182C22;
   --text-secondary: #4A6356;
-  --text-muted: #6E877B;
+  --text-muted: #566E62;
   --text-accent: #1E3A2F;
   --text-gold: #B8860B;
   --text-inverse: #ffffff;
@@ -201,7 +201,7 @@ html[data-theme="dark"] {
 
   --text-primary: #F0F6F2;
   --text-secondary: #9EB5A8;
-  --text-muted: #6C8276;
+  --text-muted: #8AA095;
   --text-accent: #4A9C6F;
   --text-gold: #E5B842;
   --text-inverse: #0A1712;

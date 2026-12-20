@@ -119,15 +119,15 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <Link to="/settings" style={{ color: 'inherit', textDecoration: 'none' }}>
+            <Link to="/settings" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', padding: '4px 0', margin: '-4px 0' }}>
               Privacy
             </Link>
             <span style={{ opacity: 0.5 }}>•</span>
-            <Link to="/settings" style={{ color: 'inherit', textDecoration: 'none' }}>
+            <Link to="/settings" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', padding: '4px 0', margin: '-4px 0' }}>
               Calculation Methods
             </Link>
             <span style={{ opacity: 0.5 }}>•</span>
-            <Link to="/settings" style={{ color: 'inherit', textDecoration: 'none' }}>
+            <Link to="/settings" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', padding: '4px 0', margin: '-4px 0' }}>
               Report an Issue
             </Link>
             <span style={{ opacity: 0.5 }}>•</span>

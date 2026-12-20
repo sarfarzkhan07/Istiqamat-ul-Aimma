@@ -264,7 +264,7 @@ export const AzkarPage: React.FC = () => {
       {totalVisibleCount === 0 && (
         <Card style={{ textAlign: 'center', padding: 'var(--space-10)' }}>
           <Search size={36} style={{ color: 'var(--brand-gold)', margin: '0 auto 12px' }} />
-          <h3 className="heading-3">No Items Found</h3>
+          <h2 className="heading-3">No Items Found</h2>
           <p className="text-secondary text-sm" style={{ marginTop: 4 }}>
             {showOnlyFavorites
               ? 'You have not favorited any items yet. Tap the heart icon on any card to add it to your favorites.'
@@ -320,9 +320,9 @@ export const AzkarPage: React.FC = () => {
                   Salawat & Blessings
                 </span>
               </div>
-              <h3 className="heading-2" style={{ margin: '3px 0 0', color: 'var(--text-primary)' }}>
+              <h2 className="heading-2" style={{ margin: '3px 0 0', color: 'var(--text-primary)' }}>
                 {DUROOD_E_TAJ_ITEM.title}
-              </h3>
+              </h2>
             </div>
 
             {/* 2. ARABIC TEXT (Divided into 4 readable sections with comfortable line-height & compact spacing) */}
@@ -549,9 +549,9 @@ export const AzkarPage: React.FC = () => {
                 >
                   Section 1 • Masnoon Supplication
                 </span>
-                <h3 className="heading-2" style={{ margin: '2px 0 0', color: 'var(--text-primary)' }}>
+                <h2 className="heading-2" style={{ margin: '2px 0 0', color: 'var(--text-primary)' }}>
                   {NAMAZ_KE_BAAD_DUA.title}
-                </h3>
+                </h2>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>

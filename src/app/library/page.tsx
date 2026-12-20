@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import ClientApp from '../ClientApp';
 import { PageJsonLd } from '../../components/seo/PageJsonLd';
+import { SiteNav } from '../../components/seo/SiteNav';
 
 const TITLE = 'Islamic Library: Hadith & Fiqh Books';
 const DESCRIPTION =
@@ -40,15 +41,7 @@ export default function LibraryRoutePage() {
       <p className="sr-only">
         Browse the digital Islamic library featuring classical Sunni Hadith collections, Hanafi Fiqh works, Fatawa volumes, and community books. Search titles cleanly by keyword or language filter, open multi-volume works in a distraction-free canvas book reader, jump directly to page numbers, and zoom comfortably on any device.
       </p>
-      <nav className="sr-only" aria-label="Site pages">
-        <a href="/">Istiqamat ul Aimma Home</a>
-        <a href="/prayer-times">Daily Prayer Times and Salah Schedule</a>
-        <a href="/quran">Read Quran Online with Translation</a>
-        <a href="/library">Islamic Library Hadith and Fiqh Books</a>
-        <a href="/azkar">Daily Azkar and Masnoon Duas</a>
-        <a href="/allah-names">99 Names of Allah and Asma-e-Mustafa</a>
-        <a href="/surah-al-mulk">Surah Al Mulk Nightly Reading and Audio</a>
-      </nav>
+      <SiteNav />
       <PageJsonLd name={TITLE} description={DESCRIPTION} path="/library" />
       <ClientApp />
     </>

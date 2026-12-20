@@ -66,9 +66,9 @@ export const DailyNamazTrackerWidget: React.FC = () => {
       <div>
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
             Daily Namaz Tracker
-          </h4>
+          </h3>
           <span
             style={{
               display: 'inline-flex',

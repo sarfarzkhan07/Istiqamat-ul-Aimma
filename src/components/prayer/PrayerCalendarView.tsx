@@ -578,9 +578,9 @@ export const PrayerCalendarView: React.FC<PrayerCalendarViewProps> = ({
                 <Timer size={20} />
               </div>
               <div>
-                <h3 className="pt-timetable-title">
+                <h2 className="pt-timetable-title">
                   Prayer Timetable
-                </h3>
+                </h2>
               </div>
             </div>
           </div>

@@ -64,7 +64,7 @@ export const LocationPermissionBanner: React.FC<LocationPermissionBannerProps> =
           <MapPin size={18} />
         </div>
         <div>
-          <h4
+          <h2
             style={{
               fontSize: '0.88rem',
               fontWeight: 600,
@@ -73,7 +73,7 @@ export const LocationPermissionBanner: React.FC<LocationPermissionBannerProps> =
             }}
           >
             Use Your Location for Accurate Prayer Timings
-          </h4>
+          </h2>
           <p
             style={{
               fontSize: '0.78rem',
@@ -150,9 +150,13 @@ export const LocationPermissionBanner: React.FC<LocationPermissionBannerProps> =
             border: 'none',
             color: 'var(--text-muted)',
             cursor: 'pointer',
-            padding: 4,
+            padding: 8,
+            margin: -4,
+            minWidth: 32,
+            minHeight: 32,
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'center',
           }}
           aria-label="Dismiss banner"
         >

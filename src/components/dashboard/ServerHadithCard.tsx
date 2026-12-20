@@ -175,9 +175,9 @@ export function ServerHadithCard() {
                   </svg>
                 </div>
                 <div>
-                  <h4 style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
+                  <h2 style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
                     Use Your Location for Accurate Prayer Timings
-                  </h4>
+                  </h2>
                   <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '2px 0 0 0' }}>
                     Allow location access to calculate exact astronomical prayer timings and Kaaba direction for your area.
                   </p>

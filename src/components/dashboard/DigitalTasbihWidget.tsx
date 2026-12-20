@@ -114,30 +114,44 @@ export const DigitalTasbihWidget: React.FC = () => {
       <div>
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
             Digital Tasbih Counter
-          </h4>
+          </h3>
           <button
             type="button"
             onClick={handleReset}
             style={{
+              boxSizing: 'border-box',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 4,
-              fontSize: '0.72rem',
-              fontWeight: 600,
-              padding: '4px 12px',
-              borderRadius: 12,
-              backgroundColor: 'var(--bg-surface-elevated)',
-              color: 'var(--text-secondary)',
+              justifyContent: 'center',
+              minWidth: 32,
+              minHeight: 32,
+              padding: '6px 0',
+              margin: '-6px 0',
+              background: 'transparent',
               border: 'none',
-              boxShadow: 'var(--neu-shadow-raised-sm)',
               cursor: 'pointer',
-              transition: 'transform 0.15s ease, box-shadow 0.15s ease',
             }}
           >
-            <RotateCcw size={11} />
-            <span>Reset</span>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                fontSize: '0.72rem',
+                fontWeight: 600,
+                padding: '4px 12px',
+                borderRadius: 12,
+                backgroundColor: 'var(--bg-surface-elevated)',
+                color: 'var(--text-secondary)',
+                boxShadow: 'var(--neu-shadow-raised-sm)',
+                transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+              }}
+            >
+              <RotateCcw size={11} />
+              <span>Reset</span>
+            </span>
           </button>
         </div>
 

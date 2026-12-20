@@ -36,9 +36,9 @@ export const SurahAlMulkWidget: React.FC = () => {
                 boxShadow: '0 0 8px rgba(16, 185, 129, 0.4)',
               }}
             />
-            <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
               Surah Al-Mulk
-            </h4>
+            </h3>
           </div>
           <span
             style={{

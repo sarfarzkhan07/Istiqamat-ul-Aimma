@@ -865,9 +865,9 @@ export const QuranPage: React.FC = () => {
           <Card className="quran-live-ayahs-card" style={{ padding: '14px 16px' }}>
             <div className="quran-live-ayahs-header" style={{ marginBottom: '10px', paddingBottom: '8px' }}>
               <div className="flex items-center gap-2 min-w-0">
-                <h3 style={{ fontSize: '0.94rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                <h2 style={{ fontSize: '0.94rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
                   {activeAudioSurahMeta.number}. {activeAudioSurahMeta.name} • {currentSurahVerses.length || activeAudioSurahMeta.versesCount} Ayahs
-                </h3>
+                </h2>
               </div>
 
               <div className={`quran-live-status-pill ${isPlaying ? 'is-active' : ''}`}>

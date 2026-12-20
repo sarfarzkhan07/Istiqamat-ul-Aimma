@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import ClientApp from '../ClientApp';
 import { PageJsonLd } from '../../components/seo/PageJsonLd';
+import { SiteNav } from '../../components/seo/SiteNav';
 
 const TITLE = 'Surah Mulk Nightly Audio & Sleep Timer';
 const DESCRIPTION =
@@ -40,15 +41,7 @@ export default function SurahAlMulkRoutePage() {
       <p className="sr-only">
         Listen to surah mulk before sleep with this dedicated audio player featuring Surah 67 across four renowned reciters. Switch between Mishary Alafasy, Husary, Abdul Basit, and Ghamdi recitations, scrub or loop playback, adjust audio volume, set a countdown timer until end of surah, and read the Sunnah virtue narration.
       </p>
-      <nav className="sr-only" aria-label="Site pages">
-        <a href="/">Istiqamat ul Aimma Home</a>
-        <a href="/prayer-times">Daily Prayer Times and Salah Schedule</a>
-        <a href="/quran">Read Quran Online with Translation</a>
-        <a href="/library">Islamic Library Hadith and Fiqh Books</a>
-        <a href="/azkar">Daily Azkar and Masnoon Duas</a>
-        <a href="/allah-names">99 Names of Allah and Asma-e-Mustafa</a>
-        <a href="/surah-al-mulk">Surah Al Mulk Nightly Reading and Audio</a>
-      </nav>
+      <SiteNav />
       <PageJsonLd name={TITLE} description={DESCRIPTION} path="/surah-al-mulk" />
       <ClientApp />
     </>

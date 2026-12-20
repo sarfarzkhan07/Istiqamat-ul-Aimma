@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import ClientApp from '../ClientApp';
 import { PageJsonLd } from '../../components/seo/PageJsonLd';
+import { SiteNav } from '../../components/seo/SiteNav';
 
 const TITLE = 'Morning Azkar, Duas & Durood Shareef';
 const DESCRIPTION =
@@ -40,15 +41,7 @@ export default function AzkarRoutePage() {
       <p className="sr-only">
         Read morning azkar alongside daily azkar collections including Durood-e-Taj, post-prayer supplications, and selected Quranic duas in one organized space. Browse Arabic text with Roman Urdu transliteration, Urdu and English translations, search by keyword, adjust Arabic font sizes, listen to Durood audio recitation, and bookmark or copy favorite supplications.
       </p>
-      <nav className="sr-only" aria-label="Site pages">
-        <a href="/">Istiqamat ul Aimma Home</a>
-        <a href="/prayer-times">Daily Prayer Times and Salah Schedule</a>
-        <a href="/quran">Read Quran Online with Translation</a>
-        <a href="/library">Islamic Library Hadith and Fiqh Books</a>
-        <a href="/azkar">Daily Azkar and Masnoon Duas</a>
-        <a href="/allah-names">99 Names of Allah and Asma-e-Mustafa</a>
-        <a href="/surah-al-mulk">Surah Al Mulk Nightly Reading and Audio</a>
-      </nav>
+      <SiteNav />
       <PageJsonLd name={TITLE} description={DESCRIPTION} path="/azkar" />
       <ClientApp />
     </>

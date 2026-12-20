@@ -311,24 +311,38 @@ export const Header: React.FC = () => {
               type="button"
               onClick={() => openLoginModal()}
               style={{
+                boxSizing: 'border-box',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 5,
-                padding: '5px 12px',
-                borderRadius: 20,
-                backgroundColor: 'var(--bg-surface)',
+                justifyContent: 'center',
+                minWidth: 32,
+                minHeight: 32,
+                padding: '4px 0',
+                margin: '-4px 0',
+                background: 'transparent',
                 border: 'none',
-                color: 'var(--text-primary)',
-                fontSize: '0.80rem',
-                fontWeight: 600,
-                boxShadow: 'var(--neu-shadow-raised-sm)',
                 cursor: 'pointer',
-                transition: 'all 0.15s ease',
               }}
               title="Sign in to save prayer history & Qaza progress"
             >
-              <User size={13} style={{ color: 'var(--brand-primary)' }} />
-              <span>Sign In</span>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '5px 12px',
+                  borderRadius: 20,
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-primary)',
+                  fontSize: '0.80rem',
+                  fontWeight: 600,
+                  boxShadow: 'var(--neu-shadow-raised-sm)',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <User size={13} style={{ color: 'var(--brand-primary)' }} />
+                <span>Sign In</span>
+              </span>
             </button>
           )}
 
