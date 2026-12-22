@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { posts } from '../content/blog/posts';
 
 const BASE = 'https://istiqamat-ul-aimma.vercel.app';
 
@@ -17,8 +18,17 @@ const routes = [
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return routes.map((r) => ({
+  const staticEntries: MetadataRoute.Sitemap = routes.map((r) => ({
     url: `${BASE}${r}`,
     lastModified: new Date(),
   }));
+
+  const blogEntries: MetadataRoute.Sitemap = posts
+    .filter((post) => post.status === 'published')
+    .map((post) => ({
+      url: `${BASE}/blog/${post.slug}`,
+      lastModified: new Date(post.dateModified),
+    }));
+
+  return [...staticEntries, ...blogEntries];
 }

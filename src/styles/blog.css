@@ -1,0 +1,271 @@
+.blog-shell {
+  min-height: 100vh;
+  background-color: #EAF0EB;
+  color: #182C22;
+  font-family: var(--font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif);
+  font-size: 16px;
+  line-height: 1.7;
+  display: flex;
+  flex-direction: column;
+}
+
+.blog-header {
+  border-bottom: 1px solid #C5A059;
+  background-color: #EAF0EB;
+}
+
+.blog-header-inner {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 20px;
+}
+
+.blog-brand {
+  color: #1E3A2F;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: -0.01em;
+}
+
+.blog-brand:hover,
+.blog-brand:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.blog-main {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 28px 20px 44px;
+  box-sizing: border-box;
+}
+
+.blog-article {
+  width: 100%;
+}
+
+.blog-title {
+  color: #1E3A2F;
+  font-size: 1.75rem;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 16px;
+}
+
+.blog-direct-answer {
+  color: #182C22;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  background-color: #F0F5F0;
+  border-left: 3px solid #C5A059;
+  border-radius: 0 10px 10px 0;
+}
+
+.blog-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: #4A6356;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin: 0 0 28px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #C5A059;
+}
+
+.blog-byline-author {
+  color: #1E3A2F;
+  font-weight: 600;
+}
+
+.blog-h2 {
+  color: #1E3A2F;
+  font-size: 1.375rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin: 34px 0 12px;
+  padding-top: 4px;
+  scroll-margin-top: 16px;
+}
+
+.blog-h3 {
+  color: #1E3A2F;
+  font-size: 1.125rem;
+  line-height: 1.35;
+  font-weight: 700;
+  margin: 24px 0 10px;
+}
+
+.blog-p {
+  color: #182C22;
+  font-size: 1rem;
+  line-height: 1.75;
+  margin: 0 0 16px;
+}
+
+.blog-list {
+  color: #182C22;
+  font-size: 1rem;
+  line-height: 1.7;
+  margin: 0 0 18px;
+  padding-left: 22px;
+  list-style-type: disc;
+}
+
+.blog-list-item {
+  margin: 0 0 8px;
+}
+
+.blog-quote {
+  margin: 20px 0 22px;
+  padding: 16px 18px;
+  background-color: #F0F5F0;
+  border-left: 3px solid #C5A059;
+  border-radius: 0 12px 12px 0;
+}
+
+.blog-quote-arabic {
+  color: #182C22;
+  font-family: var(--font-arabic, 'IndoPak Quran', 'Amiri Quran', 'Amiri', 'Noto Naskh Arabic', serif);
+  font-size: 1.5rem;
+  line-height: 2.15;
+  direction: rtl;
+  text-align: right;
+  margin: 0 0 12px;
+}
+
+.blog-quote-translation {
+  color: #182C22;
+  font-size: 1rem;
+  line-height: 1.68;
+  margin: 0 0 10px;
+}
+
+.blog-quote-source {
+  display: block;
+  color: #4A6356;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  font-style: normal;
+}
+
+.blog-link-p {
+  color: #182C22;
+  font-size: 1rem;
+  line-height: 1.7;
+  margin: 0 0 18px;
+}
+
+.blog-link {
+  color: #1E3A2F;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.blog-link:hover,
+.blog-link:focus-visible {
+  color: #142820;
+}
+
+.blog-faq {
+  margin: 0 0 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(30, 58, 47, 0.14);
+}
+
+.blog-faq-q {
+  color: #1E3A2F;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.blog-faq-a {
+  color: #182C22;
+  font-size: 1rem;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.blog-author {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid #C5A059;
+}
+
+.blog-author-name {
+  color: #1E3A2F;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+
+.blog-author-bio {
+  color: #4A6356;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.blog-footer {
+  border-top: 1px solid #C5A059;
+  background-color: #EAF0EB;
+}
+
+.blog-footer-inner {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.blog-footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.blog-footer-link {
+  color: #1E3A2F;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 4px 0;
+}
+
+.blog-footer-link:hover,
+.blog-footer-link:focus-visible {
+  color: #142820;
+}
+
+@media (min-width: 640px) {
+  .blog-header-inner {
+    padding: 18px 24px;
+  }
+
+  .blog-main {
+    padding: 40px 24px 56px;
+  }
+
+  .blog-title {
+    font-size: 2.125rem;
+  }
+
+  .blog-quote-arabic {
+    font-size: 1.75rem;
+  }
+
+  .blog-footer-inner {
+    padding: 22px 24px;
+  }
+}
