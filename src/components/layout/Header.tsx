@@ -4,6 +4,7 @@ import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useLocationStore } from '../../stores/useLocationStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { LocationPickerModal } from '../common/LocationPickerModal';
+import { LocationSetupPrompt } from '../common/LocationSetupPrompt';
 import { HamburgerMenuDrawer } from './HamburgerMenuDrawer';
 import { AuthModal } from '../auth/AuthModal';
 import { BirthdateModal } from '../auth/BirthdateModal';
@@ -366,6 +367,10 @@ export const Header: React.FC = () => {
       <LocationPickerModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+      />
+
+      <LocationSetupPrompt
+        onOpenManualPicker={() => setIsModalOpen(true)}
       />
 
       <AuthModal />

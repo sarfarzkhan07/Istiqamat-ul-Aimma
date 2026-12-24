@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import ClientApp from '../ClientApp';
 import { PageJsonLd } from '../../components/seo/PageJsonLd';
 import { SiteNav } from '../../components/seo/SiteNav';
+import { RouteServerShell } from '../../components/seo/RouteServerShell';
 
 const TITLE = 'Jummah Prayer Sunnahs & Surah Al-Kahf';
 const DESCRIPTION =
@@ -37,13 +38,44 @@ export const metadata: Metadata = {
 export default function JumuahRoutePage() {
   return (
     <>
-      <h1 className="sr-only">Essential Sunnah Acts for Jummah Prayer and Surah Al-Kahf</h1>
-      <p className="sr-only">
-        Prepare for weekly jummah prayer by practicing five recommended acts, including ritual ghusl, wearing clean clothes, applying attar, using miswak, and arriving early for the khutbah. Check the current Hijri date, open the 110 verses of Surah Al-Kahf, and count Salawat upon the Prophet with the built-in Durood tracker.
-      </p>
       <SiteNav />
       <PageJsonLd name={TITLE} description={DESCRIPTION} path="/jumuah" />
-      <ClientApp />
+      <ClientApp
+        serverShell={
+          <RouteServerShell
+            breadcrumb="Jumu'ah Specials"
+            headline="Essential Sunnah Acts for Jummah Prayer and Surah Al-Kahf"
+            intro="Prepare for weekly Jummah prayer with five recommended Friday Sunnah acts, direct access to Surah Al-Kahf (110 verses), the current Hijri date, and a built-in Salawat Durood counter."
+            sections={[
+              {
+                heading: 'Surah Al-Kahf (The Cave)',
+                body: 'Chapter 18 of the Qur’an contains 110 verses.',
+                links: [
+                  { href: '/quran?surah=18', label: 'Open Surah Al-Kahf' },
+                  {
+                    href: '/blog/surah-kahf-on-friday',
+                    label: 'Read: Surah Kahf on Friday — Benefits and Hadith',
+                  },
+                ],
+              },
+              {
+                heading: 'Sunnah Acts of Friday',
+                items: [
+                  'Perform Ghusl (Ritual Bath) — Purify before attending Salah',
+                  'Wear Clean / Best Clothes — Dress in pure white or neat attire',
+                  'Apply Perfume / Attar — Sunnah fragrance (for men)',
+                  'Use Miswak / Clean Teeth — Oral hygiene before congregation',
+                  'Early Arrival to the Masjid — Listen attentively to the Khutbah',
+                ],
+                links: [
+                  { href: '/prayer-times', label: 'View Friday prayer times' },
+                  { href: '/azkar', label: 'Browse Azkar & Duas' },
+                ],
+              },
+            ]}
+          />
+        }
+      />
     </>
   );
 }

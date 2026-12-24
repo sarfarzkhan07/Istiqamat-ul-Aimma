@@ -36,14 +36,12 @@ export interface GeolocationResult {
 export async function checkGeolocationPermission(): Promise<
   'prompt' | 'granted' | 'denied' | 'unsupported'
 > {
-  if (
-    typeof navigator === 'undefined' ||
-    !navigator.permissions ||
-    !navigator.permissions.query
-  ) {
-    return typeof navigator !== 'undefined' && 'geolocation' in navigator
-      ? 'prompt'
-      : 'unsupported';
+  if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+    return 'unsupported';
+  }
+
+  if (!navigator.permissions || !navigator.permissions.query) {
+    return 'prompt';
   }
 
   try {
@@ -55,12 +53,36 @@ export async function checkGeolocationPermission(): Promise<
 }
 
 /**
+ * Computes great-circle distance in kilometers between two coordinates.
+ */
+export function calculateDistanceKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const earthRadiusKm = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return earthRadiusKm * c;
+}
+
+/**
  * Requests fresh, high-accuracy GPS position with robust fallback and reverse geocoded human name
  */
 export async function requestCurrentAutoLocation(options?: {
   enableHighAccuracy?: boolean;
   timeout?: number;
   maximumAge?: number;
+  silent?: boolean;
 }): Promise<GeolocationResult> {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     return {
@@ -72,6 +94,8 @@ export async function requestCurrentAutoLocation(options?: {
 
   const timeout = options?.timeout ?? 10000;
   const maxAge = options?.maximumAge ?? 60000;
+  const silent = Boolean(options?.silent);
+  const preferHighAccuracy = options?.enableHighAccuracy ?? true;
 
   // Helper to run getCurrentPosition as a promise
   const tryGetPosition = (highAccuracy: boolean, t: number): Promise<GeolocationPosition> => {
@@ -89,13 +113,13 @@ export async function requestCurrentAutoLocation(options?: {
 
   // Tier 1: Attempt with high accuracy (GPS)
   try {
-    position = await tryGetPosition(true, timeout);
+    position = await tryGetPosition(preferHighAccuracy, timeout);
   } catch (err: any) {
     if (err && err.code === 1) {
       // PERMISSION_DENIED
       isPermissionDenied = true;
-    } else {
-      // If high-accuracy timed out or hardware unavailable, fallback to standard Wi-Fi/IP location
+    } else if (preferHighAccuracy) {
+      // If high-accuracy timed out or hardware unavailable, fallback to standard Wi-Fi/network location
       try {
         position = await tryGetPosition(false, 10000);
       } catch (fallbackErr: any) {
@@ -106,38 +130,40 @@ export async function requestCurrentAutoLocation(options?: {
     }
   }
 
-  // Tier 2: If browser GPS failed, timed out, or was denied, attempt IP network location fallback
+  // Tier 2: For explicit user requests only, fallback to IP location if GPS failed
   if (!position) {
-    const ipResult = await tryNetworkIpLocation();
-    if (ipResult) {
-      const centralData: CentralLocationData = {
-        city: ipResult.city || 'Current Location',
-        country: ipResult.country || '',
-        state: ipResult.state,
-        displayName: ipResult.displayName || `${ipResult.city}, ${ipResult.country}`,
-        latitude: ipResult.latitude,
-        longitude: ipResult.longitude,
-        accuracy: 1000,
-        timezone: ipResult.timezone || getSystemTimezone() || 'Asia/Kolkata',
-        timestamp: Date.now(),
-        isAutoDetected: true,
-        isLowAccuracy: true,
-      };
-
-      return {
-        success: true,
-        data: centralData,
-        location: {
+    if (!silent) {
+      const ipResult = await tryNetworkIpLocation();
+      if (ipResult) {
+        const centralData: CentralLocationData = {
           city: ipResult.city || 'Current Location',
           country: ipResult.country || '',
+          state: ipResult.state,
+          displayName: ipResult.displayName || `${ipResult.city}, ${ipResult.country}`,
           latitude: ipResult.latitude,
           longitude: ipResult.longitude,
+          accuracy: 1000,
           timezone: ipResult.timezone || getSystemTimezone() || 'Asia/Kolkata',
+          timestamp: Date.now(),
           isAutoDetected: true,
-        },
-        accuracyMeters: 1000,
-        isLowAccuracy: true,
-      };
+          isLowAccuracy: true,
+        };
+
+        return {
+          success: true,
+          data: centralData,
+          location: {
+            city: ipResult.city || 'Current Location',
+            country: ipResult.country || '',
+            latitude: ipResult.latitude,
+            longitude: ipResult.longitude,
+            timezone: ipResult.timezone || getSystemTimezone() || 'Asia/Kolkata',
+            isAutoDetected: true,
+          },
+          accuracyMeters: 1000,
+          isLowAccuracy: true,
+        };
+      }
     }
 
     if (isPermissionDenied) {

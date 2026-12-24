@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import ClientApp from '../ClientApp';
 import { PageJsonLd } from '../../components/seo/PageJsonLd';
 import { SiteNav } from '../../components/seo/SiteNav';
+import { RouteServerShell } from '../../components/seo/RouteServerShell';
 
 const TITLE = 'Read Quran Online with Translation';
 const DESCRIPTION =
@@ -37,13 +38,41 @@ export const metadata: Metadata = {
 export default function QuranRoutePage() {
   return (
     <>
-      <h1 className="sr-only">Read Quran Online by Surah, Juz and Mushaf Page</h1>
-      <p className="sr-only">
-        Read Quran online in crisp 13-line Tajweed Mushaf pages or verse-by-verse Arabic script paired with Urdu and English translations. Navigate effortlessly by Surah name, Juz number, or printed page index, listen to clear audio recitations from renowned Qaris, and adjust viewing zoom cleanly across desktop and mobile screens.
-      </p>
       <SiteNav />
       <PageJsonLd name={TITLE} description={DESCRIPTION} path="/quran" />
-      <ClientApp />
+      <ClientApp
+        serverShell={
+          <RouteServerShell
+            breadcrumb="Holy Quran"
+            headline="Read Quran Online by Surah, Juz and Mushaf Page"
+            intro="Read the Qur’an online in 13-line Tajweed Mushaf pages or verse-by-verse Arabic script paired with Urdu and English translations, Surah and Juz navigation, and audio recitation."
+            sections={[
+              {
+                heading: 'Navigate by Surah',
+                body: 'Open commonly recited chapters directly in the interactive reader.',
+                links: [
+                  { href: '/quran?surah=1', label: 'Surah Al-Fatihah (1)' },
+                  { href: '/quran?surah=18', label: 'Surah Al-Kahf (18)' },
+                  { href: '/quran?surah=36', label: 'Surah Ya-Sin (36)' },
+                  { href: '/quran?surah=67', label: 'Surah Al-Mulk (67)' },
+                ],
+              },
+              {
+                heading: 'Related Audio and Reading Guides',
+                links: [
+                  { href: '/surah-al-mulk', label: 'Surah Al-Mulk Audio & Sleep Timer' },
+                  { href: '/blog/surah-mulk-benefits', label: 'Surah Mulk Benefits and Hadith' },
+                  {
+                    href: '/blog/surah-kahf-on-friday',
+                    label: 'Surah Kahf on Friday: Benefits and Hadith',
+                  },
+                  { href: '/azkar', label: 'Morning Azkar & Duas' },
+                ],
+              },
+            ]}
+          />
+        }
+      />
     </>
   );
 }

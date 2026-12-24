@@ -298,6 +298,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const currentUser = await meRes.json();
       await hydrateAuthenticatedSession(currentUser, set, { ensureProfileDoc: true });
 
+      if (!get().isBirthdateModalOpen) {
+        import('./useLocationStore')
+          .then(({ useLocationStore }) => {
+            const loc = useLocationStore.getState();
+            if (!loc.hasSavedLocation && !loc.isLocationPromptDismissed) {
+              loc.openLocationPrompt();
+            }
+          })
+          .catch(() => {});
+      }
+
       return true;
     } catch (err: any) {
       set({ error: err?.message || 'Login failed.', isLoading: false });
@@ -526,6 +537,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const resolvedBalighAge = balighAge === 8 || balighAge === 9 ? 8 : 15;
     persistLocalProfileCache(user.$id, birthdate, resolvedBalighAge);
     set({ birthdate, balighAge: resolvedBalighAge, isBirthdateModalOpen: false });
+
+    import('./useLocationStore')
+      .then(({ useLocationStore }) => {
+        const loc = useLocationStore.getState();
+        if (!loc.hasSavedLocation && !loc.isLocationPromptDismissed) {
+          loc.openLocationPrompt();
+        }
+      })
+      .catch(() => {});
 
     const { summary } = calculateQazaBacklogFromBirthdate(birthdate, resolvedBalighAge);
     try {

@@ -10,6 +10,7 @@ export const LocationPermissionBanner: React.FC<LocationPermissionBannerProps> =
   onOpenManualPicker,
 }) => {
   const {
+    hasSavedLocation,
     isAutoDetected,
     isPermissionBannerDismissed,
     permissionStatus,
@@ -20,11 +21,24 @@ export const LocationPermissionBanner: React.FC<LocationPermissionBannerProps> =
 
   const [hasUserInteracted, setHasUserInteracted] = useState(false);
   const [initiallyHidden] = useState(
-    () => isAutoDetected || isPermissionBannerDismissed || permissionStatus === 'denied'
+    () =>
+      hasSavedLocation ||
+      isAutoDetected ||
+      isPermissionBannerDismissed ||
+      permissionStatus === 'denied' ||
+      permissionStatus === 'unsupported'
   );
 
-  // Lock initial visibility across background detectLocation() so above-the-fold layout never shifts post-paint
-  if (initiallyHidden || (hasUserInteracted && (isAutoDetected || isPermissionBannerDismissed || permissionStatus === 'denied'))) {
+  // Lock initial visibility across background refresh so above-the-fold layout never shifts post-paint
+  if (
+    initiallyHidden ||
+    (hasUserInteracted &&
+      (hasSavedLocation ||
+        isAutoDetected ||
+        isPermissionBannerDismissed ||
+        permissionStatus === 'denied' ||
+        permissionStatus === 'unsupported'))
+  ) {
     return null;
   }
 

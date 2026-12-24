@@ -23,40 +23,17 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Defer background IP/GPS location detection so it never competes with initial LCP render
+  // On returning visits, wait ~2.5s then check browser permission.
+  // Only refresh coordinates silently if permission is already "granted".
   useEffect(() => {
-    const loc = useLocationStore.getState();
-    if (loc.isAutoDetected) return;
+    const timer = setTimeout(() => {
+      useLocationStore
+        .getState()
+        .silentRefreshIfGranted()
+        .catch(() => {});
+    }, 2500);
 
-    const runDetection = () => {
-      const current = useLocationStore.getState();
-      if (!current.isAutoDetected) {
-        current.detectLocation();
-      }
-    };
-
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-
-    let idleId: number | undefined;
-    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
-
-    if (typeof win.requestIdleCallback === 'function') {
-      idleId = win.requestIdleCallback(runDetection, { timeout: 3500 });
-    } else {
-      fallbackTimer = setTimeout(runDetection, 2500);
-    }
-
-    return () => {
-      if (idleId !== undefined && typeof win.cancelIdleCallback === 'function') {
-        win.cancelIdleCallback(idleId);
-      }
-      if (fallbackTimer !== undefined) {
-        clearTimeout(fallbackTimer);
-      }
-    };
+    return () => clearTimeout(timer);
   }, []);
 
   return (
