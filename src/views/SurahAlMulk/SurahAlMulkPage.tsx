@@ -380,6 +380,19 @@ export const SurahAlMulkPage: React.FC = () => {
             <span className="mulk-sunnah-ref">
               Sahih • Sunan Abi Dawud #1400 • Jami` at-Tirmidhi #2891
             </span>
+            <p style={{ margin: '10px 0 0', fontSize: '0.88rem' }}>
+              <a
+                href="/blog/surah-mulk-benefits"
+                style={{
+                  color: 'var(--brand-primary)',
+                  fontWeight: 600,
+                  textDecoration: 'underline',
+                  textUnderlineOffset: '3px',
+                }}
+              >
+                Read: Surah Mulk Benefits and Hadith
+              </a>
+            </p>
           </div>
         </div>
       </Card>
