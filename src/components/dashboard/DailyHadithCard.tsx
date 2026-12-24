@@ -434,7 +434,7 @@ export const DailyHadithCard: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 6,
+            gap: 4,
           }}
         >
           {slides.map((s) => {
@@ -447,13 +447,16 @@ export const DailyHadithCard: React.FC = () => {
                 aria-label={`Go to slide: ${s.short}`}
                 style={{
                   boxSizing: 'border-box',
+                  width: 24,
+                  height: 24,
                   minWidth: 24,
                   minHeight: 24,
-                  padding: isDotActive ? '9px 2px' : 9,
-                  margin: isDotActive ? '-9px -2px' : -9,
+                  padding: 0,
+                  margin: 0,
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
+                  flexShrink: 0,
                   background: 'transparent',
                   border: 'none',
                   cursor: 'pointer',
@@ -462,8 +465,6 @@ export const DailyHadithCard: React.FC = () => {
                 <span
                   aria-hidden="true"
                   style={{
-                    position: 'relative',
-                    zIndex: 2,
                     display: 'block',
                     width: isDotActive ? 20 : 6,
                     height: 6,
