@@ -15,6 +15,7 @@ const routes = [
   '/calendar',
   '/jumuah',
   '/qaza',
+  '/blog'
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
