@@ -17,7 +17,15 @@ export async function GET(req: NextRequest) {
   const secret = req.cookies.get(SESSION_COOKIE_NAME)?.value;
 
   if (!secret) {
-    return NextResponse.json({ error: 'No session cookie found' }, { status: 401 });
+    const res = NextResponse.json({ error: 'No session cookie found' }, { status: 401 });
+    res.cookies.set('islamic_prayer_has_session', '', {
+      path: '/',
+      httpOnly: false,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 0,
+    });
+    return res;
   }
 
   try {
@@ -37,6 +45,13 @@ export async function GET(req: NextRequest) {
       unverifiedRes.cookies.set(SESSION_COOKIE_NAME, '', {
         path: '/',
         httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 0,
+      });
+      unverifiedRes.cookies.set('islamic_prayer_has_session', '', {
+        path: '/',
+        httpOnly: false,
         sameSite: 'lax',
         secure: process.env.NODE_ENV === 'production',
         maxAge: 0,
@@ -112,16 +127,32 @@ export async function GET(req: NextRequest) {
       };
     }
 
-    return NextResponse.json({
+    const okRes = NextResponse.json({
       ...user,
       profile,
       qaza,
     });
+    okRes.cookies.set('islamic_prayer_has_session', '1', {
+      path: '/',
+      httpOnly: false,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 60 * 60 * 24 * 30,
+    });
+    return okRes;
   } catch (err: any) {
     console.error('[me] Appwrite error:', err?.type, err?.code, err?.message);
-    return NextResponse.json(
+    const errRes = NextResponse.json(
       { error: err?.message || 'Invalid session', type: err?.type },
       { status: 401 }
     );
+    errRes.cookies.set('islamic_prayer_has_session', '', {
+      path: '/',
+      httpOnly: false,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 0,
+    });
+    return errRes;
   }
 }

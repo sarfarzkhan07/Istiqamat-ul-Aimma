@@ -15,5 +15,6 @@ export async function POST(req: NextRequest) {
 
   const response = NextResponse.json({ success: true });
   response.cookies.delete(SESSION_COOKIE_NAME);
+  response.cookies.delete('islamic_prayer_has_session');
   return response;
 }

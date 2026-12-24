@@ -118,7 +118,7 @@ export const Header: React.FC = () => {
                 whiteSpace: 'nowrap',
               }}
             >
-              Istiqamat <span style={{ color: 'var(--brand-gold)', fontWeight: 800 }}>ul Aimma</span>
+              Istiqamat <span style={{ color: 'var(--text-gold)', fontWeight: 800 }}>ul Aimma</span>
             </span>
           </Link>
         </div>

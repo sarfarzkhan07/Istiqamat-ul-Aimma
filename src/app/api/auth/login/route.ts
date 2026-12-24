@@ -58,6 +58,13 @@ export async function POST(req: NextRequest) {
         secure: process.env.NODE_ENV === 'production',
         maxAge: 0,
       });
+      unverifiedResponse.cookies.set('islamic_prayer_has_session', '', {
+        path: '/',
+        httpOnly: false,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 0,
+      });
       return unverifiedResponse;
     }
 
@@ -65,6 +72,13 @@ export async function POST(req: NextRequest) {
     response.cookies.set(SESSION_COOKIE_NAME, session.secret, {
       path: '/',
       httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 60 * 60 * 24 * 30,
+    });
+    response.cookies.set('islamic_prayer_has_session', '1', {
+      path: '/',
+      httpOnly: false,
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
       maxAge: 60 * 60 * 24 * 30,

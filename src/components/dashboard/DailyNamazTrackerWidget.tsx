@@ -137,17 +137,17 @@ export const DailyNamazTrackerWidget: React.FC = () => {
                     {prayer.label}
                   </span>
                   {isChecked && qazaInfo && (
-                    <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#10B981' }}>
+                    <span style={{ fontSize: '0.66rem', fontWeight: 700, color: 'var(--status-ada-text, #065F46)' }}>
                       (Qaza Paid ✓)
                     </span>
                   )}
                   {status === 'SAFAR' && (
-                    <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#0284C7' }}>
+                    <span style={{ fontSize: '0.66rem', fontWeight: 700, color: 'var(--status-safar-text, #0369A1)' }}>
                       (Safar)
                     </span>
                   )}
                   {isPendingQaza && (
-                    <span style={{ fontSize: '0.66rem', fontWeight: 700, color: status === 'QAZA' ? '#F59E0B' : '#EF4444' }}>
+                    <span style={{ fontSize: '0.66rem', fontWeight: 700, color: status === 'QAZA' ? 'var(--status-qaza-text, #92400E)' : 'var(--status-missed-text, #B91C1C)' }}>
                       ({status === 'QAZA' ? 'Qaza Due' : 'Missed'})
                     </span>
                   )}
@@ -180,7 +180,7 @@ export const DailyNamazTrackerWidget: React.FC = () => {
       <div style={{ marginTop: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: 6 }}>
           <span>{completedCount} of 5 Prayers completed</span>
-          <span style={{ fontWeight: 700, color: 'var(--brand-gold, #D4AF37)' }}>{percentage}%</span>
+          <span style={{ fontWeight: 700, color: 'var(--text-gold, #7A5B1E)' }}>{percentage}%</span>
         </div>
         <div style={{ width: '100%', height: 7, backgroundColor: 'var(--bg-surface-elevated)', borderRadius: 10, overflow: 'hidden', boxShadow: 'var(--neu-shadow-inset-sm)' }}>
           <div

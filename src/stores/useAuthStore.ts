@@ -194,6 +194,13 @@ async function hydrateAuthenticatedSession(
   } catch {}
 }
 
+let activeSessionCheck: Promise<void> | null = null;
+
+function hasSessionHintCookie(): boolean {
+  if (typeof document === 'undefined') return true;
+  return /(?:^|;\s*)islamic_prayer_has_session=1(?:;|$)/.test(document.cookie);
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isLoading: true,
@@ -214,30 +221,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   changePasswordSuccess: null,
 
   checkSession: async () => {
-    set({ isLoading: true, error: null });
-    try {
-      const res = await fetch('/api/auth/me', { method: 'GET', credentials: 'include' });
-      if (!res.ok) {
-        set({
-          user: null,
-          isAuthenticated: false,
-          isMasterAdmin: false,
-          birthdate: null,
-          balighAge: 15,
-          isBirthdateModalOpen: false,
-          isLoading: false,
-        });
-        import('./useTrackerStore')
-          .then(({ resetTrackerState }) => resetTrackerState())
-          .catch(() => {});
-        import('./useAzkarStore')
-          .then(({ useAzkarStore }) => useAzkarStore.setState({ digitalTasbeehCount: 0 }))
-          .catch(() => {});
-        return;
-      }
-      const currentUser = await res.json();
-      await hydrateAuthenticatedSession(currentUser, set);
-    } catch {
+    if (activeSessionCheck) {
+      return activeSessionCheck;
+    }
+
+    // Avoid firing an expected 401 /api/auth/me request for unauthenticated guests.
+    if (!hasSessionHintCookie()) {
       set({
         user: null,
         isAuthenticated: false,
@@ -247,14 +236,67 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isBirthdateModalOpen: false,
         isLoading: false,
       });
-
-      // User logged out -> reset tracker to empty
       import('./useTrackerStore')
-        .then(({ resetTrackerState }) => {
-          resetTrackerState();
-        })
+        .then(({ resetTrackerState }) => resetTrackerState())
         .catch(() => {});
+      import('./useAzkarStore')
+        .then(({ useAzkarStore }) => useAzkarStore.setState({ digitalTasbeehCount: 0 }))
+        .catch(() => {});
+      return;
     }
+
+    const run = async () => {
+      set({ isLoading: true, error: null });
+      try {
+        const res = await fetch('/api/auth/me', { method: 'GET', credentials: 'include' });
+        if (!res.ok) {
+          const isServerError = res.status >= 500;
+          set({
+            user: null,
+            isAuthenticated: false,
+            isMasterAdmin: false,
+            birthdate: null,
+            balighAge: 15,
+            isBirthdateModalOpen: false,
+            isLoading: false,
+            error: isServerError ? 'Unable to verify your session right now.' : null,
+          });
+          if (!isServerError) {
+            import('./useTrackerStore')
+              .then(({ resetTrackerState }) => resetTrackerState())
+              .catch(() => {});
+            import('./useAzkarStore')
+              .then(({ useAzkarStore }) => useAzkarStore.setState({ digitalTasbeehCount: 0 }))
+              .catch(() => {});
+          }
+          return;
+        }
+        const currentUser = await res.json();
+        await hydrateAuthenticatedSession(currentUser, set);
+      } catch {
+        set({
+          user: null,
+          isAuthenticated: false,
+          isMasterAdmin: false,
+          birthdate: null,
+          balighAge: 15,
+          isBirthdateModalOpen: false,
+          isLoading: false,
+        });
+
+        // User logged out -> reset tracker to empty
+        import('./useTrackerStore')
+          .then(({ resetTrackerState }) => {
+            resetTrackerState();
+          })
+          .catch(() => {});
+      }
+    };
+
+    activeSessionCheck = run().finally(() => {
+      activeSessionCheck = null;
+    });
+    return activeSessionCheck;
   },
 
   login: async (email: string, password: string) => {

@@ -159,8 +159,12 @@ html[data-theme="light"] {
   --text-secondary: #4A6356;
   --text-muted: #566E62;
   --text-accent: #1E3A2F;
-  --text-gold: #B8860B;
+  --text-gold: #7A5B1E;
   --text-inverse: #ffffff;
+  --status-ada-text: #065F46;
+  --status-safar-text: #0369A1;
+  --status-qaza-text: #92400E;
+  --status-missed-text: #B91C1C;
 
   /* Neumorphic 3D Dual-Direction Soft Shadows (Clean, subtle, zero blinding white halo) */
   --neu-shadow-raised: 0 3px 10px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
@@ -205,6 +209,10 @@ html[data-theme="dark"] {
   --text-accent: #4A9C6F;
   --text-gold: #E5B842;
   --text-inverse: #0A1712;
+  --status-ada-text: #34D399;
+  --status-safar-text: #38BDF8;
+  --status-qaza-text: #FBBF24;
+  --status-missed-text: #F87171;
 
   /* Brand Tokens in Dark Theme - High contrast botanical accents */
   --brand-primary: #10B981;

@@ -91,7 +91,7 @@ export function ServerHadithCard() {
                   whiteSpace: 'nowrap',
                 }}
               >
-                Istiqamat <span style={{ color: 'var(--brand-gold)', fontWeight: 800 }}>ul Aimma</span>
+                Istiqamat <span style={{ color: 'var(--text-gold)', fontWeight: 800 }}>ul Aimma</span>
               </span>
             </a>
           </div>
@@ -496,7 +496,7 @@ export function ServerHadithCard() {
                     backgroundColor: 'var(--bg-surface-elevated)',
                     border: 'none',
                     boxShadow: 'var(--neu-shadow-raised-sm)',
-                    color: 'var(--brand-gold, #C5A059)',
+                    color: 'var(--text-gold, #7A5B1E)',
                     fontSize: '0.78rem',
                     fontWeight: 700,
                   }}
@@ -512,7 +512,7 @@ export function ServerHadithCard() {
                         {themeUr && (
                           <span
                             className="hadith-theme-ur-ssr"
-                            style={{ color: '#C5A059', fontWeight: 600 }}
+                            style={{ color: 'var(--text-gold, #7A5B1E)', fontWeight: 600 }}
                           >
                             ({themeUr})
                           </span>
@@ -593,7 +593,7 @@ export function ServerHadithCard() {
                         padding: '2px 9px',
                         borderRadius: 8,
                         backgroundColor: 'rgba(197, 160, 89, 0.18)',
-                        color: 'var(--brand-gold, #C5A059)',
+                        color: 'var(--text-gold, #7A5B1E)',
                       }}
                     >
                       الحديث الشريف (عربي)

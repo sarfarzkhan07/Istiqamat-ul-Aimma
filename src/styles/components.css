@@ -7070,6 +7070,21 @@ html[data-theme="dark"] .library-shelf-ledge::before {
   max-width: 100%;
 }
 
+.hadith-tab-hit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px 0;
+  margin: -10px 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
 .hadith-tab-btn {
   display: inline-flex !important;
   align-items: center !important;
@@ -7115,7 +7130,7 @@ html[data-theme="dark"] .library-shelf-ledge::before {
 .hadith-counter-badge {
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--brand-gold, #C5A059);
+  color: var(--text-gold, #7A5B1E);
   background-color: rgba(197, 160, 89, 0.12);
   padding: 2px 8px;
   border-radius: 10px;
@@ -7609,8 +7624,13 @@ html[data-theme="dark"] .library-shelf-ledge::before {
     white-space: nowrap !important;
   }
 
+  .hadith-tab-hit {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
   .hadith-tab-btn {
-    flex: 1 1 0 !important;
+    width: 100%;
     min-width: 0 !important;
     padding: 5px 6px !important;
     font-size: clamp(0.68rem, 2.3vw, 0.74rem) !important;

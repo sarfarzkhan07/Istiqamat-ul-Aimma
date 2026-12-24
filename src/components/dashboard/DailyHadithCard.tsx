@@ -111,7 +111,7 @@ export const DailyHadithCard: React.FC = () => {
             backgroundColor: 'var(--bg-surface-elevated)',
             border: 'none',
             boxShadow: 'var(--neu-shadow-raised-sm)',
-            color: 'var(--brand-gold, #C5A059)',
+            color: 'var(--text-gold, #7A5B1E)',
             fontSize: '0.78rem',
             fontWeight: 700,
           }}
@@ -130,7 +130,7 @@ export const DailyHadithCard: React.FC = () => {
                   <span
                     className="hadith-theme-ur font-urdu"
                     style={{
-                      color: '#C5A059',
+                      color: 'var(--text-gold, #7A5B1E)',
                       fontWeight: 600,
                     }}
                   >
@@ -173,20 +173,24 @@ export const DailyHadithCard: React.FC = () => {
                 role="tab"
                 aria-selected={isTabActive}
                 onClick={() => setActiveSlide(s.id)}
-                className={`hadith-tab-btn ${isTabActive ? 'active' : ''}`}
-                style={{
-                  backgroundColor: isTabActive ? '#1E3A2F' : 'transparent',
-                  color: isTabActive ? '#FFFFFF' : 'var(--text-secondary)',
-                  fontWeight: isTabActive ? 700 : 500,
-                  borderRadius: 16,
-                  border: 'none',
-                  boxShadow: isTabActive ? '0 2px 8px rgba(30, 58, 47, 0.18)' : 'none',
-                  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                  boxSizing: 'border-box',
-                }}
+                className="hadith-tab-hit"
               >
-                <span className="hadith-tab-label-full">{s.label}</span>
-                <span className="hadith-tab-label-short">{s.shortLabel}</span>
+                <span
+                  className={`hadith-tab-btn ${isTabActive ? 'active' : ''}`}
+                  style={{
+                    backgroundColor: isTabActive ? '#1E3A2F' : 'transparent',
+                    color: isTabActive ? '#FFFFFF' : 'var(--text-secondary)',
+                    fontWeight: isTabActive ? 700 : 500,
+                    borderRadius: 16,
+                    border: 'none',
+                    boxShadow: isTabActive ? '0 2px 8px rgba(30, 58, 47, 0.18)' : 'none',
+                    transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  <span className="hadith-tab-label-full">{s.label}</span>
+                  <span className="hadith-tab-label-short">{s.shortLabel}</span>
+                </span>
               </button>
             );
           })}
@@ -252,7 +256,7 @@ export const DailyHadithCard: React.FC = () => {
                     padding: '2px 9px',
                     borderRadius: 8,
                     backgroundColor: 'rgba(197, 160, 89, 0.18)',
-                    color: 'var(--brand-gold, #C5A059)',
+                    color: 'var(--text-gold, #7A5B1E)',
                   }}
                 >
                   الحديث الشريف (عربي)
@@ -383,23 +387,37 @@ export const DailyHadithCard: React.FC = () => {
             type="button"
             onClick={handleCopy}
             style={{
+              boxSizing: 'border-box',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 6,
-              padding: '7px 16px',
-              borderRadius: 20,
-              backgroundColor: copied ? 'rgba(16, 185, 129, 0.20)' : 'var(--bg-surface-elevated)',
+              justifyContent: 'center',
+              minWidth: 44,
+              minHeight: 44,
+              padding: '7.5px 0',
+              margin: '-7.5px 0',
+              background: 'transparent',
               border: 'none',
-              boxShadow: 'var(--neu-shadow-raised-sm)',
-              color: copied ? 'var(--status-ada, #10B981)' : 'var(--text-primary)',
-              fontSize: '0.82rem',
-              fontWeight: 600,
               cursor: 'pointer',
-              transition: 'transform 0.15s ease, box-shadow 0.15s ease',
             }}
           >
-            {copied ? <Check size={14} /> : <Copy size={14} />}
-            <span>{copied ? 'Copied Hadith' : 'Copy Hadith'}</span>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '7px 16px',
+                borderRadius: 20,
+                backgroundColor: copied ? 'rgba(16, 185, 129, 0.20)' : 'var(--bg-surface-elevated)',
+                boxShadow: 'var(--neu-shadow-raised-sm)',
+                color: copied ? 'var(--status-ada-text, #065F46)' : 'var(--text-primary)',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+              }}
+            >
+              {copied ? <Check size={14} /> : <Copy size={14} />}
+              <span>{copied ? 'Copied Hadith' : 'Copy Hadith'}</span>
+            </span>
           </button>
 
           <Link
