@@ -42,9 +42,9 @@ export const JumuahPage: React.FC = () => {
             <span className="label" style={{ color: 'var(--brand-gold)', margin: 0, textTransform: 'uppercase', letterSpacing: '0.08em', fontSize: '0.72rem', fontWeight: 800 }}>
               Sunnah of Friday
             </span>
-            <h3 className="heading-3" style={{ margin: '4px 0 0 0', fontSize: '1.4rem', fontWeight: 800 }}>
+            <h2 className="heading-3" style={{ margin: '4px 0 0 0', fontSize: '1.4rem', fontWeight: 800 }}>
               Surah Al-Kahf (The Cave)
-            </h3>
+            </h2>
           </div>
           <Badge variant="gold">
 {todayHijri.formatted}
@@ -76,9 +76,9 @@ export const JumuahPage: React.FC = () => {
 
       {/* Sunnahs of Jumu'ah - Clean Plain Text Cards (Checkboxes removed per specifications) */}
       <div>
-        <h3 className="heading-3" style={{ marginBottom: 'var(--space-3)', fontSize: '1.1rem', fontWeight: 800 }}>
+        <h2 className="heading-3" style={{ marginBottom: 'var(--space-3)', fontSize: '1.1rem', fontWeight: 800 }}>
           Sunnah Acts of Friday
-        </h3>
+        </h2>
         <div className="grid-2">
           {sunnahActs.map((item, index) => (
             <Card
@@ -143,6 +143,19 @@ export const JumuahPage: React.FC = () => {
             </Button>
           </Card>
         </div>
+        <p style={{ margin: '10px 0 0', fontSize: '0.88rem' }}>
+          <Link
+            to="/prayer-times"
+            style={{
+              color: 'var(--brand-primary)',
+              fontWeight: 600,
+              textDecoration: 'underline',
+              textUnderlineOffset: '3px',
+            }}
+          >
+            View Friday prayer times
+          </Link>
+        </p>
       </div>
     </div>
   );

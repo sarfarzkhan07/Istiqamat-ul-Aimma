@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { BackArrowButton } from '../../components/common/BackArrowButton';
@@ -373,14 +374,25 @@ export const SurahAlMulkPage: React.FC = () => {
             <Moon size={18} />
           </div>
           <div>
-            <h4 className="mulk-sunnah-title">Sunnah of Recitation Before Sleep</h4>
+            <h3 className="mulk-sunnah-title">Sunnah of Recitation Before Sleep</h3>
             <p className="mulk-sunnah-text">
               The Prophet ﷺ said: <em>&ldquo;There is a Surah of thirty verses in the Quran which will intercede for a man until he is forgiven: &lsquo;Blessed is He in whose hand is the Sovereignty&rsquo; [Surah Al-Mulk].&rdquo;</em>
             </p>
             <span className="mulk-sunnah-ref">
-              Sahih • Sunan Abi Dawud #1400 • Jami` at-Tirmidhi #2891
+              Jami‘ at-Tirmidhi 2891 • Sunan Abi Dawud 1400
             </span>
-            <p style={{ margin: '10px 0 0', fontSize: '0.88rem' }}>
+            <p style={{ margin: '10px 0 0', fontSize: '0.88rem', display: 'flex', flexWrap: 'wrap', gap: '6px 14px' }}>
+              <Link
+                to="/quran?surah=67"
+                style={{
+                  color: 'var(--brand-primary)',
+                  fontWeight: 600,
+                  textDecoration: 'underline',
+                  textUnderlineOffset: '3px',
+                }}
+              >
+                Read Surah Al-Mulk in Quran
+              </Link>
               <a
                 href="/blog/surah-mulk-benefits"
                 style={{
