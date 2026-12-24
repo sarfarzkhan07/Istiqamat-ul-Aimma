@@ -53,12 +53,25 @@ export const JumuahPage: React.FC = () => {
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginTop: 4 }}>
           <span className="text-sm text-secondary" style={{ color: 'var(--text-muted)' }}>
-            110 Verses • Sahih al-Hakim
+            110 Verses • Virtues of Surah Al-Kahf
           </span>
           <Link to="/quran?surah=18" className="btn btn-sm btn-gold" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 8, fontWeight: 700 }}>
             <BookOpen size={15} /> Open Surah Al-Kahf
           </Link>
         </div>
+        <p style={{ margin: '2px 0 0', fontSize: '0.88rem' }}>
+          <a
+            href="/blog/surah-kahf-on-friday"
+            style={{
+              color: 'var(--brand-primary)',
+              fontWeight: 600,
+              textDecoration: 'underline',
+              textUnderlineOffset: '3px',
+            }}
+          >
+            Read: Surah Kahf on Friday — Benefits and Hadith
+          </a>
+        </p>
       </Card>
 
       {/* Sunnahs of Jumu'ah - Clean Plain Text Cards (Checkboxes removed per specifications) */}

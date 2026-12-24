@@ -9,6 +9,7 @@ export function SiteNav() {
       <a href="/allah-names">99 Names of Allah and Asma-e-Mustafa</a>
       <a href="/surah-al-mulk">Surah Mulk Nightly Audio and Sleep Timer</a>
       <a href="/blog/surah-mulk-benefits">Surah Mulk Benefits and Hadith</a>
+      <a href="/blog/surah-kahf-on-friday">Surah Kahf on Friday: Benefits and Hadith</a>
       <a href="/calendar">Islamic Calendar with Hijri Months</a>
       <a href="/jumuah">Jummah Prayer Sunnahs and Surah Al-Kahf</a>
       <a href="/qaza">Qaza Namaz Counter and Backlog Schedule</a>
