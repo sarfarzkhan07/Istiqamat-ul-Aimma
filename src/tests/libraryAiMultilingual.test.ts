@@ -199,12 +199,11 @@ describe('Library AI Chatbot — Local Website-Grounded Retrieval & Anti-Halluci
 
     it('resolveBookReaderUrl never returns broken legacy routes like /library/bahar-e-shariat/read', () => {
       const fakeLegacyCitation: LibraryAiSourceCitation = {
-        bookId: 'bahar-e-shariat',
         bookTitle: 'Bahar-e-Shariat',
+        sectionLabel: 'Legacy test citation',
         volume: 'Jild 1',
         page: 115,
         printedPage: 115,
-        snippet: 'Legacy test citation',
       };
       const resolved = resolveBookReaderUrl(fakeLegacyCitation);
       expect(resolved).toBe('/library');

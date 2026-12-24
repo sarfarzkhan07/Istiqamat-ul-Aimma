@@ -82,6 +82,7 @@ describe('Library Large PDF Upload (< 50 MB) & DB Persistence', () => {
       era: 'Classical',
       isAvailable: true,
       tags: ['Hadith'],
+      source: 'test',
       localPdfUrl: 'https://fra.cloud.appwrite.io/v1/storage/buckets/b/files/f/view?project=p',
       coverImage: 'data:image/jpeg;base64,' + 'A'.repeat(5000),
     });

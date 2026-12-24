@@ -13,5 +13,6 @@
 
 ## Articles
 
+- [Blog](https://istiqamat-ul-aimma.vercel.app/blog): Published Islamic articles and Hadith-based guides from Istiqamat ul Aimma.
 - [Surah Mulk Benefits and Hadith](https://istiqamat-ul-aimma.vercel.app/blog/surah-mulk-benefits): Learn the benefits of Surah Mulk with hadith sources, how to recite it at night, and how to build the habit.
 - [Surah Kahf on Friday: Benefits and Hadith](https://istiqamat-ul-aimma.vercel.app/blog/surah-kahf-on-friday): Virtues of reading Surah Kahf on Friday, what the Hadith say about its spiritual light, and the narration concerning the first ten verses.
