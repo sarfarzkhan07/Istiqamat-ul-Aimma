@@ -1,0 +1,17 @@
+# Istiqamat ul Aimma
+
+> Istiqamat ul Aimma is an Islamic companion web application providing daily Salah timings, online Quran reading with translations and audio recitation, a Hadith and Fiqh library, Surah Al-Mulk nightly audio, and Jumuah resources.
+
+## Pages
+
+- [Home](https://istiqamat-ul-aimma.vercel.app/): Istiqamat ul Aimma Islamic companion featuring daily Salah timings, online Quran pages, Hadith books, daily supplications, and Asma-ul-Husna.
+- [Quran](https://istiqamat-ul-aimma.vercel.app/quran): Read Quran online with Arabic script and Tajweed Mushaf pages alongside Urdu and English translations, Surah and Juz navigation, and audio recitation.
+- [Prayer Times](https://istiqamat-ul-aimma.vercel.app/prayer-times): Daily prayer times by city or GPS coordinates with Hanafi and Shafi options, Hijri calendar dates, and all five obligatory Salah timings.
+- [Islamic Library](https://istiqamat-ul-aimma.vercel.app/library): Islamic library of Hadith collections and Hanafi Fiqh volumes featuring language filters, search tools, and a page reader.
+- [Surah Mulk](https://istiqamat-ul-aimma.vercel.app/surah-al-mulk): Listen to Surah Mulk with four Quran reciters, audio loop and seek controls, volume adjustment, and a built-in sleep timer.
+- [Jumuah](https://istiqamat-ul-aimma.vercel.app/jumuah): Jummah prayer resources with five Friday Sunnah acts, access to Surah Al-Kahf, a Hijri date badge, and a Salawat Durood recitation counter.
+
+## Articles
+
+- [Surah Mulk Benefits and Hadith](https://istiqamat-ul-aimma.vercel.app/blog/surah-mulk-benefits): Learn the benefits of Surah Mulk with hadith sources, how to recite it at night, and how to build the habit.
+- [Surah Kahf on Friday: Benefits and Hadith](https://istiqamat-ul-aimma.vercel.app/blog/surah-kahf-on-friday): Virtues of reading Surah Kahf on Friday, what the Hadith say about its spiritual light, and the narration concerning the first ten verses.

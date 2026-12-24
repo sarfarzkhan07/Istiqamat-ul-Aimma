@@ -1,4 +1,25 @@
 /** @type {import('next').NextConfig} */
+const contentSecurityPolicyReportOnly = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  "frame-src 'none'",
+  "object-src 'none'",
+  "manifest-src 'self'",
+  "worker-src 'self'",
+  // 'unsafe-inline' is required without nonces (static rendering) for Next.js App Router hydration scripts,
+  // the theme bootstrap script in layout.tsx, and @next/third-parties/google's _next-ga-init inline script.
+  // 'wasm-unsafe-eval' allows PDF.js WebAssembly decoders in /pdf.worker.min.mjs without enabling JS eval().
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.googletagmanager.com",
+  // 'unsafe-inline' is required for React inline style attributes used across UI components.
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
+  "img-src 'self' data: blob: https://archive.org https://ia600404.us.archive.org https://ia600607.us.archive.org https://cloud.appwrite.io https://fra.cloud.appwrite.io https://www.googletagmanager.com https://*.google-analytics.com",
+  "media-src 'self' https://download.quranicaudio.com https://verses.quran.com https://archive.org https://everyayah.com https://cdn.islamic.network https://server7.mp3quran.net https://server8.mp3quran.net https://server13.mp3quran.net",
+  "connect-src 'self' https://fra.cloud.appwrite.io https://cloud.appwrite.io https://api.quran.com https://api.alquran.cloud https://freeipapi.com https://ipapi.co https://ipwho.is https://api.bigdatacloud.net https://nominatim.openstreetmap.org https://archive.org https://ia600404.us.archive.org https://ia600607.us.archive.org https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com",
+].join('; ');
+
 const nextConfig = {
   reactStrictMode: true,
   compress: true,
@@ -69,6 +90,14 @@ const nextConfig = {
           {
             key: 'Referrer-Policy',
             value: 'strict-origin-when-cross-origin',
+          },
+          {
+            key: 'Cross-Origin-Opener-Policy',
+            value: 'same-origin-allow-popups',
+          },
+          {
+            key: 'Content-Security-Policy-Report-Only',
+            value: contentSecurityPolicyReportOnly,
           },
         ],
       },

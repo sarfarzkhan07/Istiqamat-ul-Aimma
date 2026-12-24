@@ -7,6 +7,7 @@ import { BackArrowButton } from '../../components/common/BackArrowButton';
 import { toAuthenticatedStorageUrl } from '../../services/appwriteBookService';
 import { useLibraryStore } from '../../stores/useLibraryStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { getSafePdfUrl } from '../../utils/safePdfUrl';
 
 /**
  * Universal BookDetailPage
@@ -127,6 +128,7 @@ const BookDetailContent: React.FC = () => {
 
   const rawPdfUrl = currentBook.pdfData || currentBook.localPdfUrl;
   const pdfUrl = currentBook.pdfData ? currentBook.pdfData : toAuthenticatedStorageUrl(rawPdfUrl);
+  const safePdfUrl = getSafePdfUrl(pdfUrl);
 
   const handleDelete = () => {
     if (window.confirm(`Are you sure you want to remove "${currentBook.title}" from your library?`)) {
@@ -326,9 +328,9 @@ const BookDetailContent: React.FC = () => {
               <span>📖 Read Book in Reader</span>
             </button>
 
-            {isMasterAdmin && pdfUrl && (
+            {isMasterAdmin && safePdfUrl && (
               <a
-                href={pdfUrl}
+                href={safePdfUrl}
                 download={`${currentBook.title.replace(/\s+/g, '_')}.pdf`}
                 className="btn btn-secondary"
                 style={{
