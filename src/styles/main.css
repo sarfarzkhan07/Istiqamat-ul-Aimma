@@ -12,6 +12,7 @@
 @import './components.css';
 @import './layout.css';
 
+
 @keyframes equalizeBar {
   0% {
     height: 25%;

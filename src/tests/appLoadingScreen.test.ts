@@ -17,12 +17,9 @@ describe('AppLoadingScreen & Fast Smooth Splash Transition', () => {
     expect(loaderSource).toContain('Istiqamat ul Aimma');
   });
 
-  it('uses a fast and smooth splash transition in ClientApp', () => {
-    const minMatch = clientAppSource.match(/MIN_SPLASH_MS\s*=\s*(\d+)/);
-    const fadeMatch = clientAppSource.match(/FADE_OUT_MS\s*=\s*(\d+)/);
-    expect(minMatch).not.toBeNull();
-    expect(fadeMatch).not.toBeNull();
-    expect(Number(minMatch![1])).toBeLessThanOrEqual(400);
-    expect(Number(fadeMatch![1])).toBeLessThanOrEqual(300);
+  it('does not render a splash loading overlay in ClientApp on refresh', () => {
+    expect(clientAppSource).not.toContain('AppLoadingScreen');
+    expect(clientAppSource).not.toContain('sanctuary-splash-overlay');
+    expect(clientAppSource).toContain('loading: () => null');
   });
 });
